@@ -1159,6 +1159,18 @@ selected groups whose insertion codes were omitted on import.
 unrestricted reuse of the same object. The [journal test](../tests/form/openmm_Simulation/test_runtime_exports.py)
 checks these facts against the delivered objects and reopened operation.
 
+### Projecting native coordinates
+
+When converting MolSys or Structures to XYZ, inspect
+`outputs.conversion_path[-1].coordinate_projection` for the emitted
+`n_atoms`, `n_structures`, `length_unit` (nm) and `positions` (stored).
+With preflight enabled, `outputs.xyz_preflight.fields` identifies losses
+such as a selected alternate location. On refusal inspect
+`outputs.rejection.reason` and `fields`. The
+[reopening test](../tests/form/molsysmt_Structures/test_xyz_export.py)
+distinguishes `strict_loss` from `missing_conversion_inputs` and checks
+the counts for repeated structure positions.
+
 ### Replaying rigid placement and merging copies
 
 The [executable example](../docs/content/user/cookbook/aligning_components_by_sequence.md)

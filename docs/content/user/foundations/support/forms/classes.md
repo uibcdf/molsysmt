@@ -76,7 +76,7 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`cupy.ndarray`** | CuPy | GPU-accelerated array coordinates. |
 | **`mmcif.PdbxContainers.DataContainer`** | mmCIF | Raw mmCIF DataContainer representation. |
 | **`molsysviewer.View`** | MolSysViewer | Native 3D WebGL viewer widget object. |
-| **`XYZ`** | PyUnitWizard / NumPy | Raw 3D coordinate Quantity array (`puw.Quantity`) with length units (`nm`). |
+| **`XYZ`** | PyUnitWizard / NumPy | Coordinate quantity with length units. Native exports own their positions in nm and retain both requested axes, including repetitions. Alternate locations require the original system. |
 
 For a parsed {ref}`Bio.PDB structure <Tutorial_Form_biopython_PDBStructure>`
 or {ref}`mmCIF block <Tutorial_Form_mmcif_PdbxContainers_DataContainer>`,

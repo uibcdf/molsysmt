@@ -21,6 +21,12 @@ when assigning coordinates back to either system. Saving that subset as PDB
 generates new atom serials. Reopen the file and match the retained atom labels
 before using its coordinates with the original inventory.
 
+For an independent array from native MolSys or Structures, use
+`xyz, report = msm.convert(molsys, to_form="XYZ", selection=[3, 1, 3], structure_indices=[0], return_report=True)`.
+The two copies of atom 3 are separately editable. Keep the source indices
+beside the array. Inspect `report.issues` for alternate sites and metadata
+that the array cannot encode. A source with only times cannot supply XYZ.
+
 ## Editing a small structures document
 
 With PyYAML installed, assign one measured displacement factor, write three

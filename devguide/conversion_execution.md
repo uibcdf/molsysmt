@@ -53,6 +53,24 @@ for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
             for axis in ("inventory", "structures")))
 ```
 
+## Native XYZ projections on 27 December 2026
+
+Profile `resident-files-v50` at [dd3534bc2](https://git.uibcdf.org/MolI/molsysmt/commit/dd3534bc2274e57ff013c2acfc03024d66f0ac66)
+adds native MolSys and Structures to `XYZ`. The
+[two-route tests](../tests/form/molsysmt_Structures/test_xyz_export.py)
+cover the [projection contract](forms_and_conversions.md#xyz-coordinate-edits).
+See the [execution record](release_1_0_status.md#native-xyz-projections-on-27-december-2026)
+for separate reads, edits and test selections.
+
+| Direction | Exhaustive Tier 1 | Scoped Tier 1 | Outside Tier 1 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned | 63 | 364 | 110 | 537 |
+| Still unassigned | 0 | 45 | 18 | 63 |
+
+Both new checks are scoped. Both sources still have unassigned exports,
+so the access inventory and the 86 fully assigned sources below are
+unchanged. Replaying the plan audit alone measures assignments.
+
 ## PDB poses on 27 December 2026
 
 Profile `resident-files-v49` at [86db4b548](https://git.uibcdf.org/MolI/molsysmt/commit/86db4b548c708495f884760d743d8e27b3d6c10d)

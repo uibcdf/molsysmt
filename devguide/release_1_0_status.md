@@ -4,20 +4,23 @@
 
 ### Engineering priorities after the audit on 27 December 2026
 
-**Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with native MolSys and Structures to `XYZ`. Check explicit units, copies,
-permuted atom and repeated structure positions and reported losses. Test
-edits and both iterator axes separately using the
+**Next work.** Prioritize [independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
+before MembraneMT combines release stages. Then address [contact counts](pending_proposals/group_contact_counts.md)
+and [group minima](pending_proposals/group_minimum_distances.md) together.
+Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with eight
+local directions involving `molsysmt.ViewerJSON` and `molsysviewer.View`.
+Check source identities, snapshot ownership, edits and both iterator axes
+separately using the
 [four controls](forms_and_conversions.md#four-checks-per-form).
 Recheck incoming client blockers at the end of each batch and follow
 the [new provider requests](#provider-requests-on-27-december-2026).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#pdb-poses-on-27-december-2026)
+and its [updated counts](conversion_execution.md#native-xyz-projections-on-27-december-2026)
 to follow two independent work lists.
 
-1. **Conversion and fidelity.** The 65 remaining directions include
-   12 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
+1. **Conversion and fidelity.** The 63 remaining directions include
+   10 local ones (eight above and two CuPy), 38 from PDB, AlphaFold and UniProt identifiers and
    15 involving PyTraj. Prioritize local cases with atom maps, chemical
    assignments or engine state at risk. Replay identifier inputs offline
    with fixed provenance. Keep PyTraj deferred. Revisit scoped loss
@@ -73,7 +76,38 @@ first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
 
+### Native XYZ projections on 27 December 2026
+
+[dd3534bc2](https://git.uibcdf.org/MolI/molsysmt/commit/dd3534bc2274e57ff013c2acfc03024d66f0ac66)
+adds the [two native directions](conversion_execution.md#native-xyz-projections-on-27-december-2026)
+to profile v50. A missing coordinate source could pass preflight and
+then fail during extraction. Selected alternate sites could disappear
+silently. The [controls](../tests/form/molsysmt_Structures/test_xyz_export.py)
+now check rejection for absent coordinates, losses restricted to selected
+sites and structures, repeated and empty axes, independent edits, explicit
+nm output under a pm preference and [Recorda](recorda_provenance.md#projecting-native-coordinates).
+The focused run had 504 passes and three skips (two CuPy and one PyTraj).
+Strict Sphinx, the three rendered pages, 56 reference and delivery tests
+and all 15 fast gates passed. The 228 distance, neighbor and contact
+checks cover the documentation clarification for group pairs.
+
+The [shared receipt](shared_development_data.md) at
+`qualification/pdb-xyz-29-20261227-dd3534bc2` includes the PDB and XYZ
+checks and the client controls below. Across 16 overlapping runs at
+successive development revisions, 3,742 distinct JUnit cases passed
+and six were skipped. Use `checks.json` for selections and skip reasons
+and `source.json` for the relevant commits. Full qualification remains
+pending.
+
 ### Provider requests on 27 December 2026
+
+* [PharmacophoreMT #194](https://git.uibcdf.org/MolI/pharmacophoremt/issues/194)
+  can receive the [187L protein and correspondence](pending_proposals/mapped_187l_protein.md)
+  at [cf41abf8e](https://git.uibcdf.org/MolI/molsysmt/commit/cf41abf8ebc88d30859e352e81f9dbe2341a4d41).
+  Its explicit peptide state retains the 1,331 indexed H. The recovered
+  Ala99 donor pair agrees at all three steps while the raw TPR keeps its
+  partial connectivity guard. Await the consumer check in
+  [#799](https://git.uibcdf.org/MolI/molsysmt/issues/799#issuecomment-18832).
 
 * Prioritize [independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
   before combining a plane with pins in a staged release. In Reference,

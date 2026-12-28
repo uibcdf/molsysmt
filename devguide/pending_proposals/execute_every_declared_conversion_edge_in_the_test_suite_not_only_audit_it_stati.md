@@ -1956,3 +1956,16 @@ The [record](../release_1_0_status.md#openmm-construction-and-access-on-27-decem
 also covers selected atom order in Recorda, live coordinate assignments,
 snapshot traversal, and an independent Simulation topology. Continue with
 PDB text to PDBFile and PDBFixer, then MolSys to PDBFixer.
+
+## PDB poses and XYZ on 27 December 2026
+
+Profile v49 adds [three PDB routes](../conversion_execution.md#pdb-poses-on-27-december-2026).
+The [PDB receipt](../release_1_0_status.md#pdb-poses-and-access-on-27-december-2026)
+covers graph queries, independent iteration, PDBFixer edits and read-only
+representations. Profile v50 adds [two native projections](../conversion_execution.md#native-xyz-projections-on-27-december-2026)
+to XYZ. Their [checks](../release_1_0_status.md#native-xyz-projections-on-27-december-2026)
+distinguish absent inputs, empty selections and selected alternate sites.
+All five directions have scoped preflight. The next local batch covers
+five ViewerJSON directions and three involving `molsysviewer.View`.
+Follow the [four controls](../forms_and_conversions.md#four-checks-per-form)
+on these development forms independently of final pair qualification.

@@ -2325,6 +2325,16 @@ use independent text, NumPy and quantity inputs.
 
 ## XYZ coordinate edits
 
+Both `molsysmt.MolSys` and `molsysmt.Structures` supply independent XYZ
+coordinates in nm. Preserve the requested order, repetitions and empty
+axes. An empty selection over stored coordinates is valid. Missing
+coordinates or `structure_indices=None` give a `missing_input` issue and
+raise `NotCompatibleConversionError` on conversion. A selected alternate
+site loses its additional observations. Report `alternate_location` only
+when the chosen atoms and structures intersect such a site. The
+[native projection checks](../tests/form/molsysmt_Structures/test_xyz_export.py)
+include strict refusal and edits in a different unit.
+
 An XYZ quantity retains the selected atoms and structures as coordinates.
 For a native MolSys source, the scoped report identifies populated selected
 atom IDs, names and types, and supplied sampling metadata (step IDs, times,
