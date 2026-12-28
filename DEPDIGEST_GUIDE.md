@@ -14,7 +14,7 @@ Metadata
 - Publication tracking: `uibcdf/depdigest#49` (0.15.2 public Conda qualification); base registry: `uibcdf/depdigest#34`
 - Adapter-inspection publication tracking: `uibcdf/depdigest#37`; implementation
   `uibcdf/depdigest#36`. Public 0.14.0 does not provide this option.
-- Last source update: 2026-11-05
+- Last source update: 2026-12-27
 - Consumer synchronization: audit delivery in `uibcdf/molsyssuite#95`;
   declaration-based registry admission/handoff in `uibcdf/molsyssuite#115`.
 
@@ -316,7 +316,42 @@ the adapter against a direct upstream run. Full adoption examples are in
 
 ## SMonitor Integration
 
-DepDigest is instrumented with `@smonitor.signal(tags=["dependency"])`. Every dependency check and automated loading process is traceable in the breadcrumb trail.
+Neither `@dep_digest` nor `check_dependency` adds a frame to SMonitor's call
+chain. Successful checks emit no dependency event. When a requested dependency
+is missing, DepDigest attempts to emit `DEP-ERR-MISS-001` with `library`,
+`caller` and `install_hint`, then raises the configured exception even if
+emission fails. The decorator supplies the guarded function's name as
+`caller`. Direct users of `check_dependency` can supply it explicitly.
+
+To include the calling operation in the trace, decorate the application's
+entry point with `@signal` and enable tracing in SMonitor.
+
+```python
+from depdigest import dep_digest
+from smonitor import signal
+
+
+@dep_digest("mdtraj")
+def load_trajectory(path):
+    import mdtraj
+
+    return mdtraj.load(path)
+
+
+@signal(tags=["trajectory"])
+def count_frames(path):
+    return load_trajectory(path).n_frames
+```
+
+With MDTraj missing, both calls report `load_trajectory` in `extra.caller`.
+Calling `load_trajectory("sample.pdb")` directly from an uninstrumented
+script leaves the chain empty. Calling `count_frames("sample.pdb")` with
+tracing enabled includes `count_frames` in `context.chain`.
+
+`LazyRegistry` instruments its scan with `@signal(tags=["loader"])`. Both
+`LazyRegistry` and `DeclaredRegistry` can emit `DEBUG` events for plugin load
+failures (`DEP-DBG-LOAD-001`) and successes (`DEP-DBG-LOAD-002`). A successful
+load only confirms that the plugin loaded. The engine may still fail when run.
 
 ---
-*Document created on February 6, 2026, as the authority for DepDigest integration. Updated on September 30, 2026.*
+*Document created on February 6, 2026, as the authority for DepDigest integration.*
