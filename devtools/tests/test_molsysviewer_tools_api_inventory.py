@@ -24,6 +24,8 @@ _NATIVE_EXPERIMENTS = {
     "molecular_mechanics.verify_solvated_amber_model": "primary",
     "structure.get_alpha_carbon_chirality": "primary",
     "structure.get_circular_statistics": "explicit_inputs",
+    "structure.get_group_contacts": "primary",
+    "structure.get_secondary_structure_segments": "primary",
     "structure.get_steric_overlaps": "primary",
     "topology.assess_sequence_alignment_region": "primary",
     "topology.get_invariant_sequence_pairs": "primary",

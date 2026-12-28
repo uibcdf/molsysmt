@@ -90,6 +90,8 @@ path into the exposed inventory.
 | `build.model_terminal_segment`, `build.sample_side_chain_rotamers` | Preserve reference coordinates, movement permissions, independent candidates, maps and rejection diagnostics. |
 | `topology.assess_sequence_alignment_region`, `topology.get_invariant_sequence_pairs` | Preserve both original group axes, the alignment budget and inconclusive outcomes. |
 | `structure.get_alpha_carbon_chirality`, `structure.get_steric_overlaps` | Check selected structures, group identity, effective chemical state where applicable, missing evidence and bounded witnesses. |
+| `structure.get_group_contacts` | Preserve both selections on the original axes. Check pair orientation, periodicity, contact counts, minimum distances and the optional atom pairs. |
+| `structure.get_secondary_structure_segments` | Check the selected structures and chemical state, full peptide runs, original group indices and evidence for both ends of each segment. |
 | `structure.get_circular_statistics` | Accept explicit measurements and weights without injecting a scene. Test the wrap boundary, missing values, cancellation and output units. MolSysViewer chooses the displayed observations. |
 | `molecular_mechanics.get_non_bonded_partition_energies` | Use the complete parameterized model and prepared axes explicitly. Preserve signed totals and unsupported profiles. |
 | `molecular_mechanics.get_non_bonded_pair_parameters` | Preserve the supplied model, prepared axes, exception inventories and unevaluated reasons without inserting the bound system. |
