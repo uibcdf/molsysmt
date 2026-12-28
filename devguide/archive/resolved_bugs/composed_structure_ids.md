@@ -1,9 +1,9 @@
 ---
 summary: Keep source trajectory steps selectable in composed native systems.
 issue: MolI/molsysmt#784
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-27
 severity: high
 verification: reproduced
 area: [basic, form, convert]
@@ -35,9 +35,23 @@ python -m pytest --receptor=llm tests/form/molsysmt_Structures/test_selected_str
 
 ## Why
 
-The [regression tests](../../tests/form/molsysmt_Structures/test_selected_structure_ids.py)
+The [regression tests](../../../tests/form/molsysmt_Structures/test_selected_structure_ids.py)
 check the public and native queries, chemical state indices, extraction,
 iteration, edits and TRR readback for TRR and XTC inputs. They also check
 longer text labels, leading zeros and missing IDs. The
-[native contract](../native_queries.md#public-entry-points) distinguishes
-stored labels from positions. Confirmation in the ProteinMT study is pending.
+[native contract](../../native_queries.md#public-entry-points) distinguishes
+stored labels from positions. [ProteinMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/784#issuecomment-17955)
+the two trajectories at `27427fe1f`, retaining the selected labels and
+chemical state indices. Its 199 tests passed.
+
+[PR #785](https://git.uibcdf.org/MolI/molsysmt/pulls/785) also routes
+[merge](../../../tests/basic/merge/test_merge_extended.py) and
+[PDB export](../../../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)
+through the native reader. Against `27427fe1f` with the new tests, merging
+selected rows and exporting all models from a legacy list raised TypeError.
+The reordered export already passed. The reviewed tree `d709713d6` passed
+208 tests in isolation and matches [the merge](https://git.uibcdf.org/MolI/molsysmt/commit/faa5507b7c4cde7679b0c7cfa039fd987b6d4659).
+
+```bash
+python -m pytest --receptor=llm tests/basic/merge tests/form/molsysmt_Structures tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py tests/native/test_structures_extended.py
+```

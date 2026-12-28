@@ -58,8 +58,7 @@ remaining counts alone do not determine release readiness.
   first, then measure end-to-end time and peak memory. Use the
   [kernel contract](performance_and_jit.md) for measured bottlenecks.
   Keep wider rewrites outside the stabilization pass.
-* **Receiving and handoff.** Confirm [#784](pending_bugs/composed_structure_ids.md)
-  with ProteinMT, check the larger MembraneMT case for
+* **Receiving and handoff.** Check the larger MembraneMT case for
   [#783](pending_bugs/charmm_psf_crd_composition.md) and revisit the
   [open decisions](#forgejo-decisions-still-open) against incoming issues,
   PRs and receipts. For [interaction families](https://git.uibcdf.org/MolI/molsysmt/issues/42)
@@ -74,6 +73,15 @@ remain paused. When the maintainer resumes them, review MolSysMT content
 first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
+
+### ProteinMT handoff on 27 December 2026
+
+[ProteinMT received the 187L fix](archive/resolved_bugs/composed_structure_ids.md)
+for ordered and repeated structure IDs. The separate [merge and PDB export fix](https://git.uibcdf.org/MolI/molsysmt/pulls/785)
+passed the isolated review. [#786](pending_proposals/secondary_structure_segments.md)
+asks for peptide path evidence alongside simplified DSSP assignments.
+Both 181L inputs reproduce the same nine H labels but differ in path support.
+Keep the existing assignment API stable.
 
 ### OpenMM construction and access on 27 December 2026
 
