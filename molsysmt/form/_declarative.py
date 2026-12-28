@@ -1,6 +1,8 @@
 """Resolve resident documents to their native owners for traversal."""
 
 ITERATION_TARGETS = {
+    "molsysmt.ViewerJSON": "molsysmt.MolSys",
+    "molsysviewer.View": "molsysmt.MolSys",
     "biopython.PDBStructure": "molsysmt.MolSys",
     "file:molsys_yaml": "molsysmt.MolSys",
     "file:topology_yaml": "molsysmt.Topology",

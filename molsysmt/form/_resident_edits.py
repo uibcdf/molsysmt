@@ -49,3 +49,25 @@ def atom_labels(indices, count, value, name):
     if len(labels) == 1:
         labels *= len(positions)
     return zip(positions, labels, strict=True)
+
+
+def finite_values(name, value, unit, shape, dtype):
+    """Convert and broadcast finite assignments before modifying any target."""
+    import numpy as np
+
+    from molsysmt import pyunitwizard as puw
+
+    try:
+        if value is None:
+            raise ValueError
+        with np.errstate(over="raise", invalid="raise"):
+            data = np.asarray(puw.get_value(value, to_unit=unit), dtype=dtype)
+            if not np.isfinite(data).all():
+                raise ValueError
+            return np.broadcast_to(data, shape)
+    except (TypeError, ValueError, FloatingPointError, OverflowError) as error:
+        raise ArgumentError(
+            name,
+            caller="molsysmt.set",
+            message=f"Supply finite values convertible to {unit} for shape {shape}.",
+        ) from error

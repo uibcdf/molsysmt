@@ -723,6 +723,54 @@ def _audit_native_xyz(item, source_form, selection, structure_indices, syntax):
     ]
 
 
+def _audit_native_graphics(item, source, selection, rows, syntax):
+    """Identify stored native data omitted by the ViewerJSON projection."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic import select
+
+    target = "molsysmt.ViewerJSON"
+    issues = []
+    if source != "molsysmt.Topology":
+        structures = item.structures if source == "molsysmt.MolSys" else item
+        coordinates = (
+            structures is not None
+            and structures._frame_payload()["coordinates"] is not None
+        )
+        fields = _native_observations(item, source, selection, rows, syntax, xyz=True)
+        issues.extend(
+            _schema_limitation(name, target, scope)
+            for name, scope in fields
+            if scope == "structures" and not (coordinates and name in {"time", "box"})
+        )
+    if source == "molsysmt.MolSys":
+        issues.extend(
+            issue
+            for issue in _audit_native_molsys_to_dict(item, target)
+            if issue.attribute != "partial_charge"
+        )
+        inventory = item.topology
+    else:
+        inventory = item if source == "molsysmt.Topology" else None
+    if inventory is not None:
+        if not is_all(selection):
+            indices = select(
+                item, selection=selection, structure_indices=rows, syntax=syntax
+            )
+            inventory = inventory.extract(atom_indices=indices, skip_digestion=True)
+        for table, columns in (
+            (inventory.groups, ("group_type", "molecule_index")),
+            (inventory.molecules, ("molecule_id", "molecule_name", "molecule_type")),
+            (inventory.entities, ("entity_name", "entity_type")),
+            (inventory.chains, ("chain_name", "chain_type")),
+        ):
+            issues.extend(
+                _schema_limitation(name, target, "topology")
+                for name in columns
+                if table[name].notna().any()
+            )
+    return issues
+
+
 def _audit_openmm_construction(item, source, target, selection, rows, syntax, options):
     """Distinguish a force model, a live pose and a Simulation with labels."""
     from molsysmt._private.variables import is_all
@@ -2499,6 +2547,18 @@ def build_conversion_report(
                 source_item, selection, structure_indices, syntax, converter_options
             )
         )
+    native_graphics = (
+        source_item is not None
+        and target_form == "molsysmt.ViewerJSON"
+        and source_form
+        in {"molsysmt.MolSys", "molsysmt.Topology", "molsysmt.Structures"}
+    )
+    if native_graphics:
+        issues.extend(
+            _audit_native_graphics(
+                source_item, source_form, atom_selection, structure_indices, syntax
+            )
+        )
     native_xyz = (
         source_item is not None
         and target_form == "XYZ"
@@ -2849,6 +2909,7 @@ def build_conversion_report(
                 not in {
                     "molsysmt.Topology",
                     "molsysmt.MolSys",
+                    "molsysviewer.View",
                     "file:h5msm",
                     "molsysmt.H5MSMFileHandler",
                 }
@@ -2936,6 +2997,13 @@ def build_conversion_report(
                 )
     same_form = source_form == target_form
     audited_scopes = get_conversion_audit_scopes(source_form, target_form)
+    if native_graphics:
+        scopes = {
+            "molsysmt.Topology": ("topology",),
+            "molsysmt.Structures": ("structures",),
+            "molsysmt.MolSys": ("topology", "structures", "molecular_mechanics"),
+        }
+        audited_scopes = (*audited_scopes, *scopes[source_form])
     if source_form in TEXT and (
         (source_form, target_form) in TEXT_PROJECTIONS
         or target_form in {"biopython.Seq", "biopython.SeqRecord"}
@@ -3249,11 +3317,17 @@ def build_conversion_report(
     # converter preserves its complete representation. At runtime, an actual
     # single-form identity instance supplies stronger evidence: the conversion
     # stays within the same representation and can be classified exhaustively.
-    selected_graph = source_form in {"rdkit.Mol", "string:smiles"} and not is_all(atom_selection)
+    selected_view = source_form == "molsysviewer.View" and (
+        not is_all(atom_selection) or not is_all(structure_indices)
+    )
+    selected_graph = source_form in {"rdkit.Mol", "string:smiles"} and not is_all(
+        atom_selection
+    )
     if (
         source_item is not None
         and same_form
         and not selected_graph
+        and not selected_view
         and not mdanalysis_subset
         and openff_subset is None
     ):
@@ -3304,6 +3378,7 @@ def build_conversion_report(
             "exact"
             if same_form
             and not selected_graph
+            and not selected_view
             and not interpreted_identity
             and not mdanalysis_subset
             and openff_subset is None

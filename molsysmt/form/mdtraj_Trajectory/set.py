@@ -1,10 +1,10 @@
 import numpy as np
 from depdigest import dep_digest
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import ArgumentError
 from molsysmt.form._resident_edits import destinations as _destinations
+from molsysmt.form._resident_edits import finite_values as _values
 
 form = "mdtraj.Trajectory"
 __all__ = [
@@ -14,23 +14,6 @@ __all__ = [
     "set_box_to_system",
     "set_time_to_system",
 ]
-
-
-def _values(name, value, unit, shape, dtype):
-    try:
-        if value is None:
-            raise ValueError
-        with np.errstate(over="raise", invalid="raise"):
-            data = np.asarray(puw.get_value(value, to_unit=unit), dtype=dtype)
-            if not np.isfinite(data).all():
-                raise ValueError
-            return np.broadcast_to(data, shape)
-    except (TypeError, ValueError, FloatingPointError, OverflowError) as error:
-        raise ArgumentError(
-            name,
-            caller="molsysmt.set",
-            message=f"Supply finite values convertible to {unit} for shape {shape}.",
-        ) from error
 
 
 @arg_digest(form=form)

@@ -14,7 +14,12 @@ def _edit_owner(function):
 
     @wraps(function)
     def wrapped(molecular_system, *args, **kwargs):
-        from molsysmt.native import MolSysDict, TopologyDict
+        from molsysmt.native import MolSysDict, TopologyDict, ViewerJSON
+
+        if isinstance(molecular_system, ViewerJSON):
+            from molsysmt.form.molsysmt_ViewerJSON.set import edit_payload
+
+            return edit_payload(molecular_system, function, args, kwargs)
 
         if isinstance(molecular_system, (MolSysDict, TopologyDict)):
             from molsysmt.form._declarative import edit_dictionary
@@ -119,6 +124,12 @@ def set(
     only after all requested edits and serialization succeed. Legacy
     dictionaries require explicit conversion before editing. Ordinary
     native assignments in a multi-attribute call remain sequential.
+
+    A standalone ViewerJSON stages atom ID, atom name, coordinate, time
+    and box edits together. Address distinct destination positions and
+    create or clear optional series only on the complete structure axis.
+    A loaded molsysviewer.View is read-only through this operation. Convert
+    it to a MolSys snapshot to edit independently of the displayed system.
 
     For resident MDTraj objects, setting ``atom_id`` updates the serial
     on the attached topology, including any other owner sharing it.

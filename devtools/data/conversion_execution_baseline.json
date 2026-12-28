@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v50",
+  "profile": "resident-files-v51",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -115,37 +115,14 @@
     "molsysmt.MolSys": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "molsysmt.ViewerJSON",
-        "molsysviewer.View",
         "pytraj.Topology",
         "pytraj.Trajectory"
-      ]
-    },
-    "molsysmt.Structures": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.ViewerJSON"
       ]
     },
     "molsysmt.Topology": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "molsysmt.ViewerJSON",
         "pytraj.Topology"
-      ]
-    },
-    "molsysmt.ViewerJSON": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.MolSys",
-        "molsysmt.ViewerJSON"
-      ]
-    },
-    "molsysviewer.View": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "molsysmt.MolSys",
-        "molsysviewer.View"
       ]
     },
     "pytraj.Topology": {
@@ -1396,6 +1373,38 @@
     [
       "molsysmt.Structures",
       "XYZ"
+    ],
+    [
+      "molsysmt.MolSys",
+      "molsysmt.ViewerJSON"
+    ],
+    [
+      "molsysmt.MolSys",
+      "molsysviewer.View"
+    ],
+    [
+      "molsysmt.Structures",
+      "molsysmt.ViewerJSON"
+    ],
+    [
+      "molsysmt.Topology",
+      "molsysmt.ViewerJSON"
+    ],
+    [
+      "molsysmt.ViewerJSON",
+      "molsysmt.MolSys"
+    ],
+    [
+      "molsysmt.ViewerJSON",
+      "molsysmt.ViewerJSON"
+    ],
+    [
+      "molsysviewer.View",
+      "molsysmt.MolSys"
+    ],
+    [
+      "molsysviewer.View",
+      "molsysviewer.View"
     ]
   ]
 }

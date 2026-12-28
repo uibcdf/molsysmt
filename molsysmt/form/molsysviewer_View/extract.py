@@ -56,7 +56,5 @@ def extract(
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-    if tmp_item is None:
-        return None
 
     return to_molsysviewer_View(tmp_item, skip_digestion=True)

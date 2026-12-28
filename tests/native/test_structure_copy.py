@@ -480,3 +480,16 @@ def test_copy_rejects_invalid_allocation_option(structures, deep):
 
     with pytest.raises(ArgumentError):
         structures.copy(deep=deep)
+
+
+def test_optional_times_preserve_absence_and_own_repeated_rows(structures):
+    empty = Structures(coordinates=puw.quantity(np.zeros((1, 2, 3)), "nm"))
+    assert empty.get_time() is None
+    assert empty.get_time(structure_indices=[0]) is None
+    for selection, expected in [("all", list(range(7))), ([2, 0, 2], [2.0, 0.0, 2.0])]:
+        result = structures.get_time(structure_indices=selection)
+        np.testing.assert_allclose(puw.get_value(result, to_unit="ps"), expected)
+        result[0] = puw.quantity(-1.0, "ps")
+        np.testing.assert_allclose(
+            puw.get_value(structures.time, to_unit="ps"), np.arange(7.0)
+        )

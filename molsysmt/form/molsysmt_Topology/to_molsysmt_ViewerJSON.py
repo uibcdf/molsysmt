@@ -1,31 +1,18 @@
-import numpy as np
-import pandas as pd
-
 from molsysmt._private.argdigest import arg_digest
 
 
-def _series_to_list(series):
-    """Exporting nullable table scalars as ordinary JSON values."""
-    return [
-        None
-        if pd.isna(value)
-        else value.item()
-        if isinstance(value, np.generic)
-        else value
-        for value in series
-    ]
-
-
 @arg_digest(form="molsysmt.Topology")
-def to_molsysmt_ViewerJSON(item, skip_digestion=False):
+def to_molsysmt_ViewerJSON(item, skip_digestion=False, *, atom_indices="all"):
     """
     Converting from molsysmt.Topology to molsysmt.ViewerJSON.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : molsysmt.Topology
+        Source of the graphics projection.
+    atom_indices : int, list, tuple or numpy.ndarray, default='all'
+        Zero-based atoms to include.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -43,17 +30,19 @@ def to_molsysmt_ViewerJSON(item, skip_digestion=False):
 
     Examples
     --------
-    >>> import json
     >>> from molsysmt.native import Topology
-    >>> topology = Topology(n_atoms=2)
-    >>> topology.add_bonds([[0, 1]])
-    >>> payload = to_molsysmt_ViewerJSON(topology)
-    >>> json.loads(payload.dumps())["bonds"]["atom_pairs"]
-    [[0, 1]]
+    >>> payload = to_molsysmt_ViewerJSON(Topology(n_atoms=2))
+    >>> len(payload.data["atoms"]["atom_id"])
+    2
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt.form._graphics import require_axes
     from molsysmt.form.molsysmt_ViewerJSON._from_native import export_native
 
-    return export_native(item, skip_digestion=True)
+    require_axes(atom_indices)
+    selected = item.extract(
+        atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
+    )
+    return export_native(selected, skip_digestion=True)

@@ -1,10 +1,4 @@
-from molsysmt.attribute import attributes as _all_attributes
+from molsysmt.form.molsysmt_MolSys.attributes import attributes as _native_attributes
 
-attributes = {ii: False for ii in _all_attributes.keys()}
-
-for ii, jj in _all_attributes.items():
-    if jj["topological"] or jj["structural"]:
-        attributes[ii] = True
-
-attributes["bond_id"] = False
-attributes["isotope"] = False
+# The loaded MolSys owns the full molecular inventory. Empty views expose none.
+attributes = _native_attributes.copy()

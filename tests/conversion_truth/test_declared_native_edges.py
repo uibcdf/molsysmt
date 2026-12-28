@@ -60,6 +60,7 @@ from tests.form.mmcif_PdbxContainers_DataContainer.test_resident_routes import (
     EDGES as container_edges,
 )
 from tests.form.molsysmt_Structures.test_xyz_export import EDGES as native_xyz_edges
+from tests.form.molsysmt_ViewerJSON.test_graphics_routes import EDGES as graphics_edges
 from tests.form.networkx_Graph.test_resident_access import EDGES as graph_edges
 from tests.form.openmm_PDBFile.test_conversion_axes import EDGES as openmm_pdb_edges
 from tests.form.openmm_Simulation.test_runtime_exports import (
@@ -121,6 +122,7 @@ SELECTED_ADAPTER_EDGES = (
     | pdb_path_edges
     | pdb_pose_edges
     | native_xyz_edges
+    | graphics_edges
     | system_edges
     | construction_edges
     | openmm_runtime_edges

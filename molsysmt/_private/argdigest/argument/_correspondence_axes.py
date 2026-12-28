@@ -9,7 +9,22 @@ NATIVE_XYZ_CALLERS = {
     "molsysmt.form.molsysmt_Structures.to_XYZ.to_XYZ",
 }
 
+GRAPHICS_CALLERS = {
+    f"molsysmt.form.{source}.{function}.{function}"
+    for source, function in (
+        ("molsysmt_MolSys", "to_molsysmt_ViewerJSON"),
+        ("molsysmt_Topology", "to_molsysmt_ViewerJSON"),
+        ("molsysmt_Structures", "to_molsysmt_ViewerJSON"),
+        ("molsysmt_ViewerJSON", "to_molsysmt_MolSys"),
+        ("molsysmt_ViewerJSON", "to_molsysmt_ViewerJSON"),
+        ("molsysmt_MolSys", "to_molsysviewer_View"),
+        ("molsysviewer_View", "to_molsysmt_MolSys"),
+        ("molsysviewer_View", "to_molsysviewer_View"),
+    )
+}
+
 CALLERS = {
+    *GRAPHICS_CALLERS,
     *NATIVE_XYZ_CALLERS,
     "molsysmt.structure.get_alpha_carbon_chirality.get_alpha_carbon_chirality",
     "molsysmt.structure.get_group_contacts.get_group_contacts",

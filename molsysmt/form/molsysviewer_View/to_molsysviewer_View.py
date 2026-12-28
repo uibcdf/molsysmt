@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="molsysviewer.View")
@@ -30,26 +29,12 @@ def to_molsysviewer_View(
     .. versionadded:: 1.0.0
     """
 
-    from molsysviewer import View
+    from .extract import extract
 
-    from molsysmt.basic import extract
-    from molsysmt.form.molsysmt_MolSys.to_molsysmt_MolSys import to_molsysmt_MolSys
-
-    if is_all(atom_indices) and is_all(structure_indices):
-        return item
-
-    tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
-    if tmp_item is None:
-        return None
-
-    tmp_item = extract(
-        tmp_item,
-        selection=atom_indices,
+    return extract(
+        item,
+        atom_indices=atom_indices,
         structure_indices=structure_indices,
+        copy_if_all=False,
         skip_digestion=True,
     )
-
-    view = View()
-    view.load(tmp_item, selection="all", structure_indices="all", syntax="MolSysMT")
-
-    return view

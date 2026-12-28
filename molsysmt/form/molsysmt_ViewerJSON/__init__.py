@@ -37,6 +37,7 @@ from .get_structural_attributes import *  # noqa: E402, F403
 from .copy import copy  # noqa: E402
 from .extract import extract  # noqa: E402
 from .append_structures import append_structures  # noqa: E402
+from .set import *  # noqa: E402, F403
 # isort: on
 
 
@@ -44,3 +45,8 @@ _convert_to = {
     "molsysmt.ViewerJSON": "to_molsysmt_ViewerJSON",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
 }
+
+
+def _can_get_without_conversion(item, element, keys, indices):
+    """Route compatible bulk reads directly through the stored attributes."""
+    return all(callable(globals().get(f"get_{key}_from_{element}")) for key in keys)

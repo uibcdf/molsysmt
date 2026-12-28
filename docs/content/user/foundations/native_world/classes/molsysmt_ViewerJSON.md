@@ -23,7 +23,7 @@ The underlying `data` dictionary of `ViewerJSON` follows a standardized graphics
 | Top-Level Key | Value Type | Description |
 | :--- | :--- | :--- |
 | **`"version"`** | String (`"0.1"`) | Graphics payload schema version tag. |
-| **`"atoms"`** | Dictionary of Lists | Columnar per-atom vectors: `atom_id`, `atom_name`, `group_id`, `group_name`, `chain_id`, `entity_id`, `element_symbol`, `formal_charge`. Native exports also supply `group_index`, `chain_index` and `entity_index` to distinguish repeated labels. |
+| **`"atoms"`** | Dictionary of Lists | Columnar per-atom vectors: `atom_id`, `atom_name`, `group_id`, `group_name`, `chain_id`, `entity_id`, `element_symbol`, `formal_charge` and optional `partial_charge`. Native exports also supply `group_index`, `chain_index` and `entity_index` to distinguish repeated labels. |
 | **`"bonds"`** | Dictionary | Bond connectivity mapping: `atom_pairs` (`[[atom1, atom2], ...]`) and optional `order` list. |
 | **`"structures"`** | List of Dicts | Structure list containing `coordinates` in `nm` `([[x, y, z], ...])`, optional `time` in `ps`, and optional periodic `box` vectors (`v0`, `v1`, `v2` in `nm`). |
 
@@ -81,7 +81,31 @@ Choose a set explicitly on a copy before recovery. Copying, serialization and
 graphics extraction can still retain separate sets. Full chemical-state
 persistence belongs in H5MSM.
 
+## Stored observations
+
+A structure requires one coordinate triple per represented atom. When time
+or a box is absent, conversion leaves the field absent. A stored time of
+zero remains a measurement. Native recovery rejects incomplete rows, uneven
+atom columns and time or box series that cover only part of the requested
+structures. Empty optional columns represent absent observations.
+
+Use `msm.get(payload, time=True, box=True)` to read the two series. To
+change a standalone payload, call `msm.set` with atom labels, positions,
+time or box vectors. Select distinct destinations. Create or clear time
+and box on the full structure axis. The payload publishes the edits together
+after validation. Other graphics fields remain intact.
+
 ## Subset Semantics
+
+When exporting from a MolSys with topology or from Topology, atom positions
+follow the native inventory order. A standalone Structures export retains
+the requested order and labels atoms with their source positions as strings.
+The export preserves selected structure order and repetitions. Inspect
+`return_report=True` for losses such as occupancy, velocities and molecule
+membership. A scoped report covers only the stated domains.
+
+For an existing payload, the following rules apply.
+
 
 Atom subsets preserve the requested order. Bonds survive only when both atoms
 are retained; endpoints and every aligned bond column are remapped together.
@@ -95,6 +119,20 @@ Optional group/chain/entity indices retain source positions; the native reader
 compacts them on recovery. Legacy endpoint fields gain canonical atom pairs when
 extracting atoms. Bond sets remain separate graphics blocks during extraction;
 this does not define a multi-set native chemistry import policy.
+
+## Live views
+
+A loaded `molsysviewer.View` supports queries against its resident MolSys.
+Use `molsys = msm.convert(view)` for an editable snapshot. Changes to this
+snapshot leave the display unchanged. `msm.set` rejects edits to a view.
+Converting a view to the same form with both axes set to `"all"` returns the
+view itself. A subset creates a new molecular view. Save a MolSysViewer
+session separately when the presentation matters.
+
+Both graphics forms support inventory and structure iteration through one
+resident MolSys snapshot per cursor. Request `atom_name=True` for inventory
+or `coordinates=True` for structure blocks. Use a trajectory reader for
+bounded file access.
 
 ## Invariants and Performance
 

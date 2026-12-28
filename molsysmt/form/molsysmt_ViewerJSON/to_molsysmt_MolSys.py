@@ -1,31 +1,19 @@
 import numpy as np
 import pandas as pd
 
-from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import FormatError
 from molsysmt.native import MolSys, Structures
-from molsysmt.pbc import get_box_from_lengths_and_angles
 
 from ._bonds import _read_bonds
-
-
-def _safe_array(values, length, dtype=object):
-    arr = np.array(values if values is not None else [], dtype=dtype)
-    if length is None:
-        return arr
-    if arr.shape[0] < length:
-        pad_width = [(0, length - arr.shape[0])]
-        arr = np.pad(arr, pad_width, constant_values=None)
-    elif arr.shape[0] > length:
-        arr = arr[:length]
-    return arr
+from .get_topological_attributes import _atom_count, _normalize_list, _structures_list
 
 
 def _labels(values, n_atoms):
     """Normalizing labels without interpreting them as positions."""
     return [
-        None if pd.isna(value) else str(value) for value in _safe_array(values, n_atoms)
+        None if pd.isna(value) else str(value)
+        for value in _normalize_list(values, n_atoms)
     ]
 
 
@@ -33,7 +21,7 @@ def _axis(atoms, name, n_atoms, scope=None):
     """Decoding positional identity, with a declared legacy label fallback."""
     label_name, index_name = f"{name}_id", f"{name}_index"
     labels = _labels(atoms.get(label_name), n_atoms)
-    if index_name in atoms:
+    if atoms.get(index_name):
         keys = atoms[index_name]
         if (
             not isinstance(keys, list)
@@ -79,82 +67,6 @@ def _per_group(values, group_indices, first_rows, field):
     return [values[row] for row in first_rows]
 
 
-def _box_dict_to_array(box_dict):
-    """Convert box dictionary to 3x3 numpy array."""
-    if box_dict is None:
-        return None
-    if all(key in box_dict for key in ("v0", "v1", "v2")):
-        return np.array([box_dict["v0"], box_dict["v1"], box_dict["v2"]], dtype=float)
-    if all(
-        key in box_dict
-        for key in (
-            "length_v0",
-            "length_v1",
-            "length_v2",
-            "angle_v1_v2",
-            "angle_v0_v2",
-            "angle_v0_v1",
-        )
-    ):
-        lengths = puw.quantity(
-            np.array(
-                [box_dict["length_v0"], box_dict["length_v1"], box_dict["length_v2"]],
-                dtype=float,
-            ),
-            "nanometer",
-        )
-        angles = puw.quantity(
-            np.array(
-                [
-                    box_dict["angle_v1_v2"],
-                    box_dict["angle_v0_v2"],
-                    box_dict["angle_v0_v1"],
-                ],
-                dtype=float,
-            ),
-            "radian",
-        )
-        box = get_box_from_lengths_and_angles(lengths, angles, skip_digestion=True)
-        return np.asarray(puw.get_value(box, to_unit="nanometer"))
-    return None
-
-
-def _collect_coordinates(frames, n_atoms):
-    if not frames:
-        return None, None, None
-    coords = []
-    times = []
-    boxes = []
-    for frame in frames:
-        positions = frame.get("coordinates", None)
-        if positions is None:
-            continue
-        arr = np.array(positions, dtype=float)
-        if arr.shape == (0,):
-            arr = arr.reshape(0, 3)
-        if n_atoms is not None:
-            if arr.shape[0] < n_atoms:
-                pad = np.full((n_atoms - arr.shape[0], 3), np.nan, dtype=float)
-                arr = np.vstack((arr, pad))
-            elif arr.shape[0] > n_atoms:
-                arr = arr[:n_atoms]
-        coords.append(arr)
-        times.append(frame.get("time", None))
-        boxes.append(_box_dict_to_array(frame.get("box", None)))
-    if not coords:
-        return None, None, None
-    coords = np.stack(coords)
-    times = np.array(times, dtype=float)
-    box_array = None
-    if boxes and all(box is not None for box in boxes):
-        box_array = np.stack(boxes)
-    return (
-        puw.quantity(coords, "nanometer"),
-        puw.quantity(times, "picosecond"),
-        puw.quantity(box_array, "nanometer") if box_array is not None else None,
-    )
-
-
 @arg_digest(form="molsysmt.ViewerJSON")
 def to_molsysmt_MolSys(
     item, skip_digestion=False, *, atom_indices="all", structure_indices="all"
@@ -184,8 +96,9 @@ def to_molsysmt_MolSys(
     ArgumentError
         If an index is out of range or atom indices repeat.
     FormatError
-        If identity or bond metadata conflict, endpoints are invalid, or more
-        than one bond set is declared without explicit selection.
+        If identity or bond metadata conflict, endpoints are invalid, multiple
+        bond sets are declared, an atom column is misaligned, a coordinate
+        row is missing or times and boxes cover only part of the selection.
 
     Notes
     -----
@@ -222,6 +135,8 @@ def to_molsysmt_MolSys(
 
     from molsysmt._private.variables import is_all
 
+    from .get_structural_attributes import _collect_coordinates
+
     if not is_all(atom_indices) or not is_all(structure_indices):
         from .extract import extract
 
@@ -233,28 +148,14 @@ def to_molsysmt_MolSys(
         )
 
     atoms = item.data.get("atoms", {}) or {}
-    frames = (
-        item.data.get(
-            "structures", item.data.get("estructures", item.data.get("frames", []))
-        )
-        or []
-    )
 
-    # Atom-level fields
-    atom_id = _safe_array(atoms.get("atom_id", None), None, dtype=object)
-    atom_name = _safe_array(
-        atoms.get("atom_name", None), len(atom_id) or None, dtype=object
-    )
-    formal_charge = _safe_array(
-        atoms.get("formal_charge", None), len(atom_name) or None, dtype=object
-    )
-    partial_charge = _safe_array(
-        atoms.get("partial_charge", None), len(atom_name) or None, dtype=object
-    )
-
-    n_atoms = len(atom_name) if atom_name is not None else len(atom_id)
-    if n_atoms is None:
-        n_atoms = 0
+    frames = _structures_list(item)
+    n_atoms = _atom_count(item)
+    atom_id = _labels(atoms.get("atom_id"), n_atoms)
+    atom_name = _labels(atoms.get("atom_name"), n_atoms)
+    formal_charge = atoms.get("formal_charge") or None
+    partial_charge = atoms.get("partial_charge") or None
+    coordinates, times, boxes = _collect_coordinates(frames, n_atoms)
 
     bonds = _read_bonds(item.data.get("bonds"), n_atoms=n_atoms)
 
@@ -291,7 +192,7 @@ def to_molsysmt_MolSys(
 
     topo = molsys.topology
     topo.atoms["atom_id"] = pd.Series(atom_id, dtype="string")
-    topo.atoms["atom_name"] = pd.Series(atom_name, dtype=str)
+    topo.atoms["atom_name"] = pd.Series(atom_name, dtype="string")
     topo.atoms["atom_type"] = pd.Series(
         _labels(atoms.get("element_symbol"), n_atoms), dtype="string"
     )
@@ -335,9 +236,6 @@ def to_molsysmt_MolSys(
 
     molsys.rebuild_components(redefine_types=False, redefine_names=False)
 
-    coordinates, times, boxes = _collect_coordinates(
-        frames, n_atoms if n_atoms > 0 else None
-    )
     structures = Structures(
         coordinates=coordinates,
         time=times,
@@ -346,18 +244,14 @@ def to_molsysmt_MolSys(
     )
 
     molsys.structures = structures
-    if formal_charge is not None or partial_charge is not None:
+    if formal_charge is not None:
+        molsys.chemical_states._set_chemical_state_atom_attribute(
+            "formal_charge", list(formal_charge)
+        )
+    if partial_charge is not None:
         from molsysmt.native import MolecularMechanics
 
-        kwargs = {}
-        if formal_charge is not None:
-            molsys.chemical_states._set_chemical_state_atom_attribute(
-                "formal_charge", formal_charge.tolist()
-            )
-        if partial_charge is not None:
-            kwargs["partial_charge"] = partial_charge.tolist()
-        molsys.molecular_mechanics = MolecularMechanics(**kwargs)
-    else:
-        molsys.molecular_mechanics = molsys.molecular_mechanics.copy()
-
+        molsys.molecular_mechanics = MolecularMechanics(
+            partial_charge=list(partial_charge)
+        )
     return molsys

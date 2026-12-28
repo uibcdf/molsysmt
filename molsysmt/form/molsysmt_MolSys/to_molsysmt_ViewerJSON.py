@@ -16,15 +16,21 @@ def _json_list(values):
 
 
 @arg_digest(form="molsysmt.MolSys")
-def to_molsysmt_ViewerJSON(item, skip_digestion=False):
+def to_molsysmt_ViewerJSON(
+    item, skip_digestion=False, *, atom_indices="all", structure_indices="all"
+):
     """
     Converting from molsysmt.MolSys to molsysmt.ViewerJSON.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : molsysmt.MolSys
+        Source of the graphics projection.
+    atom_indices : int, list, tuple or numpy.ndarray, default='all'
+        Zero-based atoms to include.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Structure positions in requested order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -37,23 +43,25 @@ def to_molsysmt_ViewerJSON(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    topo_vjson = topology_to_viewer(
-        item.topology, chemical_states=item.chemical_states, skip_digestion=True
-    )
-    struct_vjson = structures_to_viewer(item.structures, skip_digestion=True)
+    from molsysmt._recorda import record_conversion_result
+    from molsysmt.form._graphics import require_axes
 
+    require_axes(atom_indices, structure_indices)
+    item = item.extract(
+        atom_indices=atom_indices,
+        structure_indices=structure_indices,
+        copy_if_all=False,
+        skip_digestion=True,
+    )
     viewer = ViewerJSON()
-    # Both intermediates were built two lines above, are local, and are discarded
-    # on return: their containers are handed to `viewer`, so ownership transfers
-    # and the default deep copy of `to_dict()` would protect nothing.
-    topo_data = topo_vjson.to_dict(copy=False)
-    struct_data = struct_vjson.to_dict(copy=False)
-
-    viewer.data["atoms"] = topo_data.get("atoms", {})
-    viewer.data["bonds"] = topo_data.get("bonds", {})
-    viewer.data["structures"] = struct_data.get(
-        "structures", struct_data.get("estructures", struct_data.get("frames", []))
-    )
+    if item.structures is not None:
+        viewer = structures_to_viewer(item.structures, skip_digestion=True)
+    if item.topology is not None:
+        topology = topology_to_viewer(
+            item.topology, chemical_states=item.chemical_states, skip_digestion=True
+        )
+        viewer.data["atoms"] = topology.data["atoms"]
+        viewer.data["bonds"] = topology.data["bonds"]
 
     partial_charge = (
         []
@@ -63,4 +71,10 @@ def to_molsysmt_ViewerJSON(item, skip_digestion=False):
     if partial_charge:
         viewer.data["atoms"]["partial_charge"] = partial_charge
 
+    record_conversion_result(
+        "graphics_projection",
+        n_atoms=len(viewer.data["atoms"]["atom_id"]),
+        n_structures=len(viewer.data["structures"]),
+        n_bonds=len(viewer.data["bonds"]["atom_pairs"]),
+    )
     return viewer

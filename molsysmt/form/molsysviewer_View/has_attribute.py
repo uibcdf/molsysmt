@@ -32,9 +32,9 @@ def has_attribute(
     """
 
     from ..molsysmt_MolSys.has_attribute import has_attribute as molsys_has_attribute
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
+    from .to_molsysmt_MolSys import _loaded_system
 
-    tmp_item = to_molsysmt_MolSys(molecular_system, skip_digestion=True)
+    tmp_item = _loaded_system(molecular_system)
     if tmp_item is None:
         return False
 

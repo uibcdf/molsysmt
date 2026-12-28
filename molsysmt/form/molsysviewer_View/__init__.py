@@ -56,3 +56,8 @@ def get(
         skip_digestion=True,
         **kwargs,
     )
+
+
+def _can_get_without_conversion(item, element, keys, indices):
+    """Route compatible bulk reads directly through the stored attributes."""
+    return all(callable(globals().get(f"get_{key}_from_{element}")) for key in keys)

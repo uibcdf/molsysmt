@@ -2,7 +2,7 @@ import numpy as np
 
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt.native.viewer_json import ViewerJSON, _empty_structure_viewer_dict
+from molsysmt.native.viewer_json import ViewerJSON
 
 
 def _box_vectors(box):
@@ -19,15 +19,21 @@ def _box_vectors(box):
 
 
 @arg_digest(form="molsysmt.Structures")
-def to_molsysmt_ViewerJSON(item, skip_digestion=False):
+def to_molsysmt_ViewerJSON(
+    item, skip_digestion=False, *, atom_indices="all", structure_indices="all"
+):
     """
     Converting from molsysmt.Structures to molsysmt.ViewerJSON.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : molsysmt.Structures
+        Source of the graphics projection.
+    atom_indices : int, list, tuple or numpy.ndarray, default='all'
+        Zero-based atoms to include.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Structure positions in requested order, including repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -40,53 +46,49 @@ def to_molsysmt_ViewerJSON(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic._index_validation import (
+        validate_element_indices,
+        validate_structure_indices,
+    )
+    from molsysmt.form._graphics import require_axes
+
+    from .has_attribute import has_attribute
+
+    require_axes(atom_indices, structure_indices)
+    caller = "molsysmt.Structures.to_molsysmt_ViewerJSON"
+    atoms = validate_element_indices(
+        item,
+        atom_indices,
+        "atom",
+        "atom_indices",
+        caller,
+        count_getter=lambda _: item.n_atoms,
+    )
+    rows = validate_structure_indices(
+        item, structure_indices, caller, count_getter=lambda _: item.n_structures
+    )
     viewer = ViewerJSON()
     data = viewer.data
-
-    n_atoms = item.n_atoms
-    atoms_block = data["atoms"]
-    atoms_block["atom_id"] = list(range(n_atoms)) if n_atoms is not None else []
-    atoms_block["atom_name"] = []
-    atoms_block["group_id"] = []
-    atoms_block["group_name"] = []
-    atoms_block["chain_id"] = []
-    atoms_block["entity_id"] = []
-    atoms_block["element_symbol"] = []
-    atoms_block["formal_charge"] = []
-
-    bonds_block = data["bonds"]
-    bonds_block["atom_pairs"] = []
-    bonds_block["order"] = []
-
-    coords = item.coordinates
-    times = item.time
-    boxes = item.box
-
-    coords_values = (
-        puw.get_value(coords, to_unit="nanometer") if coords is not None else None
+    positions = range(item.n_atoms or 0) if is_all(atoms) else atoms
+    data["atoms"]["atom_id"] = [str(index) for index in positions]
+    if not has_attribute(item, "coordinates", skip_digestion=True):
+        return viewer
+    coords = item.get_coordinates(
+        indices=atoms, structure_indices=rows, skip_digestion=True
     )
-    time_values = (
-        puw.get_value(times, to_unit="picosecond") if times is not None else None
-    )
-    box_values = (
-        puw.get_value(boxes, to_unit="nanometer") if boxes is not None else None
-    )
+    times = item.get_time(structure_indices=rows, skip_digestion=True)
+    boxes = item.get_box(structure_indices=rows, skip_digestion=True)
 
-    structures = []
-    if coords_values is not None:
-        for ii, positions in enumerate(coords_values):
-            structure = _empty_structure_viewer_dict()
-            structure["coordinates"] = np.asarray(positions, dtype=float).tolist()
-            if time_values is not None and len(time_values) > ii:
-                structure["time"] = float(time_values[ii])
-            if (
-                box_values is not None
-                and len(box_values) > ii
-                and box_values[ii] is not None
-            ):
-                structure["box"] = _box_vectors(np.asarray(box_values[ii]))
-            structures.append(structure)
-
-    data["structures"] = structures
-
+    structures = data["structures"]
+    coords_values = puw.get_value(coords, to_unit="nm")
+    time_values = None if times is None else puw.get_value(times, to_unit="ps")
+    box_values = None if boxes is None else puw.get_value(boxes, to_unit="nm")
+    for index, positions in enumerate(coords_values):
+        structure = {"coordinates": np.asarray(positions, dtype=float).tolist()}
+        if time_values is not None:
+            structure["time"] = float(time_values[index])
+        if box_values is not None:
+            structure["box"] = _box_vectors(box_values[index])
+        structures.append(structure)
     return viewer

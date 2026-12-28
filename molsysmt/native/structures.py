@@ -1930,6 +1930,24 @@ class Structures(NativeQueries):
 
     @arg_digest()
     def get_time(self, structure_indices="all", skip_digestion=False):
+        """Getting an independent copy of stored sampling times.
+
+        Parameters
+        ----------
+        structure_indices : str or array-like of int, default='all'
+            Structure positions in requested order, including repetitions.
+        skip_digestion : bool, default=False
+            Skip argument digestion only for inputs already satisfying this contract.
+
+        Returns
+        -------
+        quantity or None
+            Times in picoseconds, or None if the series is absent.
+
+        .. versionadded:: 1.0.0
+        """
+        if self.time is None:
+            return None
         if is_all(structure_indices):
             return self.time.copy()
         else:

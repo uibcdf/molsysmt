@@ -25,13 +25,9 @@ def copy(item, skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.basic import convert
-    from molsysmt.basic import copy as molsys_copy
-    from molsysmt.form.molsysmt_MolSys.to_molsysmt_MolSys import to_molsysmt_MolSys
+    from ..molsysmt_MolSys.to_molsysviewer_View import to_molsysviewer_View
+    from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
-    tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
-    if tmp_item is None:
-        return None
-
-    tmp_item = molsys_copy(tmp_item, skip_digestion=True)
-    return convert(tmp_item, to_form="molsysviewer.View", skip_digestion=True)
+    return to_molsysviewer_View(
+        to_molsysmt_MolSys(item, skip_digestion=True), skip_digestion=True
+    )

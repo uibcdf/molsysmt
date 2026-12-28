@@ -48,7 +48,12 @@ def _uses_openmm_pdb_reader(source, target):
 def _conversion_rejection(error):
     """Expose the failed leg and missing inputs without logging a path or file contents."""
     if isinstance(error, (NotCompatibleConversionError, NotImplementedMethodError)):
-        if rejection := error.extra.get("smiles_axis") or error.extra.get("graph_loss") or error.extra.get("xyz_loss"):
+        if rejection := (
+            error.extra.get("smiles_axis")
+            or error.extra.get("graph_loss")
+            or error.extra.get("xyz_loss")
+            or error.extra.get("graphics_loss")
+        ):
             return rejection
     if isinstance(error, NotCompatibleConversionError):
         if rejection := error.extra.get("sequence_loss") or error.extra.get(
@@ -1446,6 +1451,11 @@ def convert(
       preprocesses includes with ``FLEXIBLE`` defined. MolSys keeps a partial
       explicit graph, force-field type labels and available charges. Topology
       keeps the stable inventory. Preserve the source files for parameters.
+    - ViewerJSON projects positions in nm and optional times in ps and box
+      vectors in nm. It omits the molecule hierarchy and observations such
+      as velocities and occupancies. Inspect the scoped report before using
+      this projection. Converting a loaded molsysviewer.View to MolSys
+      returns an independent molecular snapshot without presentation state.
     - MolSysMT coordinate dumps (``file:xyz``) and ``file:xyznpy`` reach
       Structures and MolSys through ``XYZ``. The file reader applies both
       selections once. ASCII reads into XYZ sort atom positions, while
@@ -1927,6 +1937,11 @@ def convert(
                 domain = "graph"
             elif from_form in {"molsysmt.MolSys", "molsysmt.Structures"} and to_form == "XYZ":
                 domain = "xyz"
+            elif from_form in (
+                "molsysmt.ViewerJSON",
+                "molsysviewer.View",
+            ) or to_form in ("molsysmt.ViewerJSON", "molsysviewer.View"):
+                domain = "graphics"
             elif (
                 from_form in {"molsysmt.MolSys", "openmm.Topology"}
                 and to_form in CONSTRUCTION_TARGETS

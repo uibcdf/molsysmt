@@ -45,73 +45,48 @@ def has_attribute(
     if include_none:
         return True
 
-    atoms = molecular_system.data.get("atoms", {}) or {}
-    structures = (
-        molecular_system.data.get(
-            "structures",
-            molecular_system.data.get(
-                "estructures", molecular_system.data.get("frames", [])
-            ),
+    if attribute in {"atom_index", "n_atoms"}:
+        count = get_topo._atom_count(molecular_system)
+        return attribute == "n_atoms" or count > 0
+    if attribute in {
+        "n_bonds",
+        "bond_index",
+        "bond_order",
+        "bond_type",
+        "bonded_atoms",
+        "bonded_atom_pairs",
+    }:
+        bonds = get_topo._bonds_dict(molecular_system)
+        if attribute == "n_bonds":
+            return True
+        column = {"bond_order": "order", "bond_type": "type"}.get(
+            attribute, "atom_pairs"
         )
-        or []
-    )
+        return any(value is not None for value in bonds.get(column) or [])
+    if attribute in {
+        "n_structures",
+        "structure_index",
+        "time",
+        "coordinates",
+    } or attribute.startswith("box"):
+        rows = get_topo._structures_list(molecular_system)
+        if attribute in {"n_structures", "structure_index"}:
+            return attribute == "n_structures" or len(rows) > 0
+        field = "box" if attribute.startswith("box") else attribute
+        if any(not isinstance(row, dict) for row in rows):
+            raise FormatError(reason="ViewerJSON structures must be dictionaries.")
+        return any(row.get(field) is not None for row in rows)
 
-    checkers = {
-        "atom_index": lambda: range(
-            get_topo.get_n_atoms_from_system(molecular_system, skip_digestion=True)
-        ),
-        "atom_id": lambda: atoms.get("atom_id", None),
-        "atom_name": lambda: atoms.get("atom_name", None),
-        "group_id": lambda: atoms.get("group_id", atoms.get("group_ig", None)),
-        "group_name": lambda: atoms.get("group_name", None),
-        "chain_id": lambda: atoms.get("chain_id", None),
-        "entity_id": lambda: atoms.get("entity_id", None),
-        "formal_charge": lambda: get_topo.get_formal_charge_from_atom(
-            molecular_system, skip_digestion=True
-        ),
-        "partial_charge": lambda: get_topo.get_partial_charge_from_atom(
-            molecular_system, skip_digestion=True
-        ),
-        "n_atoms": lambda: get_topo.get_n_atoms_from_system(
-            molecular_system, skip_digestion=True
-        ),
-        "n_bonds": lambda: get_topo.get_n_bonds_from_system(
-            molecular_system, skip_digestion=True
-        ),
-        "bond_index": lambda: get_topo.get_bond_index_from_bond(
-            molecular_system, skip_digestion=True
-        ),
-        "bond_order": lambda: get_topo.get_bond_order_from_bond(
-            molecular_system, skip_digestion=True
-        ),
-        "bond_type": lambda: get_topo.get_bond_type_from_bond(
-            molecular_system, skip_digestion=True
-        ),
-        "bonded_atoms": lambda: get_topo._bonds_dict(molecular_system)["atom_pairs"],
-        "coordinates": lambda: [
-            frame.get("coordinates")
-            for frame in structures
-            if frame.get("coordinates") is not None
-        ],
-        "time": lambda: [
-            frame.get("time") for frame in structures if frame.get("time") is not None
-        ],
-        "n_structures": lambda: structures,
-    }
-
-    try:
-        value = checkers[attribute]()
-    except FormatError:
-        raise
-    except Exception:
-        return False
-
-    if value is None:
-        return False
-
-    import numpy as np
-
-    if isinstance(value, (list, tuple, np.ndarray)):
-        return len(value) > 0
-
-    return True
+    atoms = get_topo._atoms_dict(molecular_system)
+    get_topo._atom_count(molecular_system)
+    field = {
+        "atom_type": "element_symbol",
+        "n_groups": "group_index",
+        "n_chains": "chain_index",
+        "n_entities": "entity_index",
+    }.get(attribute, attribute)
+    if field.endswith("_index") and not atoms.get(field):
+        field = field.removesuffix("_index") + "_id"
+    if field == "group_id" and "group_id" not in atoms:
+        field = "group_ig"
+    return any(value is not None for value in atoms.get(field) or [])

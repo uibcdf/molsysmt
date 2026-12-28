@@ -113,6 +113,9 @@ def extract(
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt.form._graphics import require_axes
+
+    require_axes(atom_indices, structure_indices)
     if is_all(atom_indices) and is_all(structure_indices):
         return deepcopy(item) if copy_if_all else item
 

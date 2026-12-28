@@ -29,9 +29,9 @@ def _wrap_getter(func):
 
         .. versionadded:: 1.0.0
         """
-        from molsysmt.form.molsysmt_MolSys.to_molsysmt_MolSys import to_molsysmt_MolSys
+        from .to_molsysmt_MolSys import _loaded_system
 
-        tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
+        tmp_item = _loaded_system(item)
         if tmp_item is None:
             return None
         if has_skip:

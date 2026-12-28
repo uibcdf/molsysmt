@@ -33,7 +33,9 @@ def to_molsysviewer_View(
     from molsysviewer import View
 
     from molsysmt.basic import extract
+    from molsysmt.form._graphics import require_axes
 
+    require_axes(atom_indices, structure_indices)
     if not (is_all(atom_indices) and is_all(structure_indices)):
         tmp_item = extract(
             item,
@@ -45,6 +47,10 @@ def to_molsysviewer_View(
         tmp_item = item
 
     view = View()
-    view.load(tmp_item, selection="all", structure_indices="all", syntax="MolSysMT")
+    try:
+        view.load(tmp_item, selection="all", structure_indices="all", syntax="MolSysMT")
+    except Exception:
+        view.close()
+        raise
 
     return view

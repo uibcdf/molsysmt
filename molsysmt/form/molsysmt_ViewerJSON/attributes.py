@@ -25,4 +25,22 @@ attributes["coordinates"] = True
 attributes["time"] = True
 attributes["n_structures"] = True
 
-del _all_attributes
+for _field in (
+    "atom_type",
+    "structure_index",
+    "group_index",
+    "chain_index",
+    "entity_index",
+    "bonded_atom_pairs",
+    "n_groups",
+    "n_chains",
+    "n_entities",
+    "box",
+    "box_lengths",
+    "box_angles",
+    "box_volume",
+    "box_shape",
+):
+    attributes[_field] = True
+
+del _all_attributes, _field
