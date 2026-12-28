@@ -1,9 +1,9 @@
 ---
 summary: Identify field disagreements for rejected canonical CCD descriptor correspondences.
 issue: MolI/molsysmt#802
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-27
 severity: medium
 verification: reproduced
 area: [physchem]
@@ -57,7 +57,7 @@ for program, policy in product(("CACTVS", "OpenEye OEToolkits"),
 All four checks passed on Linux, Python 3.14.10 and RDKit 2026.09.2.
 The original L7C control in #777 passed all four combinations with one
 compatible map out of one. The directed CCD suite and API examples passed
-97 tests. BindingMT reception remains open.
+97 tests.
 
 ## Why
 
@@ -68,11 +68,22 @@ each atom as aromatic on both the sanitized CCD graph and the parsed
 canonical SMILES. This identifies disagreement between aromaticity models.
 It does not establish the bound chemical state or justify replacing any flags.
 
-The [interpreter](../../molsysmt/_private/ccd_descriptor.py) compares all
+The [interpreter](../../../molsysmt/_private/ccd_descriptor.py) compares all
 five atom criteria on each graph match. It retains exact per-field map
 counts and up to 32 distinct examples with the original indices. A search
 without graph matches has a separate reason. Input declarations, the
 correspondence budget and strict assignment requirements remain unchanged.
-The [guards](../../tests/physchem/test_ccd_reference_chemistry.py) use a
+The [guards](../../../tests/physchem/test_ccd_reference_chemistry.py) use a
 local alternating ring, verify the original atom flags and reopen Recorda
 after limiting the number of witnesses.
+
+## Reception on 27 December 2026
+
+[BindingMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/802#issuecomment-19418)
+the [implementation](https://git.uibcdf.org/MolI/molsysmt/commit/565e1b08d0770f8f766c68dd5599190052f2c94b)
+against XR7 and 7LA9 assembly 3. All eight source atoms were identified on
+each of the eight maps in each run. Seven of the flagged atoms participate
+in 18 of 115 observed protein contacts. The guard requires disagreement at
+each declared source row even for symmetric maps. It also checks that
+sanitized values never overwrite the reference. The diagnostic closes the
+request. Ligand preparation remains a separate BindingMT decision.

@@ -4,11 +4,20 @@
 
 ### Engineering priorities after the audit on 27 December 2026
 
-**Incoming ligand report.** BindingMT reported [#802](pending_bugs/ccd_descriptor_chemistry_conflicts.md)
-during the graphics audit. All eight XR7 mappings disagree on atom aromaticity.
-The diagnostic now separates source flags from RDKit perception, with the
-strict rejection intact. The L7C control remains compatible. Await BindingMT
-reception independently of #777.
+**Incoming work.** [BindingMT confirmed #802](archive/resolved_bugs/ccd_descriptor_chemistry_conflicts.md)
+on the original XR7 component after the [provider correction](https://git.uibcdf.org/MolI/molsysmt/commit/565e1b08d0770f8f766c68dd5599190052f2c94b).
+All eight matches disagree on the same eight CCD atom aromaticity flags.
+The strict rejection stands. BindingMT also confirmed
+[#777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md) for L7C.
+[ProteinMT received #797](archive/resolved_proposals/group_minimum_distances.md)
+on Trp-Cage. The separate [#790 handoff](pending_proposals/group_contact_counts.md)
+still needs ElastNetMT confirmation.
+
+[PR #803](https://git.uibcdf.org/MolI/molsysmt/pulls/803) integrated at
+[e03152f3b](https://git.uibcdf.org/MolI/molsysmt/commit/e03152f3bb809dac3784a8016072a5bdf8f88ad6).
+The guide hashes matched ArgDigest `a08854335` and DepDigest `3bb2364aa`
+before and after integration. Both installed dependency baselines stay
+unchanged.
 
 **Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with eight
 local directions involving `molsysmt.ViewerJSON` and `molsysviewer.View`.
@@ -139,7 +148,7 @@ leave final qualification pending.
   from [1, 4] to [0.25, 4] kJ/mol when scaling only the plane. Existing
   global `k` parameters still share their value. The independent option
   also covers wrapped harmonic torsions. The 156 selected checks passed.
-* The [group minima](pending_proposals/group_minimum_distances.md) from
+* The [group minima](archive/resolved_proposals/group_minimum_distances.md) from
   ProteinMT and [contact counts](pending_proposals/group_contact_counts.md)
   from ElastNetMT now share `structure.get_group_contacts` at
   [e2b770a25](https://git.uibcdf.org/MolI/molsysmt/commit/e2b770a25c2fda4046b6e40f2cee894afaeb4d78).
@@ -148,7 +157,7 @@ leave final qualification pending.
   group pair mode in `get_neighbors` returns the same rows and distances.
   The 277 geometry tests and doctests passed, including explicit enumeration,
   the Trp-Cage replay, H5MSM queries, PBC, repeated structures and Recorda.
-  Check both consumers against the published source.
+  ProteinMT confirmed the minima. Follow up with ElastNetMT on the counts.
 * MolSysSketcher needs [declared method checks](pending_proposals/saved_interaction_limits.md)
   and [recomputed occurrence geometry](pending_proposals/stored_interaction_geometry.md).
   Address the former first. Both 0.30 and 0.32 nm pass the 0.40 nm cutoff.
@@ -468,7 +477,7 @@ includes 98 forms. It describes candidates for tests.
   verified the 13 selected endpoints.
   MembraneMT has confirmed [#778](pending_bugs/openmm_monatomic_charmm_ions.md)
   and [#779](pending_bugs/ion_replacement_identifiers.md). Both are ready
-  for closure review. Keep [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+  for closure review. Keep [#777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
   pending BindingMT confirmation.
 * The board check found 105 open issues and one open PR, #765. At this point
   [#781](pending_proposals/charmm_force_switch.md) and
@@ -555,7 +564,7 @@ correction. Previously recorded H5MSM attributions remain unchanged.
 PR at this checkpoint. Prioritize the two reproduced MembraneMT inputs
 [#778](https://git.uibcdf.org/MolI/molsysmt/issues/778) and
 [#779](https://git.uibcdf.org/MolI/molsysmt/issues/779) for ion recognition
-and label collisions. Keep [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+and label collisions. Keep [#777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
 pending BindingMT confirmation. Resume #29 with the typed and raw
 coordinate forms `XYZ`, `file:xyz`, `file:xyznpy` and `file:trjpk`
 (13 directions including the optional CuPy destination). Review the
@@ -600,7 +609,7 @@ domains and units. There are 140 directions outside the current profile.
 Keep the [#74 CPU](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
 and [#80 geometry](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#acceptance-review-on-26-december-2026)
 acceptance decisions scoped to the reviewed providers. Both sets of checks
-passed again. [#777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+passed again. [#777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
 awaits confirmation from BindingMT. Forgejo still showed 100 open issues
 and one open PR, #765. The documentation walkthrough, final MolSysViewer
 pair under #49 and full-suite qualification remain paused.
@@ -700,7 +709,7 @@ Keep the legacy tables unchanged while the primary evidence for
 [ISA](pending_bugs/physchem_surface_area_unit_contract.md) and
 [ECI](pending_bugs/collantes_eci_charge_semantics.md) remains unresolved.
 
-**Next decisions.** Confirm the [L7C correction for #777](pending_bugs/ccd_descriptor_stereo_correspondence.md)
+**Next decisions.** Confirm the [L7C correction for #777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
 with BindingMT. The assessed template, mapped ligand and H5MSM readback
 each admitted only the identity after explicit aromatic normalization.
 Review [angular execution #74](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)

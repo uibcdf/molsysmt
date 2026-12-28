@@ -70,7 +70,7 @@ start, stop = row["atom_pair_offsets"][:2]
 assert sorted(row["atom_pairs"][start:stop].tolist()) == [[0, 10], [0, 11], [0, 12]]
 ```
 
-The answer uses the [shared group reduction](group_minimum_distances.md).
+The answer uses the [shared group reduction](../archive/resolved_proposals/group_minimum_distances.md).
 The source atom labels survive permutations. A single population owns
 unordered pairs once, while two populations preserve both roles. Each
 side discards repeated indices. With overlap both directions can occur.

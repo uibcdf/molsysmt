@@ -1,9 +1,9 @@
 ---
 summary: Report the minimum atom distance per mapped group pair within a neighborhood.
 issue: MolI/molsysmt#797
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-27
 verification: measured
 area: [structure]
 guard: tests/structure/get_group_contacts/test_get_group_contacts.py::test_trp_cage_minima_match_independent_minimum_distance
@@ -50,7 +50,7 @@ it would instead collapse the two entire populations.
 
 ## Why
 
-Share a sparse contact reduction with [group counts](group_contact_counts.md).
+Share a sparse contact reduction with [group counts](../../pending_proposals/group_contact_counts.md).
 Preserve the original group axes and both roles, count distinct atom contacts
 and retain each minimum and its source atom witness. Define tie handling in
 source indices and test reversal, overlap, missing membership, periodic
@@ -75,11 +75,20 @@ assert [r["group_pairs"].tolist() for r in report["structures"]] == pairs
 ```
 
 The first atom pair sorted by distance and then by the two source atom
-indices gives each minimum. The [count operation](group_contact_counts.md)
-owns the [Recorda boundary](../recorda_provenance.md). A native cell search
+indices gives each minimum. The [count operation](../../pending_proposals/group_contact_counts.md)
+owns the [Recorda boundary](../../recorda_provenance.md). A native cell search
 produces one sparse list per structure. The reduction budgets its workspace
 and accumulated results. It leaves the full distance matrix out of this
 path, including for exact coincidence at a zero cutoff. The
-[contract](../../docs/content/user/tools/structure/distance_family.md#contacts-between-groups)
+[contract](../../../docs/content/user/tools/structure/distance_family.md#contacts-between-groups)
 covers the threshold mode on a shared source and structure axis.
-Pending reception concerns the ProteinMT neighborhood comparison.
+
+## Reception on 27 December 2026
+
+[ProteinMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/797#issuecomment-19379)
+the original comparison on isolated `5a481668f`. For [1, 2, 1] the two hits
+retain atoms 78 and 248. The middle row is empty and an independent query
+gives 0.54195349 nm. The guard compares both routes with the independent
+minimum and checks the empty structure in place. The ProteinMT integration
+was a local study with 11 passing tests. Reception of the related counts
+by ElastNetMT remains independent.
