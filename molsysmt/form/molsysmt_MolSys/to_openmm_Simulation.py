@@ -33,12 +33,14 @@ def to_openmm_Simulation(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : molsysmt.MolSys
+        Native inventory with at least one coordinate structure.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Keep each selected atom once in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        The first selected structure supplies both positions and box.
+        With chemical_state='structure', all selected structures must
+        still resolve to one chemical state.
     forcefield : str, default='AMBER14'
         Force field parameter identifier or name.
     water_model : str, default=None
@@ -87,7 +89,10 @@ def to_openmm_Simulation(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.smonitor import ArgumentError, NotCompatibleConversionError
     from molsysmt._private.variables import is_all
+    from molsysmt._recorda import record_conversion_result
+    from molsysmt.basic._index_validation import validate_structure_indices
     from molsysmt.form.openmm_Topology._from_native import native_atom_order
     from molsysmt.form.openmm_Topology.to_openmm_Simulation import (
         to_openmm_Simulation as openmm_Topology_to_openmm_Simulation,
@@ -97,23 +102,35 @@ def to_openmm_Simulation(
     from ._engine_state import resolve_export_state
     from .to_openmm_Topology import to_openmm_Topology
 
-    state_index = resolve_export_state(
-        item, chemical_state, structure_indices, record=True
+    if (
+        item.structures is None
+        or item.structures.coordinates is None
+        or not len(item.structures.coordinates)
+    ):
+        raise NotCompatibleConversionError(
+            "molsysmt.MolSys",
+            "openmm.Simulation",
+            {"coordinates"},
+            caller=to_openmm_Simulation,
+        )
+    rows = validate_structure_indices(item, structure_indices, to_openmm_Simulation)
+    if rows is None or (not is_all(rows) and not rows):
+        raise ArgumentError(
+            "structure_indices",
+            caller=to_openmm_Simulation,
+            message="Select at least one structure to initialize the Simulation.",
+        )
+    state_index = resolve_export_state(item, chemical_state, rows, record=True)
+    initial = 0 if is_all(rows) else rows[0]
+    record_conversion_result(
+        "openmm_initial_pose", source="molsysmt.MolSys", structure_index=initial
     )
-
-    if is_all(structure_indices):
-        topology_structure_indices = [0]
-    else:
-        try:
-            topology_structure_indices = [structure_indices[0]]
-        except TypeError:
-            topology_structure_indices = [structure_indices]
 
     atom_indices = native_atom_order(atom_indices)
     topology = to_openmm_Topology(
         item,
         atom_indices=atom_indices,
-        structure_indices=topology_structure_indices,
+        structure_indices=[initial],
         chemical_state=state_index,
         box_basis=box_basis,
         skip_digestion=True,
@@ -121,18 +138,9 @@ def to_openmm_Simulation(
     coordinates = get_coordinates_from_atom(
         item,
         indices=atom_indices,
-        structure_indices=structure_indices,
+        structure_indices=[initial],
         skip_digestion=True,
     )
-    if coordinates is None:
-        from molsysmt._private.smonitor import NotCompatibleConversionError
-
-        raise NotCompatibleConversionError(
-            "molsysmt.MolSys",
-            "openmm.Simulation",
-            {"coordinates"},
-            caller="molsysmt.form.molsysmt_MolSys.to_openmm_Simulation",
-        )
     return openmm_Topology_to_openmm_Simulation(
         topology,
         coordinates=coordinates,

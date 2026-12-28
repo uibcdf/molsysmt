@@ -1,6 +1,7 @@
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import (
+    ArgumentError,
     ArgumentLengthError,
 )
 from molsysmt._private.smonitor import (
@@ -12,6 +13,7 @@ from molsysmt._private.smonitor import (
 from molsysmt._private.smonitor import (
     StructuralInconsistencyError as StructuralInconsistencyError,
 )
+from molsysmt._private.variables import is_all
 
 ## System
 
@@ -19,22 +21,31 @@ from molsysmt._private.smonitor import (
 @arg_digest(form="openmm.Topology")
 def set_box_to_system(item, structure_indices="all", value=None, skip_digestion=False):
     """
-    Setting box to system on form openmm.Topology.
+    Replacing or clearing the periodic cell of an OpenMM topology.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : openmm.Topology
+        Inventory whose periodic box vectors will be updated.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    value : object, default=None
-        Argument value.
+        Target the single cell using 'all' or [0].
+    value : quantity or None, default=None
+        One length matrix of shape (1, 3, 3), converted to nm.
+        None clears the periodic box vectors.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     .. versionadded:: 1.0.0
     """
+    if not is_all(structure_indices) and (
+        structure_indices is None or list(structure_indices) != [0]
+    ):
+        raise ArgumentError(
+            "structure_indices",
+            caller=set_box_to_system,
+            message="Select the single topology box with 'all' or [0].",
+        )
     if value is None:
         item.setPeriodicBoxVectors(None)
 

@@ -34,8 +34,9 @@ def to_openmm_Simulation(
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
-    coordinates : object, default=None
-        Argument coordinates.
+    coordinates : quantity or None, default=None
+        Required positions on the full or retained atom axis in topology
+        order. The first structure initializes the independent Simulation.
     forcefield : str, default='AMBER14'
         Force field parameter identifier or name.
     water_model : str, default=None
@@ -78,20 +79,33 @@ def to_openmm_Simulation(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._recorda import record_conversion_result
     from molsysmt.form.openmm_Simulation._build import build_simulation
 
     from ._selection import retained_atoms, retained_coordinates
     from .to_openmm_System import to_openmm_System
     from .to_openmm_Topology import to_openmm_Topology
 
+    if coordinates is None:
+        from molsysmt._private.smonitor import NotCompatibleConversionError
+
+        raise NotCompatibleConversionError(
+            "openmm.Topology",
+            "openmm.Simulation",
+            {"coordinates"},
+            caller=to_openmm_Simulation,
+        )
     atom_indices = retained_atoms(item, atom_indices, to_openmm_Simulation)
     coordinates = retained_coordinates(
-        item, coordinates, atom_indices, to_openmm_Simulation
+        item, coordinates[:1], atom_indices, to_openmm_Simulation
+    )
+    record_conversion_result(
+        "openmm_initial_pose", source="coordinates", structure_index=0, overwrite=False
     )
     topology = to_openmm_Topology(
         item,
         atom_indices=atom_indices,
-        copy_if_all=False,
+        copy_if_all=True,
         skip_digestion=True,
     )
     system = to_openmm_System(

@@ -268,18 +268,6 @@ ROUTES = [
         "openmm.PDBFile",
     ),
     (
-        "molsysmt.form.openmm_Simulation.iterators",
-        "StructuresIterator",
-        "__next__",
-        "openmm.Simulation",
-    ),
-    (
-        "molsysmt.form.openmm_Simulation.iterators",
-        "TopologyIterator",
-        "__next__",
-        "openmm.Simulation",
-    ),
-    (
         "molsysmt.form.openmm_State.iterators",
         "TopologyIterator",
         "__next__",

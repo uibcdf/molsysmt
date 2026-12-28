@@ -5,6 +5,28 @@ from molsysmt._private.variables import is_all
 from molsysmt._recorda import record_conversion_result
 
 
+def record_integrator(integrator):
+    """Read back the settings of the integrator bound to this runtime."""
+    from molsysmt._recorda import captures_outputs
+
+    if not captures_outputs():
+        return
+
+    from openmm import LangevinMiddleIntegrator, unit
+
+    facts = {"integrator": type(integrator).__name__}
+    if isinstance(integrator, LangevinMiddleIntegrator):
+        facts.update(
+            temperature_K=integrator.getTemperature().value_in_unit(unit.kelvin),
+            friction_per_ps=integrator.getFriction().value_in_unit(unit.picosecond**-1),
+        )
+    record_conversion_result(
+        "openmm_integrator",
+        time_step_ps=integrator.getStepSize().value_in_unit(unit.picosecond),
+        **facts,
+    )
+
+
 def require_one_pose(item, structure_indices, caller):
     from molsysmt.basic._index_validation import validate_structure_indices
 

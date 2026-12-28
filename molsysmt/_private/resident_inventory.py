@@ -5,11 +5,6 @@ from molsysmt._private.variables import is_all
 
 
 def retained_atoms(item, indices, caller, *, provider):
-    from molsysmt._recorda import (
-        _recorded_indices,
-        captures_outputs,
-        record_conversion_result,
-    )
     from molsysmt.basic._index_validation import validate_element_indices
 
     if indices is None:
@@ -36,6 +31,18 @@ def retained_atoms(item, indices, caller, *, provider):
         count_getter=lambda _: n_atoms,
     )
     atoms = indices if is_all(indices) else sorted(set(indices))
+    record_inventory(provider, atoms, n_atoms)
+    return atoms
+
+
+def record_inventory(provider, atoms, n_atoms):
+    """Keep the source axis when later builders receive a projected topology."""
+    from molsysmt._recorda import (
+        _recorded_indices,
+        captures_outputs,
+        record_conversion_result,
+    )
+
     if captures_outputs():
         record_conversion_result(
             f"{provider}_inventory",
@@ -46,4 +53,3 @@ def retained_atoms(item, indices, caller, *, provider):
             n_atoms=n_atoms if is_all(atoms) else len(atoms),
             order="unique_in_topology_order",
         )
-    return atoms

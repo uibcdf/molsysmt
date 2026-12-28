@@ -24,10 +24,11 @@ def to_openmm_System(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : openmm.Topology
+        Source of particle labels, connectivity and optional box vectors.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Keep each selected atom once in source order, retaining complete
+        groups recognized by the chosen force field.
     forcefield : str, default='AMBER14'
         Force field parameter identifier or name.
     water_model : str, default=None
@@ -38,9 +39,9 @@ def to_openmm_System(
         ACE surface term and default dielectric/screening parameters.
         Takes precedence over water_model. By default, no implicit model.
     non_bonded_method : object, default=None
-        OpenMM nonbonded method or its name. Implicit solvent admits
-        NoCutoff, CutoffNonPeriodic and CutoffPeriodic; its default is
-        NoCutoff even when a box is present. PME/Ewald/LJPME are refused.
+        OpenMM nonbonded method or its name. None selects NoCutoff even
+        when a box is present. Request a periodic method explicitly.
+        Implicit solvent admits NoCutoff, CutoffNonPeriodic and CutoffPeriodic.
     constraints : object, default='hbonds'
         Physical constraint policy: None/'none', 'hbonds', 'all bonds' or
         'h angles'. The adapter translates these names to engine constants.
@@ -85,8 +86,10 @@ def to_openmm_System(
     .. versionadded:: 1.0.0
     """
 
+    from ._selection import retained_atoms
     from .extract import extract
 
+    atom_indices = retained_atoms(item, atom_indices, to_openmm_System)
     item = extract(
         item, atom_indices=atom_indices, copy_if_all=False, skip_digestion=True
     )
@@ -167,13 +170,7 @@ def _parameterize_topology(
                 caller="molsysmt.form.openmm_Topology.to_openmm_System",
             )
     elif non_bonded_method is None:
-        from molsysmt.form.openmm_Topology.has_attribute import has_attribute
-
-        if has_attribute(item, "box"):
-            non_bonded_method = "PME"
-        else:
-            non_bonded_method = "no cutoff"
-        non_bonded_method = app.CutoffNonPeriodic
+        non_bonded_method = app.NoCutoff
 
     if non_bonded_method == "no cutoff":
         non_bonded_method = app.NoCutoff

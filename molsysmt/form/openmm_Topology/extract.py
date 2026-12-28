@@ -79,6 +79,11 @@ def extract(
 
     selected = None if all_atoms else set(atom_indices)
     new_item = Topology()
+    if hasattr(topology, "_molsysmt_chemical_state_index"):
+        # Template diagnostics identify the assignment behind this graph.
+        new_item._molsysmt_chemical_state_index = (
+            topology._molsysmt_chemical_state_index
+        )
     new_atoms = {}
     for chain in topology.chains():
         new_chain = new_item.addChain(chain.id) if all_atoms else None

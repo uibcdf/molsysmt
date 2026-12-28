@@ -961,3 +961,152 @@ def test_simulation_selection_uses_context_cell_instead_of_topology_box(
     assert labels == ["11", "13"]
     check_quantity(cell, CELL[None], "nm")
     check_quantity(coordinates, xyz[None, [0, 2]], "nm")
+
+
+@pytest.mark.parametrize("source", [SIM, CTX])
+def test_live_iterator_freezes_one_snapshot_and_keeps_both_axes(
+    runtime, source, monkeypatch
+):
+    from openmm import unit
+
+    ctx = runtime[CTX]
+    original = ctx.getState
+    calls = []
+
+    def observe(*args, **kwargs):
+        calls.append(kwargs)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(ctx, "getState", observe)
+    atoms = [3, 0, 3, 1]
+    iterator = msm.Iterator(
+        runtime[source],
+        selection=atoms,
+        structure_indices=[0] * 6,
+        start=1,
+        stop=6,
+        step=2,
+        chunk=2,
+        coordinates=True,
+        velocities=True,
+        atom_index=True,
+        structure_index=True,
+        time=True,
+        box=True,
+        box_volume=True,
+        box_shape=True,
+        output_type="dictionary",
+    )
+    assert len(calls) == 1
+    assert calls[0]["getPositions"] and calls[0]["getVelocities"]
+    ctx.setPositions((XYZ + 1) * unit.nanometer)
+    ctx.setVelocities((VELOCITIES + 2) * unit.nanometer / unit.picosecond)
+    ctx.setTime(7 * unit.picosecond)
+    ctx.setPeriodicBoxVectors(*(2 * CELL * unit.nanometer))
+    blocks = list(iterator)
+    assert len(calls) == 1
+    assert len(blocks) == 2
+    for block, n in zip(blocks, [2, 1], strict=True):
+        assert block["atom_index"] == atoms
+        assert block["structure_index"] == [0] * n
+        assert block["box_shape"] == "triclinic"
+        check_quantity(block["time"], [3.75] * n, "ps")
+        check_quantity(block["coordinates"], [XYZ[atoms]] * n, "nm")
+        check_quantity(block["velocities"], [VELOCITIES[atoms]] * n, "nm/ps")
+        check_quantity(block["box"], [CELL] * n, "nm")
+        np.testing.assert_allclose(
+            puw.get_value(block["box_volume"], to_unit="nm**3"), [120] * n, rtol=1e-14
+        )
+    check_quantity(
+        next(msm.Iterator(runtime[source], coordinates=True)), (XYZ + 1)[None], "nm"
+    )
+    assert len(calls) == 2
+    assert calls[-1]["getPositions"] and not calls[-1].get("getVelocities", False)
+
+
+@pytest.mark.parametrize("source", [SIM, CTX])
+def test_live_structure_iteration_empty_and_invalid(runtime, source):
+    assert list(msm.Iterator(runtime[source], structure_indices=[], time=True)) == []
+    with pytest.raises(ArgumentError):
+        msm.Iterator(runtime[source], structure_indices=[1], time=True)
+    assert list(
+        msm.Iterator(runtime[source], selection=[3, 0, 3], chunk=2, atom_index=True)
+    ) == [[3, 0], [3]]
+
+
+def test_simulation_inventory_iterator_uses_declared_order_without_reading_state(
+    runtime, monkeypatch
+):
+    def unexpected(*args, **kwargs):
+        pytest.fail("An inventory-only iterator requested the live state")
+
+    monkeypatch.setattr(runtime[CTX], "getState", unexpected)
+    iterator = msm.Iterator(
+        runtime[SIM],
+        element="atom",
+        selection=[1, 3, 0, 3],
+        start=1,
+        chunk=2,
+        atom_index=True,
+        atom_name=True,
+        atom_id=True,
+        output_type="dictionary",
+    )
+    assert list(iterator) == [
+        {"atom_index": [3, 0], "atom_name": ["S3", "N0"], "atom_id": ["14", "11"]},
+        {"atom_index": [3], "atom_name": ["S3"], "atom_id": ["14"]},
+    ]
+    assert list(msm.Iterator(runtime[SIM], element="group", group_name=True)) == [
+        ["LIG"]
+    ]
+    with pytest.raises(msm.NotWithThisFormError):
+        msm.Iterator(runtime[SIM], atom_name=True, coordinates=True)
+
+
+@pytest.mark.parametrize("source", [SIM, CTX])
+def test_live_coordinate_assignment_is_aligned_and_does_not_broadcast(runtime, source):
+    item = runtime[source]
+    ctx = runtime[CTX]
+    edited = XYZ.copy()
+    edited[[3, 0]] += 0.125
+    msm.set(
+        item,
+        selection=[3, 0],
+        structure_indices=[0],
+        coordinates=puw.quantity(10 * edited[None, [3, 0]], "angstrom"),
+    )
+    check_quantity(msm.get(ctx, coordinates=True), edited[None], "nm")
+    check_quantity(msm.get(item, velocities=True), VELOCITIES[None], "nm/ps")
+    check_quantity(msm.get(item, box=True), CELL[None], "nm")
+    check_quantity(msm.get(item, time=True), [3.75], "ps")
+    for selection, value in [([1, 2], XYZ[None, :1]), ([0, 0], XYZ[None, :2])]:
+        with pytest.raises(ArgumentError):
+            msm.set(item, selection=selection, coordinates=puw.quantity(value, "nm"))
+    with pytest.raises(NotImplementedMethodError):
+        msm.set(
+            item, structure_indices=[0, 0], coordinates=puw.quantity(XYZ[None], "nm")
+        )
+    check_quantity(msm.get(item, coordinates=True), edited[None], "nm")
+    msm.set(item, element="system", coordinates=puw.quantity(XYZ[None], "nm"))
+    check_quantity(msm.get(ctx, coordinates=True), XYZ[None], "nm")
+
+
+def test_live_simulation_requires_one_atom_per_particle_before_access(runtime):
+    from openmm import app
+
+    sim = runtime[SIM]
+    top = sim.topology
+    sim.topology = app.Topology()
+    try:
+        with pytest.raises(StructuralInconsistencyError):
+            msm.set(sim, coordinates=puw.quantity(XYZ[None], "nm"))
+        for field in ("coordinates", "velocities"):
+            with pytest.raises(StructuralInconsistencyError):
+                msm.get(sim, **{field: True})
+            with pytest.raises(StructuralInconsistencyError):
+                msm.Iterator(sim, **{field: True})
+        with pytest.raises(StructuralInconsistencyError):
+            msm.convert(sim, to_form="molsysmt.Structures")
+        check_quantity(msm.get(runtime[CTX], coordinates=True), XYZ[None], "nm")
+    finally:
+        sim.topology = top

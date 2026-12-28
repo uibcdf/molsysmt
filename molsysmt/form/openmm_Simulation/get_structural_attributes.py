@@ -43,6 +43,9 @@ def get_coordinates_from_atom(
     from ..openmm_Context.get_structural_attributes import (
         get_coordinates_from_atom as query,
     )
+    from ._pose import check_particle_count
+
+    check_particle_count(item, get_coordinates_from_atom)
 
     return query(
         item.context,
@@ -80,6 +83,9 @@ def get_velocities_from_atom(
     from ..openmm_Context.get_structural_attributes import (
         get_velocities_from_atom as query,
     )
+    from ._pose import check_particle_count
+
+    check_particle_count(item, get_velocities_from_atom)
 
     return query(
         item.context,

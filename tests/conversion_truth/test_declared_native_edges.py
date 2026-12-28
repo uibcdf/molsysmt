@@ -65,6 +65,9 @@ from tests.form.openmm_Simulation.test_runtime_exports import (
     EDGES as openmm_runtime_edges,
 )
 from tests.form.openmm_System.test_system_snapshot import EDGES as system_edges
+from tests.form.openmm_Topology.test_engine_construction import (
+    EDGES as construction_edges,
+)
 from tests.form.openmm_Topology.test_pdbfixer_conversion import (
     EDGES as openmm_fixer_edges,
 )
@@ -115,6 +118,7 @@ SELECTED_ADAPTER_EDGES = (
     | h5md_edges
     | pdb_path_edges
     | system_edges
+    | construction_edges
     | openmm_runtime_edges
     | openmm_fixer_edges
     | amber_coordinate_edges

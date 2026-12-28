@@ -6,10 +6,10 @@ from molsysmt._private.variables import is_all
 
 
 def native_atom_order(atom_indices):
-    """Return the source order used by native Topology extraction."""
+    """Project repeated selections onto a unique inventory in source order."""
     if is_all(atom_indices):
         return atom_indices
-    return np.sort(np.asarray(atom_indices, dtype=np.int64))
+    return np.unique(np.asarray(atom_indices, dtype=np.int64))
 
 
 def _openmm_element(atom_type, app):
@@ -75,7 +75,10 @@ def export_native(
 
         box = reduce_triclinic_box(box)
 
+    from molsysmt._private.resident_inventory import record_inventory
+
     atom_indices = native_atom_order(atom_indices)
+    record_inventory("openmm", atom_indices, item.n_atoms)
     if chemical_states is not None and not is_all(atom_indices):
         chemical_states = chemical_states._extract_atoms(atom_indices)
     import openmm.app as app

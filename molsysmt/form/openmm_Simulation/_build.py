@@ -121,4 +121,18 @@ def build_simulation(
     )
     simulation.context.setPositions(coordinates)
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+
+    if captures_outputs():
+        from molsysmt.form.openmm_Context._runtime import record_integrator
+
+        record_integrator(openmm_integrator)
+        record_conversion_result(
+            "openmm_simulation",
+            openmm_version=mm.__version__,
+            platform=simulation.context.getPlatform().getName(),
+            n_particles=system.getNumParticles(),
+            particle_order="topology",
+            positions_supplied=True,
+        )
     return simulation

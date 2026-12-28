@@ -31,12 +31,13 @@ def to_openmm_Context(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : molsysmt.MolSys
+        Native system supplying the topology and optional positions.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Keep each selected atom once in source order.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+        Select one pose for positions and box. Without coordinates, assign
+        positions to the returned Context before evaluating it.
     forcefield : str, default='AMBER14'
         Force field parameter identifier or name.
     water_model : str, default=None
@@ -104,12 +105,14 @@ def to_openmm_Context(
         box_basis=box_basis,
         skip_digestion=True,
     )
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
-    )
+    coordinates = None
+    if item.structures is not None:
+        coordinates = get_coordinates_from_atom(
+            item,
+            indices=atom_indices,
+            structure_indices=structure_indices,
+            skip_digestion=True,
+        )
 
     tmp_item = openmm_Topology_to_openmm_Context(
         tmp_item,

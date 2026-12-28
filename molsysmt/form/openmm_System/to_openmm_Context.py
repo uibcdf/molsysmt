@@ -84,6 +84,12 @@ def to_openmm_Context(
     # A new Context has no prior pose for a partial coordinate update.
     # Check the full axis before binding a caller-owned integrator.
     n_particles = item.getNumParticles()
+    if not n_particles:
+        raise ArgumentError(
+            "item",
+            caller=caller,
+            message="An OpenMM Context requires at least one particle.",
+        )
     if not is_all(atom_indices) and (
         len(atom_indices) != n_particles
         or any(position != index for position, index in enumerate(atom_indices))
@@ -153,6 +159,9 @@ def to_openmm_Context(
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
     if captures_outputs():
+        from molsysmt.form.openmm_Context._runtime import record_integrator
+
+        record_integrator(integrator)
         record_conversion_result(
             "openmm_context",
             openmm_version=mm.__version__,

@@ -27,7 +27,12 @@ class TopologyIterator(_InventoryRows):
 
         from functools import partial
 
+        from molsysmt._private.smonitor import NotImplementedIteratorError
         from molsysmt.basic import get
+
+        if any(enabled and name.startswith("box") for name, enabled in kwargs.items()):
+            # A static cell is independent of all topology membership axes.
+            raise NotImplementedIteratorError(form="openmm.Topology")
 
         self._prepare(
             "openmm.Topology",

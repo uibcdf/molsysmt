@@ -33,8 +33,9 @@ def to_openmm_Context(
         Argument item.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
-    coordinates : object, default=None
-        Argument coordinates.
+    coordinates : quantity or None, default=None
+        One structure of shape (1, n_atoms, 3) on the full or retained
+        source axis. Omit it to assign positions on the new Context later.
     forcefield : str, default='AMBER14'
         Force field parameter identifier or name.
     water_model : str, default=None
@@ -53,8 +54,9 @@ def to_openmm_Context(
         Argument ewald_error_tolerance.
     integrator : object, default='Langevin'
         Argument integrator.
-    temperature : object, default=None
-        Argument temperature.
+    temperature : quantity or None, default=None
+        For named Langevin dynamics, None uses the configured MolSysMT
+        temperature. A supplied integrator retains its own settings.
     friction : object, default='1.0/picoseconds'
         Argument friction.
     time_step : object, default='2 femtoseconds'
@@ -85,6 +87,11 @@ def to_openmm_Context(
 
     from ._selection import retained_atoms, retained_coordinates
     from .to_openmm_System import to_openmm_System
+
+    if temperature is None and integrator == "Langevin":
+        from molsysmt.configure import default_attribute
+
+        temperature = default_attribute["temperature"]
 
     atom_indices = retained_atoms(item, atom_indices, to_openmm_Context)
     coordinates = retained_coordinates(

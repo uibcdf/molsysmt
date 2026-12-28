@@ -39,7 +39,9 @@ def to_molsysmt_Structures(
     from ..openmm_Context.to_molsysmt_Structures import (
         to_molsysmt_Structures as from_context,
     )
+    from ._pose import check_particle_count
 
+    check_particle_count(item, to_molsysmt_Structures)
     return from_context(
         item.context,
         atom_indices=atom_indices,

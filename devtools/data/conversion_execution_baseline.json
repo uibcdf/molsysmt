@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v47",
+  "profile": "resident-files-v48",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -118,9 +118,6 @@
         "XYZ",
         "molsysmt.ViewerJSON",
         "molsysviewer.View",
-        "openmm.Context",
-        "openmm.Simulation",
-        "openmm.System",
         "pdbfixer.PDBFixer",
         "pytraj.Topology",
         "pytraj.Trajectory"
@@ -152,14 +149,6 @@
       "targets": [
         "molsysmt.MolSys",
         "molsysviewer.View"
-      ]
-    },
-    "openmm.Topology": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "openmm.Context",
-        "openmm.Simulation",
-        "openmm.System"
       ]
     },
     "pytraj.Topology": {
@@ -1372,6 +1361,30 @@
     ],
     [
       "openmm.System",
+      "openmm.System"
+    ],
+    [
+      "molsysmt.MolSys",
+      "openmm.Context"
+    ],
+    [
+      "molsysmt.MolSys",
+      "openmm.Simulation"
+    ],
+    [
+      "molsysmt.MolSys",
+      "openmm.System"
+    ],
+    [
+      "openmm.Topology",
+      "openmm.Context"
+    ],
+    [
+      "openmm.Topology",
+      "openmm.Simulation"
+    ],
+    [
+      "openmm.Topology",
       "openmm.System"
     ]
   ]
