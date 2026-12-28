@@ -642,7 +642,7 @@ def _audit_declared_capability_projection(item, source_form, target_form):
     return issues
 
 
-def _native_observations(item, source_form, selection, structure_indices, syntax):
+def _native_observations(item, source_form, selection, structure_indices, syntax, *, xyz=False):
     """List selected atom labels and stored sampling metadata before projection."""
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
@@ -675,6 +675,7 @@ def _native_observations(item, source_form, selection, structure_indices, syntax
             or (structure_indices is not None and len(structure_indices))
         )
     ):
+        stored = structures._frame_payload()
         fields.extend(
             (name, "structures")
             for name in (
@@ -685,14 +686,23 @@ def _native_observations(item, source_form, selection, structure_indices, syntax
                 "potential_energy",
                 "kinetic_energy",
             )
-            if getattr(structures, name) is not None
+            if stored[name] is not None
         )
         if selected_atoms is None or len(selected_atoms):
             fields.extend(
                 (name, "structures")
                 for name in ("velocities", "occupancy", "b_factor")
-                if getattr(structures, name) is not None
+                if stored[name] is not None
             )
+            if xyz and stored["alternate_location"] is not None:
+                alternates = stored["alternate_location"]
+                rows = range(len(alternates)) if is_all(structure_indices) else structure_indices
+                atoms = None if selected_atoms is None else set(selected_atoms)
+                if any(
+                    alternates[row] and (atoms is None or not atoms.isdisjoint(alternates[row]))
+                    for row in rows
+                ):
+                    fields.append(("alternate_location", "structures"))
         if structures.column_names:
             fields.append(("structure_columns", "structures"))
     return fields
@@ -700,7 +710,7 @@ def _native_observations(item, source_form, selection, structure_indices, syntax
 
 def _audit_native_xyz(item, source_form, selection, structure_indices, syntax):
     fields = _native_observations(
-        item, source_form, selection, structure_indices, syntax
+        item, source_form, selection, structure_indices, syntax, xyz=True
     )
     return [
         ConversionIssue(
@@ -2495,6 +2505,18 @@ def build_conversion_report(
         and source_form in {"molsysmt.MolSys", "molsysmt.Structures"}
     )
     if native_xyz:
+        from molsysmt.form.molsysmt_Structures.to_XYZ import _missing_coordinates
+
+        structures = source_item.structures if source_form == "molsysmt.MolSys" else source_item
+        if _missing_coordinates(structures, atom_selection, structure_indices):
+            return ConversionReport(
+                from_form=source_form, to_form=target_form, outcome="rejected",
+                audited_scopes=("structures",),
+                issues=(ConversionIssue(
+                    attribute="coordinates", scope="structures", kind="missing_input",
+                    reason="XYZ requires stored coordinates and both atom and structure axes.",
+                ),),
+            )
         issues.extend(
             _audit_native_xyz(
                 source_item, source_form, atom_selection, structure_indices, syntax

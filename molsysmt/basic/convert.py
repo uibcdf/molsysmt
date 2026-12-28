@@ -48,7 +48,7 @@ def _uses_openmm_pdb_reader(source, target):
 def _conversion_rejection(error):
     """Expose the failed leg and missing inputs without logging a path or file contents."""
     if isinstance(error, (NotCompatibleConversionError, NotImplementedMethodError)):
-        if rejection := error.extra.get("smiles_axis") or error.extra.get("graph_loss"):
+        if rejection := error.extra.get("smiles_axis") or error.extra.get("graph_loss") or error.extra.get("xyz_loss"):
             return rejection
     if isinstance(error, NotCompatibleConversionError):
         if rejection := error.extra.get("sequence_loss") or error.extra.get(
@@ -58,6 +58,11 @@ def _conversion_rejection(error):
         source = error.extra.get("from_form")
         target = error.extra.get("to_form")
         fields = error.extra.get("missing_arguments")
+        if target == "XYZ" and source in ("molsysmt.MolSys", "molsysmt.Structures") and fields == {"coordinates"}:
+            return dict(
+                source=source, target=target, reason="missing_conversion_inputs",
+                fields=["coordinates"], scope="structures",
+            )
         if source in ("string:smiles", "rdkit.Mol") and target == "openff.Molecule":
             if fields == {"isotope"}:
                 return dict(source=source, target=target, fields=["isotope"],
@@ -1388,11 +1393,14 @@ def convert(
       Default conversion retains its existing policy of permitting detected loss.
       Reports also expose omitted named analyses and invalidated evaluated
       interaction coverage when a source declaration is added to the result.
-    - A native MolSys exported to XYZ retains the requested coordinates in
-      their selected order. The scoped report also identifies selected atom
+    - A native MolSys or Structures exported to XYZ retains the requested
+      coordinates in their selected order, including repeated positions.
+      Missing coordinates prevent conversion. An explicit empty selection
+      retains its empty axis. The scoped report identifies selected atom
       IDs, names and elements, stored step IDs, times, boxes and named
-      structure columns that the coordinate array cannot carry. Strict mode
-      refuses a reported loss.
+      structure columns that the coordinate array cannot carry. Alternate
+      locations count as a loss only at requested atoms and structures.
+      Strict mode refuses a reported loss.
     - Source naming interpretation never renames groups or changes their chemical
       state. Explicit declarations are checked on selected groups before writing
       a target. Native one-letter projection reads topology directly without
@@ -1917,6 +1925,8 @@ def convert(
                 domain = "sequence"
             elif from_form in (*SMILES, "rdkit.Mol", "openff.Molecule"):
                 domain = "graph"
+            elif from_form in {"molsysmt.MolSys", "molsysmt.Structures"} and to_form == "XYZ":
+                domain = "xyz"
             elif (
                 from_form in {"molsysmt.MolSys", "openmm.Topology"}
                 and to_form in CONSTRUCTION_TARGETS

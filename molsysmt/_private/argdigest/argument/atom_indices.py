@@ -41,9 +41,10 @@ def digest_atom_indices(atom_indices, caller=None, native_molecule_membership=Fa
             raise ArgumentError("atom_indices", caller=caller)
         return output
 
-    from ._correspondence_axes import SEQUENCE_CALLERS, flat_axis
+    from ._correspondence_axes import NATIVE_XYZ_CALLERS, SEQUENCE_CALLERS, flat_axis
 
     if caller in SEQUENCE_CALLERS or caller in {
+        *NATIVE_XYZ_CALLERS,
         "molsysmt.form.openmm_Topology.to_pdbfixer_PDBFixer.to_pdbfixer_PDBFixer",
         "molsysmt.form.openmm_Modeller.to_pdbfixer_PDBFixer.to_pdbfixer_PDBFixer",
     }:

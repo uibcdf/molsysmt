@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v49",
+  "profile": "resident-files-v50",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -115,7 +115,6 @@
     "molsysmt.MolSys": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "XYZ",
         "molsysmt.ViewerJSON",
         "molsysviewer.View",
         "pytraj.Topology",
@@ -125,7 +124,6 @@
     "molsysmt.Structures": {
       "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
       "targets": [
-        "XYZ",
         "molsysmt.ViewerJSON"
       ]
     },
@@ -1390,6 +1388,14 @@
     [
       "string:pdb_text",
       "pdbfixer.PDBFixer"
+    ],
+    [
+      "molsysmt.MolSys",
+      "XYZ"
+    ],
+    [
+      "molsysmt.Structures",
+      "XYZ"
     ]
   ]
 }

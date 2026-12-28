@@ -3,42 +3,42 @@ from molsysmt._private.argdigest import arg_digest
 
 @arg_digest(form="molsysmt.MolSys")
 def to_XYZ(item, atom_indices="all", structure_indices="all", skip_digestion=False):
-    """
-    Projecting a native molecular system onto its coordinate array.
+    """Projecting native MolSys coordinates onto an independent XYZ array.
 
     Parameters
     ----------
     item : molsysmt.MolSys
-        Native system supplying the coordinates.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Zero-based atom positions to include in the projection.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Zero-based structure positions. Request order and repetitions are retained.
+        Source of the stored coordinates.
+    atom_indices : int, list, tuple or numpy.ndarray, default='all'
+        Zero-based atom positions, preserving request order and repetitions.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Zero-based structure positions, preserving request order and repetitions.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     quantity
-        Positions in nanometers with shape (n_structures, n_atoms, 3).
+        Independent coordinates in nm with shape (n_structures, n_atoms, 3).
+        Explicit empty selections retain the zero-length axis.
 
+    Raises
+    ------
+    NotCompatibleConversionError
+        When coordinates are missing or a required axis is disabled.
+    ArgumentError
+        When an atom or structure index is invalid.
 
     Notes
     -----
-    The public conversion report identifies selected atom labels and sampling
-    metadata that the array cannot encode. Use ``msm.convert(..., strict=True)``
-    to refuse reported losses.
+    This projection contains only the stored positions. Use the public
+    conversion report to inspect losses such as alternate locations,
+    sampling metadata and boxes. Strict conversion refuses reported losses.
 
     .. versionadded:: 0.6.5
     """
+    from molsysmt.form.molsysmt_Structures.to_XYZ import _project_coordinates
 
-    from . import get_coordinates_from_atom
-
-    tmp_item = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=True,
+    return _project_coordinates(
+        item.structures, atom_indices, structure_indices, "molsysmt.MolSys"
     )
-
-    return tmp_item

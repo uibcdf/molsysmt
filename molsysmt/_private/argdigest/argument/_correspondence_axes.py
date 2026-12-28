@@ -4,7 +4,13 @@ import numpy as np
 
 from molsysmt._private.smonitor import ArgumentError
 
+NATIVE_XYZ_CALLERS = {
+    "molsysmt.form.molsysmt_MolSys.to_XYZ.to_XYZ",
+    "molsysmt.form.molsysmt_Structures.to_XYZ.to_XYZ",
+}
+
 CALLERS = {
+    *NATIVE_XYZ_CALLERS,
     "molsysmt.structure.get_alpha_carbon_chirality.get_alpha_carbon_chirality",
     "molsysmt.third_party.openmm.forces.build_distance_restraint.build_distance_restraint",
     "molsysmt.chemical_states.get_peptide_termini.get_peptide_termini",
