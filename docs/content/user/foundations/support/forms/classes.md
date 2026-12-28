@@ -45,12 +45,12 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`mdtraj.PDBTrajectoryFile`** | MDTraj | PDB trajectory file handle. |
 | **`mdtraj.GroTrajectoryFile`** | MDTraj | GRO trajectory file handle. |
 | **`mdtraj.AmberRestartFile`** | MDTraj | AMBER restart file handle. |
-| **`openmm.Topology`** | OpenMM | Molecular topology object representation. |
+| **`openmm.Topology`** | OpenMM | Atom and group inventory with one optional box. Read the box separately from inventory rows. |
 | **`openmm.System`** | OpenMM | Particle and force model with default box vectors. It has no positions. Full conversions to the same form copy it unless `copy_if_all=False`. |
 | **`openmm.State`** | OpenMM | Captured snapshot containing only the requested observations; independent copying is currently unsupported. A snapshot is not a complete live runtime/model. |
 | **`openmm.Modeller`** | OpenMM | Structural editing, residue addition, and solvation object. |
-| **`openmm.Simulation`** | OpenMM | Topology and engine runtime with workflow/reporters; independent copying is currently unsupported. |
-| **`openmm.Context`** | OpenMM | Live engine execution context with model/integrator state; independent copying is currently unsupported. |
+| **`openmm.Simulation`** | OpenMM | Topology and live Context. Use separate iterators for labels and the current pose. Edits update the live positions. Independent runtime copying is unavailable. |
+| **`openmm.Context`** | OpenMM | Live particle positions and integrator state. Structural iteration captures one instant. Independent runtime copying is unavailable. |
 | **`openmm.app.PDBFile`** | OpenMM | OpenMM PDB file object representation. |
 | **`openmm.app.AmberPrmtopFile`** | OpenMM | OpenMM AMBER topology file object. |
 | **`openmm.app.AmberInpcrdFile`** | OpenMM | OpenMM AMBER coordinate file object. |
