@@ -11,16 +11,38 @@ Metadata
 - Source repository: `depdigest`
 - Source document: `standards/DEPDIGEST_GUIDE.md`
 - Source version: `depdigest@0.15.2`
+- Unreleased runtime revision: `69511a4826f538361eb61f30e5fd752e6c1b27e1`
 - Publication tracking: `uibcdf/depdigest#49` (0.15.2 public Conda qualification); base registry: `uibcdf/depdigest#34`
 - Adapter-inspection publication tracking: `uibcdf/depdigest#37`; implementation
   `uibcdf/depdigest#36`. Public 0.14.0 does not provide this option.
-- Last source update: 2026-11-05
+- Last source update: 2026-12-27
 - Consumer synchronization: audit delivery in `uibcdf/molsyssuite#95`;
   declaration-based registry admission/handoff in `uibcdf/molsyssuite#115`.
 
 ## What is DepDigest
 
-DepDigest is a lightweight infrastructure library designed to manage **optional dependencies** and **lazy loading**. It ensures that heavy external packages are only checked and imported when strictly necessary, maintaining a "Zero-Cost Startup" for the host library.
+DepDigest manages **optional dependencies** and **lazy loading**. Hosts can
+defer backend imports by guarding the operation that requests each capability.
+
+## Migration from 0.15.2 to the development source
+
+The following changes apply to the unreleased runtime revision above.
+Check the installed version before relying on them.
+
+- Check the audit exit code before parsing JSON. An incomplete scan returns
+  2 and writes to stderr, even with `--allow-violations`. Completed audits
+  retain statuses 0 and 1. Dotted selectors include submodules and matching
+  from-imports. Directory exemptions apply to that tree only.
+- Set `pypi` explicitly to keep a pip command in `get_info`. The inventory
+  no longer infers a PyPI name from a Python import. A declared library
+  without a type defaults to `soft` for filtering and strict loading.
+- Positional-only conditions use the positional argument or its default,
+  independently of same-named entries in `**kwargs`.
+- Iteration, length and truth tests on `LazyRegistry` start its full scan.
+  Use `DeclaredRegistry` for metadata-only enumeration.
+- Cached declared failures retain a shared cause and an origin note with
+  live traceback frames detached. Load events through `get()`, `items()`
+  and `values()` identify the application call site.
 
 ## Why this matters in this library
 
@@ -282,8 +304,10 @@ Native implementations, persisted results, and web-service reachability are dist
 capabilities. A provider's absence must not silently switch the requested method.
 
 Declare installation routes explicitly. `pypi: None` and `conda: None` disable their
-respective routes; omission retains legacy defaults. Use `channel` for the declared
-Conda channel. Diagnostics and `get_info` honor disabled routes and the channel.
+respective routes. The default Conda name is the import root. Use `channel`
+for the declared Conda channel. The 0.15.2 Python inventory infers a PyPI
+name when omitted. Set `pypi` to the distribution name for consistent
+runtime and inventory suggestions across versions.
 
 Executable dependencies use a logical key with `kind: 'executable'`, optionally
 `executable: 'command-or-path'`. Their checks use the current PATH and permissions,
@@ -316,7 +340,42 @@ the adapter against a direct upstream run. Full adoption examples are in
 
 ## SMonitor Integration
 
-DepDigest is instrumented with `@smonitor.signal(tags=["dependency"])`. Every dependency check and automated loading process is traceable in the breadcrumb trail.
+Neither `@dep_digest` nor `check_dependency` adds a frame to SMonitor's call
+chain. Successful checks emit no dependency event. When a requested dependency
+is missing, DepDigest attempts to emit `DEP-ERR-MISS-001` with `library`,
+`caller` and `install_hint`, then raises the configured exception even if
+emission fails. The decorator supplies the guarded function's name as
+`caller`. Direct users of `check_dependency` can supply it explicitly.
+
+To include the calling operation in the trace, decorate the application's
+entry point with `@signal` and enable tracing in SMonitor.
+
+```python
+from depdigest import dep_digest
+from smonitor import signal
+
+
+@dep_digest("mdtraj")
+def load_trajectory(path):
+    import mdtraj
+
+    return mdtraj.load(path)
+
+
+@signal(tags=["trajectory"])
+def count_frames(path):
+    return load_trajectory(path).n_frames
+```
+
+With MDTraj missing, both calls report `load_trajectory` in `extra.caller`.
+Calling `load_trajectory("sample.pdb")` directly from an uninstrumented
+script leaves the chain empty. Calling `count_frames("sample.pdb")` with
+tracing enabled includes `count_frames` in `context.chain`.
+
+`LazyRegistry` instruments its scan with `@signal(tags=["loader"])`. Both
+`LazyRegistry` and `DeclaredRegistry` can emit `DEBUG` events for plugin load
+failures (`DEP-DBG-LOAD-001`) and successes (`DEP-DBG-LOAD-002`). A successful
+load only confirms that the plugin loaded. The engine may still fail when run.
 
 ---
-*Document created on February 6, 2026, as the authority for DepDigest integration. Updated on September 30, 2026.*
+*Document created on February 6, 2026, as the authority for DepDigest integration.*
