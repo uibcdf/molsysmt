@@ -1,12 +1,12 @@
 ---
 summary: Map the bundled 187L trajectory to a chemically explicit protein for donor queries.
 issue: MolI/molsysmt#799
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-27
 verification: measured
 area: [interactions, form]
-guard:
+guard: devtools/tests/test_replay_187l_donor_trajectory.py::test_mapped_protein_from_bindingmt
 normative:
 blocked_by: []
 supersedes: []
@@ -25,8 +25,8 @@ lacks the formal charges and bond assignments required by this method.
 
 ## How
 
-On Ixtlilton use the [shared data](../shared_development_data.md) directly.
-Verify the manifest against the [pinned digest](../../devtools/data/shared_development_data.sha256)
+On Ixtlilton use the [shared data](../../shared_development_data.md) directly.
+Verify the manifest against the [pinned digest](../../../devtools/data/shared_development_data.sha256)
 before opening either file.
 
 ```bash
@@ -54,11 +54,11 @@ for row in range(3):
     assert [axis[i] for i in (1563, 1564)] == [1563, 1564]
 ```
 
-To rebuild, run the [recipe](../../devtools/scripts/replay_187l_donor_trajectory.py)
+To rebuild, run the [recipe](../../../devtools/scripts/replay_187l_donor_trajectory.py)
 from a checkout with RDKit and a copy of BindingMT's
 `mmgbsa-terminal-controls-20261214` under the specified root. Choose a new
 output directory. The recipe checks the original manifest pinned by the
-[demo producer](../../molsysmt/data/_make/gromacs_187l.py). It needs no
+[demo producer](../../../molsysmt/data/_make/gromacs_187l.py). It needs no
 trajectory simulation or server.
 
 ```bash
@@ -72,7 +72,7 @@ python -m pytest --receptor=llm -q \
     tests/physchem/test_get_peptide_chemical_template.py
 ```
 
-The [tests](../../devtools/tests/test_replay_187l_donor_trajectory.py)
+The [tests](../../../devtools/tests/test_replay_187l_donor_trajectory.py)
 ran with the original input on Linux and Python 3.14.10. All 127 selected
 tests passed. After H5MSM readback, coordinates, time and cell agreed
 exactly with the mapped TRR at steps 0, 10 and 20 (0, 0.01 and 0.02 ps).
@@ -106,3 +106,16 @@ reading the raw pair together.
 This control qualifies one protonation model and a site assignment.
 The ligand, solvent and ions are outside the protein projection. Pending
 reception concerns using this same protein in PharmacophoreMT.
+
+## Resolution
+
+Accepted for the pinned 187L inputs in
+[cf41abf8e](https://git.uibcdf.org/MolI/molsysmt/commit/cf41abf8ebc88d30859e352e81f9dbe2341a4d41).
+The test replays the original maps and checks the reopened atom inventory,
+coordinates, box, times and assignments against the sources. Supply
+`BINDINGMT_LOCAL_DATA` as above to exercise the shared-data check.
+
+[PharmacophoreMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/799#issuecomment-19201)
+both maps, all 2,637 positions and five backbone N–H assignments at each
+of the three steps. The raw TPR remains insufficient for this chemical
+query. Accessibility and motion require separate observations.

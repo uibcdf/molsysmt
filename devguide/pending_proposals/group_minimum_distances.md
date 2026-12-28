@@ -1,12 +1,12 @@
 ---
 summary: Report the minimum atom distance per mapped group pair within a neighborhood.
 issue: MolI/molsysmt#797
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [structure]
-guard:
+guard: tests/structure/get_group_contacts/test_get_group_contacts.py::test_trp_cage_minima_match_independent_minimum_distance
 normative:
 blocked_by: []
 supersedes: []
@@ -58,4 +58,28 @@ images, repeated structures and empty rows against individual minima. Keep the
 existing binary contact projection stable. The documentation correction alone
 does not implement the missing reduction.
 
-The proposed operation and its Recorda coverage remain pending.
+## Provider check on 27 December 2026
+
+Provider source [e2b770a25](https://git.uibcdf.org/MolI/molsysmt/commit/e2b770a25c2fda4046b6e40f2cee894afaeb4d78).
+
+The original `get_neighbors` call now returns group labels
+`[[[4, 15]], [], [[4, 15]]]` and three distance vectors in nm.
+The first and third contain 0.37454534 to eight decimal places.
+The second is empty. The middle minimum of 0.54195349 nm is outside
+the inclusive threshold.
+
+```python
+pairs, distances = msm.structure.get_neighbors(molsys, **axes, **options)
+report = msm.structure.get_group_contacts(molsys, **axes, threshold="4 angstroms")
+assert [r["group_pairs"].tolist() for r in report["structures"]] == pairs
+```
+
+The first atom pair sorted by distance and then by the two source atom
+indices gives each minimum. The [count operation](group_contact_counts.md)
+owns the [Recorda boundary](../recorda_provenance.md). A native cell search
+produces one sparse list per structure. The reduction budgets its workspace
+and accumulated results. It leaves the full distance matrix out of this
+path, including for exact coincidence at a zero cutoff. The
+[contract](../../docs/content/user/tools/structure/distance_family.md#contacts-between-groups)
+covers the threshold mode on a shared source and structure axis.
+Pending reception concerns the ProteinMT neighborhood comparison.

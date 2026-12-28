@@ -4,9 +4,7 @@
 
 ### Engineering priorities after the audit on 27 December 2026
 
-**Next work.** Address [contact counts](pending_proposals/group_contact_counts.md)
-and [group minima](pending_proposals/group_minimum_distances.md) together.
-Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with eight
+**Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with eight
 local directions involving `molsysmt.ViewerJSON` and `molsysviewer.View`.
 Check source identities, snapshot ownership, edits and both iterator axes
 separately using the
@@ -100,25 +98,35 @@ pending.
 
 ### Provider requests on 27 December 2026
 
+The [shared receipt](shared_development_data.md) under
+`qualification/controls-790-800-20261227-e2b770a25` contains six runs
+on successive development sources. Their 682 distinct cases passed.
+See `checks.json` for the selectors and `source.json` for the revisions.
+The Trp-Cage control, [periodic example](../tests/scientific_truth/structure/test_pair_reductions.py)
+and independent RCSB replays are included. Strict Sphinx, eight rendered
+pages, the new example blocks and all 15 fast gates passed. These runs
+leave final qualification pending.
+
 * [BindingMT #100](https://git.uibcdf.org/MolI/bindingmt/issues/100) reported
-  [incorrect alternate positions in assembly copies](pending_bugs/bioassembly_alternate_positions.md).
+  [incorrect alternate positions in assembly copies](archive/resolved_bugs/bioassembly_alternate_positions.md).
   On 7QC5, resolving A on the generated ligand shifted it by 3.56514 Å
   before correction. Both orders now agree for all 344 stored positions.
   The offline selection passed 167 tests. The 3U71 network case also
   passed separately after a DNS failure in the sandbox.
-  Keep the independent BindingMT replay as the receiving check.
+  [BindingMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/800#issuecomment-19275)
+  exact agreement for all 4,140 atoms at `b003b8a3f` and reproduced the four placements.
 * [PR #801](https://git.uibcdf.org/MolI/molsysmt/pulls/801) synchronized
   only the DepDigest guide at `1749e0149`. Its bytes agree with the
   provider's `321022d8`. The 29 registry and support-library checks passed.
   The unreleased runtime still needs separate qualification.
 
 * [PharmacophoreMT #194](https://git.uibcdf.org/MolI/pharmacophoremt/issues/194)
-  can receive the [187L protein and correspondence](pending_proposals/mapped_187l_protein.md)
+  received the [187L protein and correspondence](archive/resolved_proposals/mapped_187l_protein.md)
   at [cf41abf8e](https://git.uibcdf.org/MolI/molsysmt/commit/cf41abf8ebc88d30859e352e81f9dbe2341a4d41).
   Its explicit peptide state retains the 1,331 indexed H. The recovered
   Ala99 donor pair agrees at all three steps while the raw TPR keeps its
-  partial connectivity guard. Await the consumer check in
-  [#799](https://git.uibcdf.org/MolI/molsysmt/issues/799#issuecomment-18832).
+  partial connectivity guard. [The consumer](https://git.uibcdf.org/MolI/molsysmt/issues/799#issuecomment-19201)
+  recovered all five N–H pairs and verified all 2,637 positions and both maps.
 
 * [Independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
   are available for MembraneMT to receive. Plane and pin energies changed
@@ -127,17 +135,21 @@ pending.
   also covers wrapped harmonic torsions. The 156 selected checks passed.
 * The [group minima](pending_proposals/group_minimum_distances.md) from
   ProteinMT and [contact counts](pending_proposals/group_contact_counts.md)
-  from ElastNetMT can use the same sparse atom-to-group reduction.
-  Binary group contacts are available today. A minimum over two whole
-  selections cannot replace one minimum for each contacting group pair.
+  from ElastNetMT now share `structure.get_group_contacts` at
+  [e2b770a25](https://git.uibcdf.org/MolI/molsysmt/commit/e2b770a25c2fda4046b6e40f2cee894afaeb4d78).
+  The experimental report recovered all 188 contacts in 2DG3 and 190 in
+  1FKB across 14 group pairs each. The threshold
+  group pair mode in `get_neighbors` returns the same rows and distances.
+  The 277 geometry tests and doctests passed, including explicit enumeration,
+  the Trp-Cage replay, H5MSM queries, PBC, repeated structures and Recorda.
+  Check both consumers against the published source.
 * MolSysSketcher needs [declared method checks](pending_proposals/saved_interaction_limits.md)
   and [recomputed occurrence geometry](pending_proposals/stored_interaction_geometry.md).
   Address the former first. Both 0.30 and 0.32 nm pass the 0.40 nm cutoff.
   A threshold check cannot detect a stale geometry.
-* ElastNetMT has working reductions for [group contact counts](pending_proposals/group_contact_counts.md)
-  and [ensemble distances](pending_proposals/ensemble_distance_moments.md).
-  Prioritize the sparse count shared with BindingMT. Keep its presence
-  projection intact. Map [observed peptide links](pending_proposals/observed_peptide_links.md)
+* ElastNetMT has a working reduction for
+  [ensemble distances](pending_proposals/ensemble_distance_moments.md).
+  Map [observed peptide links](pending_proposals/observed_peptide_links.md)
   before [virtual amide directions](pending_proposals/virtual_amide_directions.md).
   [Orientational order](pending_proposals/orientational_order.md) can start
   from explicit vectors independently. These are proposals, with no new
