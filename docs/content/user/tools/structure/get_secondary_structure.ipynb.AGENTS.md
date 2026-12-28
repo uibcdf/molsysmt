@@ -25,6 +25,7 @@ The canonical variable representing the input molecular system MUST be `molsys`.
    - Simplified 3-state assignment (`simplified=True`).
    - Header H2 `## Full 8-state DSSP assignment`
    - Detailed 8-state assignment (`simplified=False`).
+   - Preserve the 181L example of single-structure simplified segments, including repeated sites, both boundaries and the unsupported path when PDB bond inference is disabled.
    - Header H2 `## Visualizing secondary structure composition`
    - Bar chart of secondary structure elements distribution.
 6. **Final Cell (Markdown)**:

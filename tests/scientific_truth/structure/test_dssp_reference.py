@@ -106,3 +106,49 @@ def test_gromacs_dssp_assignments(
         mol, selection=subset, structure_indices=rows, simplified=False
     )
     np.testing.assert_array_equal(projected, labels[np.ix_(rows, subset)])
+
+
+@pytest.mark.parametrize(
+    "system,code,chain,models,groups,source_hash,ref_hash",
+    _CASES,
+    ids=["1L2Y", "1TCD-B", "181L-A"],
+)
+def test_gromacs_dssp_segment_boundaries(
+    system, code, chain, models, groups, source_hash, ref_hash
+):
+    """Compare whole runs to changes of class on the deposited linear chains."""
+    pytest.importorskip("mdtraj")
+    source = _project(msm.systems[system][code + ".pdb"], chain)
+    reference = (Path(__file__).with_name("dssp") / (code + ".txt")).read_text(
+        encoding="ascii"
+    )
+    assert sha256(source.encode("ascii")).hexdigest() == source_hash
+    assert sha256(reference.encode("ascii")).hexdigest() == ref_hash
+    # The fixture contains one complete linear chain in deposited order.
+    molsys = msm.convert(source, get_missing_bonds=True)
+    rows = reference.splitlines()
+    assert len(rows) == models
+    for row, full in enumerate(rows):
+        labels = full.translate(str.maketrans("HIGEBST~", "HHHEECCC"))
+        assert len(labels) == groups
+        starts = [0] + [i for i in range(1, groups) if labels[i] != labels[i - 1]]
+        report = msm.structure.get_secondary_structure_segments(
+            molsys, structure_indices=row, chemical_state="structure"
+        )
+        assert report["status"] == "evaluated" and report["structure_index"] == row
+        assert len(report["segments"]) == len(starts)
+        for start, stop, run in zip(
+            starts, starts[1:] + [groups], report["segments"], strict=True
+        ):
+            assert run["assignment"] == labels[start] and run["complete"]
+            assert run["group_indices"] == list(range(start, stop))
+            for side, adjacent in [("n", start - 1), ("c", stop)]:
+                end = run[side + "_boundary"]
+                if adjacent in (-1, groups):
+                    assert end["kind"] == "terminus"
+                else:
+                    assert end == dict(
+                        kind="class_change",
+                        group_index=adjacent,
+                        assignment=labels[adjacent],
+                    )

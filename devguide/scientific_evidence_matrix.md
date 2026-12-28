@@ -17,10 +17,10 @@ belong to both. APIs outside these scopes are not certified by this matrix.
 
 | Status | Stable APIs | Claimed APIs |
 | --- | ---: | ---: |
-| validated | 42 | 6 |
+| validated | 42 | 7 |
 | partial | 1 | 7 |
 | gap | 0 | 0 |
-| total | 43 | 13 |
+| total | 43 | 14 |
 
 ## Governed tolerances
 
@@ -96,6 +96,7 @@ belong to both. APIs outside these scopes are not certified by this matrix.
 | `molsysmt.structure.get_rmsf` | experimental | validated | Unaligned per-atom RMSF about the selected ensemble mean on a three-structure analytic fixture. | analytic: `tests/scientific_truth/structure/test_ensemble_observables.py::test_rmsf_matches_explicit_population_variance` (float64_kernel_atol) | — |
 | `molsysmt.structure.get_rotation_matrix_from_axis_angle` | experimental | validated | Constructing one active right-handed proper rotation matrix from a finite nonzero axis and an explicitly unit-bearing scalar angle. | analytic: `tests/scientific_truth/structure/test_axis_angle_rotation.py::test_signed_cartesian_quarter_turns_match_literal_matrices` (float64_kernel_atol)<br>analytic: `tests/scientific_truth/structure/test_axis_angle_rotation.py::test_positive_body_diagonal_turn_cycles_cartesian_axes` (float64_kernel_atol)<br>analytic: `tests/scientific_truth/structure/test_axis_angle_rotation.py::test_extreme_finite_axis_still_produces_the_analytic_rotation` (float64_kernel_atol)<br>analytic: `tests/scientific_truth/structure/test_axis_angle_rotation.py::test_constructed_matrix_drives_public_row_vector_rotation` (float64_kernel_atol) | — |
 | `molsysmt.structure.get_secondary_structure` | experimental | validated | Full DSSP and H/E/C assignments for complete protein backbones in the 38-model 1L2Y ensemble, isolated 1TCD B and 181L A, with projection onto requested groups and structures. | external: `tests/scientific_truth/structure/test_dssp_reference.py::test_gromacs_dssp_assignments` (exact) | — |
+| `molsysmt.structure.get_secondary_structure_segments` | experimental | validated | Maximal simplified DSSP runs and both neighboring boundaries for the complete single chains in 38 structures of 1L2Y, 1TCD B and 181L A. | external: `tests/scientific_truth/structure/test_dssp_reference.py::test_gromacs_dssp_segment_boundaries` (exact) | — |
 
 ## Experimental symbols outside the reviewed scopes
 

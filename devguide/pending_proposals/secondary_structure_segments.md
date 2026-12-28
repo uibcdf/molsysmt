@@ -1,13 +1,13 @@
 ---
 summary: Report complete secondary structure segments on supported peptide paths before selection.
 issue: MolI/molsysmt#786
-status: active
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [structure, chemical_states]
-guard:
-normative:
+guard: tests/structure/get_secondary_structure/test_segments.py::test_181l_segments_require_a_supported_path_for_the_same_labels
+normative: devguide/recorda_provenance.md
 blocked_by: []
 supersedes: []
 ---
@@ -38,7 +38,22 @@ for source, options in [("181l.h5msm", {}), ("181l.pdb", {"get_missing_bonds": F
         molsys, structure_indices=[0], chemical_state="structure", on_ambiguous="report"
     )
     print(labels[0, 1:12], paths["chemical_state_index"], paths["chains"][0]["status"])
+    report = msm.structure.get_secondary_structure_segments(
+        molsys, selection=[9, 4, 9], structure_indices=[0], chemical_state="structure"
+    )
+    print(report["status"], [row["segment_index"] for row in report["selection"]])
 ```
+
+The native input gives `evaluated` and three references to segment 0.
+The second gives `unassessed` and three null references. The
+[contract tests](../../tests/structure/get_secondary_structure/test_segments.py)
+exercise both originals, a permuted group inventory, a gap with identical
+flanking labels, caps, copies, a branch and an associated cyclic state.
+The [independent reference](../../tests/scientific_truth/structure/test_dssp_reference.py)
+compares every segment and endpoint with changes of class in pinned GROMACS
+DSSP outputs from 38 structures of 1L2Y, 1TCD B and 181L A. These complete
+linear controls do not establish support for cycles or missing links.
+The single-structure API is experimental pending ProteinMT reception.
 
 ## Why
 

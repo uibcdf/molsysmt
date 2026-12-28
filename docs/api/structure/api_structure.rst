@@ -28,6 +28,7 @@ API Structure
    get_rmsf
    get_rotation_matrix_from_axis_angle
    get_secondary_structure
+   get_secondary_structure_segments
    least_rmsd_align
    least_rmsd_fit
    move_away

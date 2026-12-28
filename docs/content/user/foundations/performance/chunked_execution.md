@@ -202,3 +202,10 @@ or large requests without a registered chunk contract are refused. This is
 MDTraj DSSP assignment, without implicit periodic reconstruction, and its normal
 float32 provider coordinates apply. Output/topology/foreign-runtime costs remain
 explicit; the numerical estimate is not total RSS or a resource reservation.
+
+For one structure of a native MolSys,
+{func}`molsysmt.structure.get_secondary_structure_segments` combines the
+complete assignment with paths from stored peptide bonds. Filtering to two
+groups preserves the intervening path and both neighbors. Missing assignments
+interrupt a run even when its flanking labels match. Inspect the report's
+source group positions and completeness before comparing separate structures.

@@ -85,9 +85,12 @@ before-sampling rejection and Recorda readback. ProteinMT [confirmed reception](
 [ProteinMT received the 187L fix](archive/resolved_bugs/composed_structure_ids.md)
 for ordered and repeated structure IDs. The separate [merge and PDB export fix](https://git.uibcdf.org/MolI/molsysmt/pulls/785)
 passed the isolated review. [#786](pending_proposals/secondary_structure_segments.md)
-asks for peptide path evidence alongside simplified DSSP assignments.
-Both 181L inputs reproduce the same nine H labels but differ in path support.
-Keep the existing assignment API stable.
+adds an experimental single-structure operation for complete runs.
+Only the H5MSM control supports the nine H labels as one segment given
+the stored bonds. The existing assignment API stays unchanged. The 85
+targeted tests include structure-associated cycles and Recorda readback.
+Six further checks compared both assignments and complete boundaries with
+the archived GROMACS DSSP results from 40 structures on three chains.
 
 ### OpenMM construction and access on 27 December 2026
 

@@ -8,6 +8,7 @@ CALLERS = {
     "molsysmt.structure.get_alpha_carbon_chirality.get_alpha_carbon_chirality",
     "molsysmt.third_party.openmm.forces.build_distance_restraint.build_distance_restraint",
     "molsysmt.chemical_states.get_peptide_termini.get_peptide_termini",
+    "molsysmt.structure.get_secondary_structure_segments.get_secondary_structure_segments",
     "molsysmt.structure.get_pairwise_rmsd.get_pairwise_rmsd",
     "molsysmt.structure.least_rmsd_align.least_rmsd_align",
     "molsysmt.structure.center.center",

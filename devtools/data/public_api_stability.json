@@ -2328,6 +2328,13 @@
       "documentation": "docs/content/user/tools/structure",
       "contract_tests": "tests/structure"
     },
+    "molsysmt.structure.get_secondary_structure_segments": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/get_secondary_structure.ipynb",
+      "contract_tests": "tests/structure/get_secondary_structure/test_segments.py"
+    },
     "molsysmt.structure.least_rmsd_align": {
       "stability": "stable",
       "introduced": "pre-1.0",

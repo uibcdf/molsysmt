@@ -496,6 +496,25 @@
     ],
     "gap": null
   },
+  "molsysmt.structure.get_secondary_structure_segments": {
+    "domain": "structure",
+    "status": "validated",
+    "claim": "Maximal simplified DSSP runs and both neighboring boundaries for the complete single chains in 38 structures of 1L2Y, 1TCD B and 181L A.",
+    "units": [
+      "dimensionless"
+    ],
+    "periodic_behavior": "Stored nonperiodic geometry. No periodic reconstruction.",
+    "contract_test_area": "tests/structure/get_secondary_structure",
+    "scientific_evidence": [
+      {
+        "class": "external",
+        "test": "tests/scientific_truth/structure/test_dssp_reference.py::test_gromacs_dssp_segment_boundaries",
+        "oracle": "Class transitions in the pinned GROMACS DSSP 05a553da8 assignments in deposited chain order. Check the ordered group axis, both adjacent classes and the termini for every run. The reference excludes incomplete, cyclic and multichain paths.",
+        "comparison": "exact"
+      }
+    ],
+    "gap": null
+  },
   "molsysmt.structure.get_rotation_matrix_from_axis_angle": {
     "domain": "structure",
     "status": "validated",
