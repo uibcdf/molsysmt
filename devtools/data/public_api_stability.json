@@ -850,6 +850,48 @@
     "molsysmt/form/file_bcif_gz/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
     "molsysmt/form/string_pdb_id/to_molsysmt_MolSys.py:to_molsysmt_MolSys": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
     "molsysmt/form/string_pdb_id/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
+    "molsysmt/form/string_alphafold_id/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Apply the native CIF bond policy before projection. See #29 and tests/form/string_alphafold_id/test_offline_access.py."
+    },
+    "molsysmt/form/string_alphafold_id/to_mdtraj_Topology.py:to_mdtraj_Topology": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Apply the native CIF bond policy before projection. See #29 and tests/form/string_alphafold_id/test_offline_access.py."
+    },
+    "molsysmt/form/string_alphafold_id/to_mdtraj_Trajectory.py:to_mdtraj_Trajectory": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Apply the native CIF bond policy before projection. See #29 and tests/form/string_alphafold_id/test_offline_access.py."
+    },
+    "molsysmt/form/string_alphafold_id/to_openmm_Topology.py:to_openmm_Topology": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Apply the native CIF bond policy before projection. See #29 and tests/form/string_alphafold_id/test_offline_access.py."
+    },
+    "molsysmt/form/string_alphafold_id/to_openmm_Modeller.py:to_openmm_Modeller": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Apply the native CIF bond policy before projection. See #29 and tests/form/string_alphafold_id/test_offline_access.py."
+    },
+    "molsysmt/form/string_alphafold_id/to_string_pdb_text.py:to_string_pdb_text": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Apply the native CIF bond policy before projection. See #29 and tests/form/string_alphafold_id/test_offline_access.py."
+    },
+    "molsysmt/form/string_alphafold_id/to_mmcif_PdbxContainers_DataContainer.py:to_mmcif_PdbxContainers_DataContainer": {
+      "added_keyword_only": {
+        "copy_if_all": true
+      },
+      "reason": "Return independent public documents while sharing one parsed model per query. See #29 and tests/form/string_alphafold_id/test_offline_access.py."
+    },
     "molsysmt/form/string_pdb_id/to_mdtraj_Topology.py:to_mdtraj_Topology": {
       "added_keyword_only": {
         "get_missing_bonds": true

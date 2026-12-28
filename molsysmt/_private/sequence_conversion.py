@@ -5,7 +5,8 @@ from .variables import is_all
 SEQUENCE_FILES = frozenset({"file:fasta", "file:pir"})
 RECORD = "biopython.SeqRecord"
 TEXT = frozenset({"string:amino_acids_1", "string:amino_acids_3"})
-SEQUENCES = SEQUENCE_FILES | TEXT | {RECORD, "biopython.Seq"}
+WHOLE_RECORDS = SEQUENCE_FILES | {RECORD, "string:uniprot_id"}
+SEQUENCES = WHOLE_RECORDS | TEXT | {"biopython.Seq"}
 
 
 def unsupported_axis(source, selection, structure_indices, options):
@@ -18,7 +19,7 @@ def unsupported_axis(source, selection, structure_indices, options):
             "structures",
             f"{source} does not contain structures.",
         )
-    if source in SEQUENCE_FILES or source == RECORD:
+    if source in WHOLE_RECORDS:
         for axis, value in (
             ("selection", selection),
             ("group_indices", options.get("group_indices", "all")),

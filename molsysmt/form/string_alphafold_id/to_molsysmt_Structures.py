@@ -11,8 +11,8 @@ def to_molsysmt_Structures(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        AlphaFold DB identifier such as ``AF-P52270-F1-model_v6``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
@@ -23,24 +23,21 @@ def to_molsysmt_Structures(
     Returns
     -------
     molsysmt.Structures
-        Resulting object in molsysmt.Structures form.
+        Coordinates in nm and available observations in the requested
+        order, including repeated positions on either axis.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.molsysmt_MolSys.to_molsysmt_Structures import (
-        to_molsysmt_Structures as molsysmt_MolSys_to_molsysmt_Structures,
+    from ..mmcif_PdbxContainers_DataContainer.to_molsysmt_Structures import (
+        to_molsysmt_Structures as project,
     )
+    from ._entry import container
 
-    from .to_molsysmt_MolSys import to_molsysmt_MolSys
-
-    tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
-    tmp_item = molsysmt_MolSys_to_molsysmt_Structures(
-        tmp_item,
+    return project(
+        container(item),
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-
-    return tmp_item

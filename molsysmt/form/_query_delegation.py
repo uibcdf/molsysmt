@@ -59,3 +59,68 @@ def make_routed_getter(name, target, form, route, *, module=None):
     result = namespace[name]
     result.__doc__ = target.__doc__
     return result
+
+
+def entry_inventory_getters(form, entry, attributes):
+    """Bind the supported native inventory levels with their public signatures."""
+    from .molsysmt_MolSys import get_topological_attributes as native
+
+    getters = {}
+    for name in native.__all__:
+        attribute, _ = name[4:].rsplit("_from_", 1)
+        # The charge getter historically belongs to the structural module.
+        if attributes.get(attribute) and attribute != "formal_charge":
+            getters[name] = make_native_getter(
+                name, getattr(native, name), form, entry.native
+            )
+    return getters
+
+
+_METADATA = {
+    "get_n_structures_from_system",
+    "get_structure_id_from_system",
+    "get_time_from_system",
+    "get_box_from_system",
+    "get_n_bioassemblies_from_system",
+}
+_GETTERS = [
+    "get_coordinates_from_atom",
+    "get_occupancy_from_atom",
+    "get_alternate_location_from_atom",
+    "get_b_factor_from_atom",
+    "get_formal_charge_from_atom",
+    "get_partial_charge_from_atom",
+    "get_n_structures_from_system",
+    "get_coordinates_from_system",
+    "get_box_from_system",
+    "get_time_from_system",
+    "get_structure_id_from_system",
+    "get_bioassembly_from_system",
+    "get_n_bioassemblies_from_system",
+    "get_alternate_location_from_system",
+]
+
+
+def entry_structure_getters(form, entry, module):
+    """Use the original metadata routes and one aligned projection per query."""
+    from . import molsysmt_MolSys as native
+
+    def metadata(target, item, **kwargs):
+        from . import mmcif_PdbxContainers_DataContainer as reader
+
+        return getattr(reader, target.__name__)(
+            entry.container(item), skip_digestion=True, **kwargs
+        )
+
+    getters = {}
+    for name in _GETTERS:
+        target = getattr(native, name)
+        if name in _METADATA:
+            getters[name] = make_routed_getter(
+                name, target, form, metadata, module=module
+            )
+        else:
+            getters[name] = make_native_getter(
+                name, target, form, entry.native, module=module
+            )
+    return getters

@@ -45,9 +45,9 @@ def to_mmcif_PdbxContainers_DataContainer(
     from molsysmt._private.query_readers import read_input
     from molsysmt._recorda import record_conversion_result
 
-    from ._entry import require_whole_entry
+    from .._structure_entry import require_whole_entry
 
-    require_whole_entry(atom_indices, structure_indices)
+    require_whole_entry(atom_indices, structure_indices, form="string:pdb_id")
     document, source = read_input(item, _read_container)
     record_conversion_result("pdb_entry", **source)
     if copy_if_all:

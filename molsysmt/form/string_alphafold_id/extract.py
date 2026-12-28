@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
 
 
 @arg_digest(form="string:alphafold_id")
@@ -11,29 +10,37 @@ def extract(
     skip_digestion=False,
 ):
     """
-    Extracting a subset of elements or structures from form string:alphafold_id.
+    Retaining a whole AlphaFold identifier without fetching the entry.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
-    structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
+    item : str
+        AlphaFold DB identifier such as ``AF-P52270-F1-model_v6``.
+    atom_indices : str, default='all'
+        Only the full atom inventory can be represented.
+    structure_indices : str, default='all'
+        Only the complete set of downloaded models can be represented.
     copy_if_all : object, default=True
-        Argument copy_if_all.
+        The identifier is immutable, so both values preserve its spelling.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     string:alphafold_id
-        Resulting object in string:alphafold_id form.
+        The original immutable identifier, with its exact spelling.
 
+
+    Raises
+    ------
+    NotImplementedMethodError
+        A subset of an entry cannot be represented by its accession.
 
     .. versionadded:: 1.0.0
     """
 
-    raise NotImplementedMethodError()
+    from .._structure_entry import require_whole_entry
+
+    require_whole_entry(atom_indices, structure_indices, form="string:alphafold_id")
+    return item

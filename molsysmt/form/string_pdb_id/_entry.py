@@ -1,16 +1,6 @@
 """Shared boundaries for whole PDB entries and their selected projections."""
 
-from molsysmt._private.variables import is_all
-
-
-def require_whole_entry(atom_indices, structure_indices):
-    if not (is_all(atom_indices) and is_all(structure_indices)):
-        from molsysmt._private.smonitor import NotImplementedMethodError
-
-        raise NotImplementedMethodError(
-            method="string:pdb_id",
-            message="This target represents the entire PDB entry. Convert to MolSys to select a subset.",
-        )
+from .._structure_entry import require_whole_entry
 
 
 def accession(item):
@@ -27,7 +17,7 @@ def download_entry(
     """Let the file provider publish a complete download in its own staging area."""
     from molsysmt._recorda import record_conversion_result
 
-    require_whole_entry(atom_indices, structure_indices)
+    require_whole_entry(atom_indices, structure_indices, form="string:pdb_id")
     code = accession(item)
     if output_filename is None:
         output_filename = f"{code}.{extension}"

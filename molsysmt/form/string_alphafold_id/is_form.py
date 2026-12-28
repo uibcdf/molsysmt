@@ -1,6 +1,8 @@
 import re
 
-_pattern = re.compile(r"AF-[A-Za-z0-9]+-F[0-9]+(?:-model_v[0-9]+)?")
+_pattern = re.compile(
+    r"(?P<model>AF-(?P<accession>[A-Za-z0-9]+)-F[0-9]+)(?:-model_v(?P<version>[0-9]+))?"
+)
 
 
 def is_form(item):

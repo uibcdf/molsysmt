@@ -9,10 +9,10 @@ def to_file_fasta(item, atom_indices="all", output_filename=None, skip_digestion
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        UniProt accession such as ``P52270`` or ``uniprot_id:P52270``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Only 'all' is valid for a sequence record.
     output_filename : str or pathlib.Path, default=None
         Output file path for serialization.
     skip_digestion : bool, default=False
@@ -26,50 +26,36 @@ def to_file_fasta(item, atom_indices="all", output_filename=None, skip_digestion
 
     Notes
     -----
-    Without an output filename, the adapter generates a file and owns it until
-    writing and closing succeed. Failure or interruption retires that generated
-    file; successful output belongs to the caller. Explicit output paths are
-    never removed on failure and may contain partial writes. Cleanup errors
-    propagate. The high-level conversion dispatcher requires an explicit output
-    filename for file targets.
+    A generated path belongs to the caller after a successful write. An
+    explicit destination is replaced only after validating the accession
+    and closing the complete staged file. The public conversion dispatcher
+    requires a destination path.
 
     .. versionadded:: 1.0.0
     """
 
     import os
     import tempfile
-    import urllib.request
     from pathlib import Path
 
-    if item.startswith("uniprot_id:"):
-        accession = item.split("uniprot_id:", 1)[1]
-    else:
-        accession = item
+    from ._entry import record, require_record
 
-    url = f"https://www.uniprot.org/uniprot/{accession}.fasta"
-
-    req = urllib.request.Request(url)
-    req.add_header("User-Agent", "MolSysMT/1.0 (https://github.com/uibcdf/MolSysMT)")
-
-    with urllib.request.urlopen(req) as response:
-        fasta_content = response.read().decode("utf-8")
-
-    generated_output = output_filename is None
-    if generated_output:
-        fd, output_filename = tempfile.mkstemp(suffix=".fasta")
+    require_record(atom_indices)
+    text, _, _, _ = record(item)
+    parent = Path(output_filename).parent if output_filename is not None else None
+    fd, staged = tempfile.mkstemp(dir=parent, suffix=".fasta")
+    try:
         try:
-            try:
-                f = os.fdopen(fd, "w")
-            except BaseException:
-                os.close(fd)
-                raise
-            with f:
-                f.write(fasta_content)
+            stream = os.fdopen(fd, "w", encoding="utf-8", newline="")
         except BaseException:
-            Path(output_filename).unlink(missing_ok=True)
+            os.close(fd)
             raise
-    else:
-        with open(output_filename, "w") as f:
-            f.write(fasta_content)
-
-    return output_filename
+        with stream:
+            stream.write(text)
+        if output_filename is None:
+            return staged
+        os.replace(staged, output_filename)
+        return output_filename
+    except BaseException:
+        Path(staged).unlink(missing_ok=True)
+        raise

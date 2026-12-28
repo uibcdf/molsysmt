@@ -120,6 +120,7 @@ def selection_input(item, source, structure_indices, options):
     """Resolve selection against the same connectivity policy as the export."""
     if options.get("get_missing_bonds") is False and source in {
         "string:pdb_id",
+        "string:alphafold_id",
         "mmcif.PdbxContainers.DataContainer",
         "file:cif",
         "file:cif.gz",
@@ -134,14 +135,15 @@ def selection_input(item, source, structure_indices, options):
         # Both validation of positions and expression evaluation can otherwise
         # invoke the default reader before the requested policy takes effect.
         container = "mmcif.PdbxContainers.DataContainer"
-        if source == "string:pdb_id":
-            from molsysmt.form.string_pdb_id._entry import container as read_entry
-
-            item = read_entry(item)
-        elif source != container:
+        if source != container:
             module = _dict_modules[source]
             reader = load_converter(module, module._convert_to[container])
-            item = reader(item, skip_digestion=True)
+            reader_options = (
+                {"copy_if_all": False}
+                if source in {"string:pdb_id", "string:alphafold_id"}
+                else {}
+            )
+            item = reader(item, skip_digestion=True, **reader_options)
         native = project_ensemble(
             item, structure_indices=structure_indices, get_missing_bonds=False
         )

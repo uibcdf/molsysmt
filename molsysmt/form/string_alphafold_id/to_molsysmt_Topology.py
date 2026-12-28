@@ -11,12 +11,12 @@ def to_molsysmt_Topology(
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        AlphaFold DB identifier such as ``AF-P52270-F1-model_v6``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
-    get_missing_bonds : object, default=True
-        Argument get_missing_bonds.
+    get_missing_bonds : bool, default=True
+        Infer missing bonds when constructing the stable molecular inventory.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 

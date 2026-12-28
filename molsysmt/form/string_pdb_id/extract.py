@@ -40,7 +40,7 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
-    from ._entry import require_whole_entry
+    from .._structure_entry import require_whole_entry
 
-    require_whole_entry(atom_indices, structure_indices)
+    require_whole_entry(atom_indices, structure_indices, form="string:pdb_id")
     return item

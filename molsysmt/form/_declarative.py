@@ -2,6 +2,8 @@
 
 ITERATION_TARGETS = {
     "string:pdb_id": "molsysmt.MolSys",
+    "string:alphafold_id": "molsysmt.MolSys",
+    "string:uniprot_id": "molsysmt.Topology",
     "file:gro": "molsysmt.MolSys",
     "molsysmt.GROFileHandler": "molsysmt.MolSys",
     "molsysmt.ViewerJSON": "molsysmt.MolSys",

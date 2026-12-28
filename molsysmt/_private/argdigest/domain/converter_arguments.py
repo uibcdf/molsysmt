@@ -221,6 +221,7 @@ CONVERTER_ARGUMENTS = {
         "name",
         "output_filename",
         "skip_digestion",
+        "structure_indices",
     ),
     "file:gro": (
         "atom_indices",

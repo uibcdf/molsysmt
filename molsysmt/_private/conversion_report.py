@@ -2360,9 +2360,13 @@ def build_conversion_report(
     target_form = canonical_target_form(to_form)
     source_item, source_form = _single_source(molecular_system, from_form)
 
+    from molsysmt.form._structure_entry import unsupported_entry_axis
+
     if problem := unsupported_axis(
         source_form, selection, structure_indices, converter_options or {}
     ) or unsupported_smiles_axis(
+        source_form, target_form, selection, structure_indices, converter_options or {}
+    ) or unsupported_entry_axis(
         source_form, target_form, selection, structure_indices, converter_options or {}
     ):
         field, scope, reason = problem

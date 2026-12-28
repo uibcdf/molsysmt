@@ -1,5 +1,4 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedMethodError
 
 
 @arg_digest(form="string:uniprot_id")
@@ -11,19 +10,19 @@ def extract(
     skip_digestion=False,
 ):
     """
-    Extracting a subset of elements or structures from form string:uniprot_id.
+    Retaining a whole UniProt accession without retrieving the record.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        UniProt accession such as ``P52270`` or ``uniprot_id:P52270``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Only 'all' is valid for a sequence record.
     structure_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Structure indices (0-based) to include or process.
-    copy_if_all : object, default=True
-        Argument copy_if_all.
+        Only 'all' is valid for this complete resource.
+    copy_if_all : bool, default=True
+        The immutable identifier retains its original spelling in either case.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -36,4 +35,7 @@ def extract(
     .. versionadded:: 1.0.0
     """
 
-    raise NotImplementedMethodError()
+    from ._entry import require_record
+
+    require_record(atom_indices, structure_indices)
+    return item

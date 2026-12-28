@@ -37,6 +37,8 @@ from molsysmt.configure import default_attribute
 def _uses_openmm_pdb_reader(source, target):
     if source == "string:pdb_id":
         return target in {"openmm.PDBFile", "pdbfixer.PDBFixer"}
+    if source == "string:alphafold_id":
+        return target == "openmm.PDBFile"
     return source in ("file:pdb", "string:pdb_text") and target in (
         "openmm.PDBFile",
         "pdbfixer.PDBFixer",
@@ -1279,6 +1281,15 @@ def convert(
       constructor, Recorda output capture identifies the populated sources
       of each supported setting in 'control_providers'. Explicit arguments
       take precedence over the last populated source.
+    - A UniProt accession provides one FASTA record and a sequence topology
+      without atoms. Select groups on the resulting topology.
+    - An AlphaFold DB identifier selects its fragment and optional advertised
+      model version. The amino acid string comes from the matching descriptor.
+      Its sequence positions do not establish a map to coordinate groups.
+      Use a native projection to subset the structure. Raw PDB and BinaryCIF
+      downloads and the parsed document require the complete model.
+      Use ``get_missing_bonds=False`` on native and aligned topology routes to
+      disable inference during selection and projection.
     - For PDB identifiers, raw files and parsed containers represent complete
       entries. Convert to MolSys for a subset. MDTraj and OpenMM topology
       exports use the aligned native inventory. On CIF inputs and PDB IDs,
@@ -1805,6 +1816,18 @@ def convert(
         from_form = "mmcif.PdbxContainers.DataContainer"
         record_conversion(cif_source_form, from_form, read_block_as_container, {})
         molecular_system = read_block_as_container(molecular_system, cif_block_index)
+
+    if from_form in ("string:pdb_id", "string:alphafold_id"):
+        from molsysmt.form._structure_entry import unsupported_entry_axis
+
+        # Counting structures can itself fetch the entry.
+        for target in to_form if isinstance(to_form, (list, tuple)) else (to_form,):
+            if problem := unsupported_entry_axis(
+                from_form, target, selection, structure_indices, kwargs
+            ):
+                raise NotImplementedMethodError(
+                    method=from_form, arguments=[problem[0]], message=problem[2]
+                )
 
     from ._index_validation import validate_structure_indices
 

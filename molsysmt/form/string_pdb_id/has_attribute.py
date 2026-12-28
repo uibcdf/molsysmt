@@ -29,28 +29,10 @@ def has_attribute(
     .. versionadded:: 1.0.0
     """
 
+    from .._structure_entry import has_entry_attribute
+    from . import _entry
     from .attributes import attributes
 
-    if include_none or not attributes.get(attribute):
-        return attributes.get(attribute, False)
-    if attribute in {"time", "velocities", "partial_charge"}:
-        return False
-
-    from ._entry import container, native
-
-    if attribute in {
-        "n_structures",
-        "structure_id",
-        "structure_index",
-        "bioassembly",
-        "n_bioassemblies",
-    } or attribute.startswith("box"):
-        from ..mmcif_PdbxContainers_DataContainer.has_attribute import (
-            has_attribute as assigned,
-        )
-
-        return assigned(container(molecular_system), attribute, skip_digestion=True)
-
-    from ..molsysmt_MolSys.has_attribute import has_attribute as assigned
-
-    return assigned(native(molecular_system), attribute, skip_digestion=True)
+    return has_entry_attribute(
+        molecular_system, attribute, include_none, attributes, _entry
+    )

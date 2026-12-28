@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v52",
+  "profile": "resident-files-v53",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -144,32 +144,9 @@
       ]
     },
     "string:alphafold_id": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
+      "reason": "Model-aware FASTA export is deferred. The declared route refuses before I/O. See tests/form/string_alphafold_id/test_fasta_refusal.py.",
       "targets": [
-        "file:bcif",
-        "file:fasta",
-        "file:h5msm",
-        "file:pdb",
-        "mdtraj.Topology",
-        "mdtraj.Trajectory",
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "openmm.Modeller",
-        "openmm.PDBFile",
-        "openmm.Topology",
-        "string:alphafold_id",
-        "string:amino_acids_1",
-        "string:pdb_text"
-      ]
-    },
-    "string:uniprot_id": {
-      "reason": "Not included in the executable profile; requires an additional source/target fixture profile. This is coverage debt, not a finding that the route cannot run.",
-      "targets": [
-        "file:fasta",
-        "molsysmt.Topology",
-        "string:uniprot_id"
+        "file:fasta"
       ]
     }
   },
@@ -1457,6 +1434,78 @@
     [
       "string:pdb_id",
       "string:pdb_text"
+    ],
+    [
+      "string:alphafold_id",
+      "file:bcif"
+    ],
+    [
+      "string:alphafold_id",
+      "file:h5msm"
+    ],
+    [
+      "string:alphafold_id",
+      "file:pdb"
+    ],
+    [
+      "string:alphafold_id",
+      "mdtraj.Topology"
+    ],
+    [
+      "string:alphafold_id",
+      "mdtraj.Trajectory"
+    ],
+    [
+      "string:alphafold_id",
+      "mmcif.PdbxContainers.DataContainer"
+    ],
+    [
+      "string:alphafold_id",
+      "molsysmt.MolSys"
+    ],
+    [
+      "string:alphafold_id",
+      "molsysmt.Structures"
+    ],
+    [
+      "string:alphafold_id",
+      "molsysmt.Topology"
+    ],
+    [
+      "string:alphafold_id",
+      "openmm.Modeller"
+    ],
+    [
+      "string:alphafold_id",
+      "openmm.PDBFile"
+    ],
+    [
+      "string:alphafold_id",
+      "openmm.Topology"
+    ],
+    [
+      "string:alphafold_id",
+      "string:alphafold_id"
+    ],
+    [
+      "string:alphafold_id",
+      "string:amino_acids_1"
+    ],
+    [
+      "string:alphafold_id",
+      "string:pdb_text"
+    ],
+    [
+      "string:uniprot_id",
+      "file:fasta"
+    ],
+    [
+      "string:uniprot_id",
+      "molsysmt.Topology"
+    ],
+    [
+      "string:uniprot_id",
+      "string:uniprot_id"
     ]
   ]
 }

@@ -1,6 +1,6 @@
 form_name = "string:alphafold_id"
 form_type = "string"
-form_info = ["", ""]
+form_info = ["AlphaFold DB model identifier", "https://alphafold.ebi.ac.uk/"]
 
 piped_topological_attribute = "molsysmt.MolSys"
 piped_structural_attribute = "molsysmt.Structures"
@@ -28,6 +28,8 @@ from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 # isort: on
 
 
+# The historical argument is optional on the sequence string route.
+_conversion_opt_kwargs = {"string:amino_acids_1": ["output_filename"]}
 _convert_to = {
     "string:alphafold_id": "to_string_alphafold_id",
     "file:pdb": "to_file_pdb",
@@ -46,3 +48,10 @@ _convert_to = {
     "string:pdb_text": "to_string_pdb_text",
     "string:amino_acids_1": "to_string_amino_acids_1",
 }
+
+
+def _native_for_get(item, requested, *, get_missing_bonds):
+    """Let the container handle metadata and joint queries with the caller's bond policy."""
+    from ._entry import container
+
+    return container(item)

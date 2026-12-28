@@ -141,6 +141,7 @@ def get_conversion_report(
         compose_mechanics,
         compose_partial_molsys,
     )
+    from molsysmt.form._structure_entry import unsupported_entry_axis
 
     from ._index_validation import validate_structure_indices
     from .get_form import get_form
@@ -159,9 +160,15 @@ def get_conversion_report(
     from_form = get_form(molecular_system)
     if isinstance(from_form, (list, tuple)) and len(from_form) == 1:
         molecular_system, from_form = molecular_system[0], from_form[0]
-    structure_indices = validate_structure_indices(
-        molecular_system, structure_indices, __name__
-    )
+    # Counting structures downloads an entry even when every target refuses
+    # the requested subset. Preserve the local rejection in that case.
+    if not targets or not all(
+        unsupported_entry_axis(from_form, target, selection, structure_indices, {})
+        for target in targets
+    ):
+        structure_indices = validate_structure_indices(
+            molecular_system, structure_indices, __name__
+        )
     reports = []
     for target in targets:
         assembled = None

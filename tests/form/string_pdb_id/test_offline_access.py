@@ -174,6 +174,10 @@ def test_whole_entry_targets_do_not_silently_ignore_selection(
     with pytest.raises(NotImplementedMethodError):
         key = "selection" if axis == "atom_indices" else axis
         msm.convert(ID, to_form=target, **{key: [0]}, **options)
+    report = msm.get_conversion_report(ID, to_form=target, **{key: [0]})
+    assert report.outcome == "rejected"
+    assert report.issues[0].attribute == key
+    assert not calls
     assert path.read_bytes() == b"preserve"
 
 
@@ -352,21 +356,25 @@ def test_iterators_read_one_entry_each_and_keep_axis_order(replay):
 def test_engine_topologies_retain_ids_names_and_the_requested_graph(replay, target):
     pytest.importorskip(target.split(".")[0])
     calls, _ = replay
+    _check_engine_topology(ID, target)
+    assert len(calls) == 3
+
+
+def _check_engine_topology(identifier, target):
     for infer, expected in ((False, 565), (True, 602)):
-        result = msm.convert(ID, to_form=target, get_missing_bonds=infer)
+        result = msm.convert(identifier, to_form=target, get_missing_bonds=infer)
         topology = getattr(result, "topology", result)
         if target.startswith("mdtraj."):
             assert topology.n_bonds == expected
         else:
             assert topology.getNumBonds() == expected
-    subset = msm.convert(ID, to_form=target, selection=[0, 1, 3, 8])
+    subset = msm.convert(identifier, to_form=target, selection=[0, 1, 3, 8])
     topology = getattr(subset, "topology", subset)
     if target.startswith("mdtraj."):
         names = [(str(a.serial), a.name) for a in topology.atoms]
     else:
         names = [(a.id, a.name) for a in topology.atoms()]
     assert names == [("1", "N"), ("2", "CA"), ("4", "O"), ("9", "H1")]
-    assert len(calls) == 3
 
 
 def test_recorda_identifies_the_successful_fallback_document(
@@ -422,11 +430,14 @@ def test_fasta_download_failure_preserves_existing_file(replay, tmp_path):
     assert list(tmp_path.iterdir()) == [path]
 
 
-def test_delegated_getters_keep_the_public_axes_and_signatures():
+@pytest.mark.parametrize("form", ["string:pdb_id", "string:alphafold_id"])
+def test_delegated_getters_keep_the_public_axes_and_signatures(form):
     """Check the pre-migration levels independently of the adapter's declarations."""
     from inspect import signature
 
-    from molsysmt.form import string_pdb_id as adapter
+    from molsysmt.form import _dict_modules
+
+    adapter = _dict_modules[form]
 
     levels = "atom group component molecule entity chain".split()
     counts = set(
@@ -491,16 +502,22 @@ def test_delegated_getters_keep_the_public_axes_and_signatures():
 
 
 def test_all_delegated_getters_against_the_same_local_entry(replay):
+    from molsysmt.form import string_pdb_id as adapter
+
+    calls, _ = replay
+    local = msm.convert(msm.systems["chicken villin HP35"]["1vii.bcif.gz"])
+    _check_entry_getters(ID, adapter, local)
+    assert len(calls) == 1
+
+
+def _check_entry_getters(identifier, adapter, local):
     """Call each imported getter at its own level, including nullable fields."""
     from inspect import signature
 
     from molsysmt._private.query_readers import reader_scope
     from molsysmt.form import molsysmt_MolSys as native
-    from molsysmt.form import string_pdb_id as adapter
 
-    calls, _ = replay
-    local = msm.convert(msm.systems["chicken villin HP35"]["1vii.bcif.gz"])
-    with reader_scope({ID: {}}):
+    with reader_scope({identifier: {}}):
         for module in (
             adapter.get_topological_attributes,
             adapter.get_structural_attributes,
@@ -512,7 +529,7 @@ def test_all_delegated_getters_against_the_same_local_entry(replay):
                     for k in signature(query).parameters
                     if k in {"indices", "structure_indices"}
                 }
-                actual = query(ID, **kwargs)
+                actual = query(identifier, **kwargs)
                 expected = getattr(native, name)(local, **kwargs)
                 if name == "get_bioassembly_from_system":
                     assert actual.keys() == expected.keys()
@@ -538,4 +555,3 @@ def test_all_delegated_getters_against_the_same_local_entry(replay):
                     )
                 else:
                     np.testing.assert_equal(actual, expected, err_msg=name)
-    assert len(calls) == 1

@@ -43,9 +43,11 @@ class Iterator:
     Notes
     -----
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
-    - Opening an iterator on a PDB identifier retrieves one entry and
-      materializes its aligned models as a native MolSys. Inventory and
+    - An iterator over a PDB or AlphaFold DB identifier retrieves one entry
+      and materializes its aligned models as a native MolSys. Inventory and
       structure chunks use this snapshot for the lifetime of the iterator.
+      UniProt accessions supply a sequence topology for inventory iteration
+      at group, molecule, chain and entity levels.
     - NetworkX atom inventory uses node iteration order. RDKit inventory
       follows atom positions. With RDKit conformers, select structures by
       position even when conformer IDs repeat. Request coordinates for

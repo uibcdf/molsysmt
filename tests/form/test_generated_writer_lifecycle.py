@@ -74,7 +74,7 @@ def test_failed_writer_retires_generated_outputs_only(
     assert caught.value is error
     assert list(scratch.iterdir()) == []
     assert destination.read_text() == (
-        "caller result\n" if generated else item[:4] if form == "pdb_text" else ">P12"
+        "caller result\n" if generated or form == "uniprot_id" else item[:4]
     )
 
 

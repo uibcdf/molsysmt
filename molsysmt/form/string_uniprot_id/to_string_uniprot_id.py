@@ -9,10 +9,10 @@ def to_string_uniprot_id(item, atom_indices="all", skip_digestion=False):
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str
+        UniProt accession such as ``P52270`` or ``uniprot_id:P52270``.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
-        Atom indices (0-based) to include.
+        Only 'all' is valid for a sequence record.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -25,4 +25,7 @@ def to_string_uniprot_id(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
+    from ._entry import require_record
+
+    require_record(atom_indices)
     return item

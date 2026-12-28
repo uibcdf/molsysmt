@@ -13,10 +13,10 @@ def has_attribute(
     ----------
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+    attribute : str
+        Canonical attribute name.
+    include_none : bool, default=False
+        Check declarations without retrieving the record.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -29,11 +29,11 @@ def has_attribute(
     .. versionadded:: 1.0.0
     """
 
-    from . import attributes
+    from .attributes import attributes
 
-    output = attributes[attribute]
+    if include_none or not attributes.get(attribute):
+        return attributes.get(attribute, False)
+    from ..molsysmt_Topology.has_attribute import has_attribute as assigned
+    from ._entry import native
 
-    if not include_none:
-        pass
-
-    return output
+    return assigned(native(molecular_system), attribute, skip_digestion=True)

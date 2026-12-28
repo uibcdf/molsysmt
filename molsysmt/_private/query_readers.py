@@ -29,10 +29,10 @@ def with_query_readers(function):
             if isinstance(item, (str, PathLike))
             and (
                 str(item).endswith(_SUFFIXES)
-                or str(item).startswith("smiles:")
-                # Scope possible PDB accessions without importing a form or
+                or str(item).startswith(("smiles:", "uniprot_id:", "AF-", "alphafold_id:"))
+                # Scope possible PDB and UniProt accessions without importing a form or
                 # deciding whether a short literal is a molecular identifier.
-                or len(str(item)) == 4
+                or len(str(item)) in {4, 6, 10}
                 or str(item)[:3].lower() == "pdb"
             )
         }

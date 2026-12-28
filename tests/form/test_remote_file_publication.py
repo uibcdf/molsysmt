@@ -61,29 +61,34 @@ def test_pdb_id_success_preserves_default_name(monkeypatch, tmp_path, extension)
 
 @pytest.mark.parametrize("extension", ["pdb", "bcif"])
 @pytest.mark.parametrize("stage", ["download", "extract", "success"])
-def test_alphafold_publication_waits_for_extraction(
+def test_alphafold_publication_waits_for_complete_download(
     monkeypatch, tmp_path, extension, stage
 ):
     import urllib.request
 
     monkeypatch.chdir(tmp_path)
-    destination = tmp_path / f"model.{extension}"
+    destination = tmp_path / f"AF-P12345-F1-model_v4.{extension}"
     destination.write_bytes(b"caller evidence")
-    response = io.BytesIO(
-        json.dumps(
-            [{f"{extension}Url": f"https://example.org/model.{extension}"}]
-        ).encode()
-    )
-    response.status = 200
-    monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs: response)
+    url = f"https://alphafold.ebi.ac.uk/files/{destination.name}"
+    row = {"modelEntityId": "AF-P12345-F1", "latestVersion": 4, f"{extension}Url": url}
     error = RuntimeError("download interrupted")
+    calls = []
 
-    def retrieve(url, filename):
-        Path(filename).write_bytes(b"downloaded")
-        if stage == "download":
-            raise error
+    class Stream(io.BytesIO):
+        def read(self, size=-1):
+            if self.tell() and stage == "download":
+                raise error
+            return super().read(size)
 
-    monkeypatch.setattr(urllib.request, "urlretrieve", retrieve)
+    def respond(request, **kwargs):
+        calls.append(request.full_url)
+        if request.full_url == url:
+            return Stream(b"downloaded")
+        assert request.full_url == "https://alphafold.ebi.ac.uk/api/prediction/P12345"
+        return io.BytesIO(json.dumps([row]).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", respond)
+    monkeypatch.setattr("molsysmt._private.download.urlopen", respond)
     adapter = import_module(f"molsysmt.form.string_alphafold_id.to_file_{extension}")
     from molsysmt._private.smonitor import NotImplementedMethodError
 
@@ -106,6 +111,8 @@ def test_alphafold_publication_waits_for_extraction(
                 "alphafold_id:AF-P12345-F1", **arguments
             )
         if stage == "download":
-            assert caught.value is error
+            assert caught.value.__cause__ is error
+        else:
+            assert not calls
         assert destination.read_bytes() == b"caller evidence"
     assert list(tmp_path.iterdir()) == [destination]
