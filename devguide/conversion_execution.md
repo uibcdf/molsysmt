@@ -53,6 +53,27 @@ for subset in (rows, [r for r in rows if r["form"] not in pending_sources]):
             for axis in ("inventory", "structures")))
 ```
 
+## PDB poses on 27 December 2026
+
+Profile `resident-files-v49` at [86db4b548](https://git.uibcdf.org/MolI/molsysmt/commit/86db4b548c708495f884760d743d8e27b3d6c10d)
+adds PDB text to OpenMM PDBFile and PDBFixer and native MolSys to PDBFixer.
+The [projection and access controls](../tests/form/string_pdb_text/test_pose_exports.py)
+exercise all three routes directly and through public dispatch. Compare
+the [pose contract](forms_and_conversions.md#reading-pdb-poses-and-editing-pdbfixer)
+and the [receiving record](release_1_0_status.md#pdb-poses-and-access-on-27-december-2026).
+
+| Direction | Exhaustive Tier 1 | Scoped Tier 1 | Outside Tier 1 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned | 63 | 362 | 110 | 535 |
+| Still unassigned | 0 | 47 | 18 | 65 |
+
+The 99 forms declare 3,866 attributes. The inventory finds 535 candidate
+setters, 31 inventory iterators and 43 structure iterators. The 86 sources
+with all outgoing directions assigned still account for 3,295 declarations,
+318 candidate setters and 28 inventory and 39 structure iterator candidates.
+Each operation needs its own behavior check. The three new directions have
+scoped preflight. The number with exhaustive Tier 1 evidence stays at 63.
+
 ## OpenMM construction on 27 December 2026
 
 Profile `resident-files-v48` assigns 532 of 600 directions. The

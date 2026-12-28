@@ -1799,8 +1799,10 @@ contains validation for both the lattice and atom correspondences. [Forgejo
 #81](https://git.uibcdf.org/MolI/molsysmt/issues/81) and
 [#680](https://git.uibcdf.org/MolI/molsysmt/issues/680).
 
-When reading a `file:pdb` path, OpenMM associates later model coordinates
-with its first topology by position. For explicit MODEL blocks, the path
+### Reading PDB poses and editing PDBFixer
+
+When reading a `file:pdb` path or `string:pdb_text`, OpenMM associates later
+model coordinates with its first topology by position. For explicit MODEL blocks, the
 adapters compare ordered ATOM/HETATM identity columns, including serials,
 alternate location markers, chain breaks, element and formal charge. The
 OpenMM PDB reader checks the ensemble during loading. PDBFixer receives
@@ -1810,7 +1812,7 @@ labels. For reordered sites, use the native reader with the complete source
 and verify site identity before exporting. An existing OpenMM PDBFile has
 already discarded the later atom labels.
 
-A PDB path to PDBFixer accepts one explicit zero-based model position or
+A PDB path or text to PDBFixer accepts one explicit zero-based model position or
 defaults to model zero. Retain the original header and trailing CONECT data
 without serializing the selected coordinates. The complete result keeps
 deposited sequence and modification records. An atom subset clears the source
@@ -1822,6 +1824,19 @@ restoring native coordinates, IDs, known formal charges (including zero)
 and representable bond type and order. Retain additional parser edges.
 Recorda reports the original cell index under `companion_box` and the
 state index, position source and chemistry counts under `pdbfixer_pose`.
+
+For PDB paths and text, requesting calculated connectivity alongside
+stable molecule membership must preserve the membership obtained in
+isolation. Inferred bonds can affect a component query. An existing
+OpenMM PDBFile or PDBFixer object cannot supply deposited model IDs or
+times. Consult the original PDB for deposited observations.
+
+PDB text and OpenMM PDBFile are read-only through `set`. PDBFixer accepts
+finite coordinates for unique source atoms on its single pose. Reject an
+invalid assignment before writing. An iterator created before a subsequent
+edit retains its own position snapshot. The [access controls](../tests/form/string_pdb_text/test_pose_exports.py)
+cover repeated and reordered reads, structure chunks, atom inventory
+chunks and mixed-axis refusals for all three forms.
 
 PDB and OpenMM Modeller conversions to System share a parameterization
 path. Public dispatch resolves the configured water model or implicit

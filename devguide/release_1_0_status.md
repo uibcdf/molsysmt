@@ -5,20 +5,19 @@
 ### Engineering priorities after the audit on 27 December 2026
 
 **Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with `string:pdb_text` to `openmm.PDBFile` and `pdbfixer.PDBFixer`,
-then `molsysmt.MolSys` to `pdbfixer.PDBFixer`. Use the same multi-model
-input as the [PDB controls](../tests/form/file_pdb/test_openmm_exports.py).
-Verify selected model and atom order, cell, explicit bonds, retained
-identifiers, missing-residue metadata and source isolation. Check which
-data survive a native intermediate. Verify edits and both iterator axes
-separately using the [four controls](forms_and_conversions.md#four-checks-per-form).
+with native MolSys and Structures to `XYZ`. Check explicit units, copies,
+permuted atom and repeated structure positions and reported losses. Test
+edits and both iterator axes separately using the
+[four controls](forms_and_conversions.md#four-checks-per-form).
+Recheck incoming client blockers at the end of each batch and follow
+the [new provider requests](#provider-requests-on-27-december-2026).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#openmm-construction-on-27-december-2026)
+and its [updated counts](conversion_execution.md#pdb-poses-on-27-december-2026)
 to follow two independent work lists.
 
-1. **Conversion and fidelity.** The 68 remaining directions include
-   15 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
+1. **Conversion and fidelity.** The 65 remaining directions include
+   12 local ones, 38 from PDB, AlphaFold and UniProt identifiers and
    15 involving PyTraj. Prioritize local cases with atom maps, chemical
    assignments or engine state at risk. Replay identifier inputs offline
    with fixed provenance. Keep PyTraj deferred. Revisit scoped loss
@@ -74,6 +73,39 @@ first, then agree the producers. Reserve the full suite, scientific
 execution certificate and installed qualification for the final
 [release checks](release_gate.md).
 
+### Provider requests on 27 December 2026
+
+* MolSysSketcher needs [declared method checks](pending_proposals/saved_interaction_limits.md)
+  and [recomputed occurrence geometry](pending_proposals/stored_interaction_geometry.md).
+  Address the former first. Both 0.30 and 0.32 nm pass the 0.40 nm cutoff.
+  A threshold check cannot detect a stale geometry.
+* ElastNetMT has working reductions for [group contact counts](pending_proposals/group_contact_counts.md)
+  and [ensemble distances](pending_proposals/ensemble_distance_moments.md).
+  Prioritize the sparse count shared with BindingMT. Keep its presence
+  projection intact. Map [observed peptide links](pending_proposals/observed_peptide_links.md)
+  before [virtual amide directions](pending_proposals/virtual_amide_directions.md).
+  [Orientational order](pending_proposals/orientational_order.md) can start
+  from explicit vectors independently. These are proposals, with no new
+  release commitment.
+* [PR #796](https://git.uibcdf.org/MolI/molsysmt/pulls/796) synchronized
+  DepDigest guidance at `d39313d85`. [#795](https://git.uibcdf.org/MolI/molsysmt/issues/795)
+  records the final file digest. Keep the runtime review under
+  [MolSysSuite #152](https://git.uibcdf.org/MolI/MolSysSuite/issues/152) separate.
+
+### PDB poses and access on 27 December 2026
+
+[86db4b548](https://git.uibcdf.org/MolI/molsysmt/commit/86db4b548c708495f884760d743d8e27b3d6c10d)
+adds three [profile directions](conversion_execution.md#pdb-poses-on-27-december-2026).
+The [PDB controls](../tests/form/string_pdb_text/test_pose_exports.py)
+check molecule membership in separate and joint graph queries, source
+labels, selected models, CONECT, deposited records, explicit losses,
+native precision and Recorda. They also check both iterator axes,
+read-only text and OpenMM PDBFile, and PDBFixer edit and snapshot isolation.
+The targeted run had 1,841 passes and four PyTraj skips. A further 173
+reference checks, seven doctests, strict Sphinx and 99 rendered checks
+passed. The remaining 12 local directions involve XYZ, MolSysViewer,
+ViewerJSON and CuPy. PyTraj stays deferred.
+
 ### ProteinMT handoff on 27 December 2026
 
 [Nonfinite SASA occluders](archive/resolved_bugs/nonfinite_sasa_occluders.md) took
@@ -84,13 +116,15 @@ before-sampling rejection and Recorda readback. ProteinMT [confirmed reception](
 
 [ProteinMT received the 187L fix](archive/resolved_bugs/composed_structure_ids.md)
 for ordered and repeated structure IDs. The separate [merge and PDB export fix](https://git.uibcdf.org/MolI/molsysmt/pulls/785)
-passed the isolated review. [#786](pending_proposals/secondary_structure_segments.md)
+passed the isolated review. [#786](archive/resolved_proposals/secondary_structure_segments.md)
 adds an experimental single-structure operation for complete runs.
 Only the H5MSM control supports the nine H labels as one segment given
 the stored bonds. The existing assignment API stays unchanged. The 85
 targeted tests include structure-associated cycles and Recorda readback.
 Six further checks compared both assignments and complete boundaries with
 the archived GROMACS DSSP results from 40 structures on three chains.
+[ProteinMT received the operation](https://git.uibcdf.org/MolI/molsysmt/issues/786#issuecomment-18574)
+with 490 matching segments across 62 reports.
 
 ### OpenMM construction and access on 27 December 2026
 

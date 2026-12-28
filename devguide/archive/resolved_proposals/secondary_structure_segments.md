@@ -1,9 +1,9 @@
 ---
 summary: Report complete secondary structure segments on supported peptide paths before selection.
 issue: MolI/molsysmt#786
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-27
 verification: measured
 area: [structure, chemical_states]
 guard: tests/structure/get_secondary_structure/test_segments.py::test_181l_segments_require_a_supported_path_for_the_same_labels
@@ -46,14 +46,14 @@ for source, options in [("181l.h5msm", {}), ("181l.pdb", {"get_missing_bonds": F
 
 The native input gives `evaluated` and three references to segment 0.
 The second gives `unassessed` and three null references. The
-[contract tests](../../tests/structure/get_secondary_structure/test_segments.py)
+[contract tests](../../../tests/structure/get_secondary_structure/test_segments.py)
 exercise both originals, a permuted group inventory, a gap with identical
 flanking labels, caps, copies, a branch and an associated cyclic state.
-The [independent reference](../../tests/scientific_truth/structure/test_dssp_reference.py)
+The [independent reference](../../../tests/scientific_truth/structure/test_dssp_reference.py)
 compares every segment and endpoint with changes of class in pinned GROMACS
 DSSP outputs from 38 structures of 1L2Y, 1TCD B and 181L A. These complete
 linear controls do not establish support for cycles or missing links.
-The single-structure API is experimental pending ProteinMT reception.
+The single-structure API remains experimental.
 
 ## Why
 
@@ -64,3 +64,17 @@ unsupported paths, class changes and recognized termini require distinct
 evidence. A cycle cannot acquire a fictitious terminus. Retain the original
 group, chain, molecule, structure and state positions. Use the existing
 DSSP provider and peptide recognizer without inferring additional chemistry.
+
+## Resolution
+
+[The implementation](https://git.uibcdf.org/MolI/molsysmt/commit/7d59dbccd27ce2d188df9533259d072278a8a6f0)
+uses the original assignments and resolves whole runs before projection.
+The guard requires identical DSSP labels in both copies yet refuses a
+segment on the unsupported path. This catches grouping by adjacent labels
+alone and splitting a run at the selection boundary.
+
+[ProteinMT received this revision](https://git.uibcdf.org/MolI/molsysmt/issues/786#issuecomment-18574).
+With local grouping disabled, all 62 reports agreed on 28,072 group labels
+and 490 segments including their boundaries, overlaps and requested positions.
+That is consumer agreement with shared DSSP evidence. Independent comparison
+uses the GROMACS reference above.
