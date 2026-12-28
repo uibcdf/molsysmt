@@ -8,13 +8,18 @@ String forms in MolSysMT allow users to pass textual representations—ranging f
 | String Form | Example Format / Content | Target Interpretation |
 | :--- | :--- | :--- |
 | **`string:pdb_text`** | Multi-line PDB formatted string | Parsed directly as a complete PDB structure in memory. |
-| **`string:pdb_id`** | `"1TUP"`, `"4INS"` | Fetches structure dynamically from the RCSB Protein Data Bank. |
+| **`string:pdb_id`** | `"1TUP"`, `"pdb_id:4INS"` | Identifies a whole PDB entry. Reading its observations requires retrieval from RCSB. |
 | **`string:uniprot_id`** | `"P04637"` | Fetches protein sequence and metadata from UniProt. |
 | **`string:alphafold_id`** | `"AF-P04637-F1"` | Fetches predicted 3D structure from the AlphaFold DB. |
 | **`string:smiles`** | `"CC(=O)OC1=CC=CC=C1C(=O)O"` | Chemical graph without coordinates. RDKit retains written atoms. OpenFF expands hydrogen counts. |
 | **`string:amino_acids_1`** | `"ACDEFGHIKLMNPQRSTVWY"` | Native one-letter sequence-group representation. |
 | **`string:amino_acids_3`** | `"AlaCysAspGluPhe"` | Native concatenated three-letter sequence-group representation. |
 
+
+A PDB identifier remains the same when copied. A subset needs its own
+molecular representation. For an entry with several models, a structure
+index gives the position in the retrieved ensemble. The deposited model
+number remains a separate label. See {ref}`Tutorial_Form_string_pdb_id`.
 
 For `smiles:[H]OC`, the written H has atom index 0. For `smiles:CO`, the
 same index refers to carbon. Query `isotope`, `atom_stereochemistry` or

@@ -118,6 +118,27 @@ operation. It records either the resolved-index export or the final selection
 axis. Evaluations used as inputs to other operations still contribute facts to
 the owning operation unless the caller requests a separate receipt.
 
+### Checking PDB entry retrieval
+
+When conversion output recording is enabled, inspect `pdb_entry` on the
+relevant `conversion_path` leg. A direct file download reports the resolved
+`accession` and requested `format`. A projection through the parsed entry
+also records earlier `failed_formats` in order and `sha256` of the successful
+response bytes, including compression when present. The digest identifies
+the downloaded file. The projection and connectivity evidence describe
+how MolSysMT interpreted it. Getter helpers reuse the owning query scope.
+The [offline fallback test](../tests/form/string_pdb_id/test_offline_access.py)
+reopens the journal after a missing gzip response and compares the digest
+to the BinaryCIF bytes that supplied the selected atoms.
+
+When a selected atom inventory retains biological assembly metadata,
+the public H5MSM conversion records `h5msm_selected_assembly` after a
+successful write. Inspect the format version and the counts of output
+chains, assemblies and operations. These counts describe the projected
+catalogue. Recover individual transformations from the stored structures.
+The [two-chain check](../tests/form/file_h5msm/test_validated_bioassembly.py)
+reopens the journal and verifies that only the retained operation counts.
+
 ### Checking solvent exposure
 
 `physchem.get_sasa(..., return_recorda=True)` returns areas and the

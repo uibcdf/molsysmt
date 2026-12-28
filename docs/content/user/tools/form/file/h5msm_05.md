@@ -207,8 +207,10 @@ mechanical domain using its independent typed layer. Library and format versions
 evolve independently.
 The structures-only reader rejects atom subsets when a stored biological
 assembly is present, because its chain indices cannot be remapped without a
-topology. `msm.convert` likewise rejects writing an atom subset that retains
-bioassembly metadata until chain indices can be remapped safely.
+topology. The same restriction applies when writing a structures-only
+selection. With a MolSys that supplies the topology, `msm.convert` can
+write a selected inventory and remap its assembly operations as described
+for {ref}`H5MSM 1.0 <user-tools-form-h5msm-10>`.
 
 Chemical-state atom tables also preserve nullable `n_explicit_hydrogens` (UInt8),
 separately from implicit hydrogen counts and indexed H atoms. A missing old field

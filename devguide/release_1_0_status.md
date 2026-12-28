@@ -12,27 +12,63 @@ follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
 **Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with `string:pdb_id`. Its 19 outgoing directions remain outside the execution
-profile. Eight of the 15 external nonidentity directions have native paths.
-Start with the [existing parity controls](../tests/form/string_pdb_id/test_parity.py).
-Replay pinned bytes offline, check the ID and selected axes against the
-same local file, and keep live network checks separate. The inventory
-reports 67 read declarations, no candidate setter on declared attributes
-and two refusing cursor factories. Exercise the public operations on the
-same input before deciding which limitations to document or repair.
-Preserve [incoming requests and remaining work](#engineering-priorities-after-the-audit-on-27-december-2026).
+with the three directions from `string:uniprot_id`, then the 16 from
+`string:alphafold_id`. Replay pinned response bytes at the HTTP boundary.
+Compare the sequence, accession and, where applicable, model version and
+selected axes against the corresponding local input. Check conversions,
+reads, attempted writes and public iteration independently. Keep network
+availability separate. Check [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
+between batches.
 
-**First simplification review.** Inspect shared write handling in
-[`basic.set`](../molsysmt/basic/set.py) and the
-[declarative adapters](../molsysmt/form/_declarative.py). A dictionary
-edit decodes a versioned owner. A standalone ViewerJSON edit stages
-columns. A live view rejects the edit. Keep those differences explicit.
-Use the [dictionary tests](../tests/basic/test_declarative_access.py)
-and [graphics tests](../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
-to verify rollback, state selection, ownership, readback and recorded
-outcomes before moving any policy out of the public dispatcher. Retain
-the current implementation if a proposed abstraction merely moves the
-same special cases elsewhere.
+#### PDB identifiers and write ownership
+
+[9afc44f83](https://git.uibcdf.org/MolI/molsysmt/commit/9afc44f83a14af046634ff54330c38f307bb8f3f)
+adds the [19 PDB directions](conversion_execution.md#pdb-identifiers-on-28-december-2026),
+bringing the execution plan to **564 of 600**. The
+[offline checks](../tests/form/string_pdb_id/test_offline_access.py)
+compare reads at all 357 getter entry points against the local 1VII
+projection and check repeated 1L2Y structures and atom positions. A
+selection now reuses one entry and respects the requested bond policy.
+The identifier refuses edits before retrieval. Each public iterator
+owns one resident snapshot. See the [limits](forms_and_conversions.md#pdb-entry-identifiers)
+and [Recorda evidence](recorda_provenance.md#checking-pdb-entry-retrieval).
+
+**H5MSM selection.** [cc1c53172](https://git.uibcdf.org/MolI/molsysmt/commit/cc1c53172c6858bb7f345376b4ecc55f3d6fb509)
+removes the obsolete refusal after native chain remapping. The
+[two-chain controls](../tests/form/file_h5msm/test_validated_bioassembly.py)
+verify retained common and per-operation chain lists, removal of
+inapplicable operations, rotations and translations on the new chain
+axis, source isolation, destination protection and Recorda readback.
+A single aligned source with topology is required. On 1L2Y the direct
+and public H5MSM routes reopened selected atom IDs `1, 2, 4, 9` and
+model labels `38, 1, 38` with exact coordinates, occupancies and B factors.
+
+**Write review.** Keep separate commit points in
+[`basic.set`](../molsysmt/basic/set.py). The
+[dictionary adapter](../molsysmt/form/_declarative.py) verifies the version,
+edits a decoded owner and publishes only after encoding succeeds. A
+standalone ViewerJSON edit stages the affected columns and preserves
+unrelated data. A live `molsysviewer.View` rejects the edit. Combining the
+three would still require independent ownership, rollback and recording
+rules. The [dictionary](../tests/basic/test_declarative_access.py) and
+[graphics](../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
+tests cover these boundaries, including recorded owners and readback.
+
+**Verification.** On Linux/Python 3.14.10 the targeted run with
+pytest-receptor passed 1,056 tests with seven network cases deselected
+and nine structural off-axis warnings. Eight doctests passed. The API
+guard checked the historical getter signatures and the seven reviewed
+keyword-only additions. The separate reference and add-on preflight
+passed 68 tests after accounting for the two experimental
+[structure operations awaiting add-on review](molsysviewer_addon.md#native-operations-awaiting-add-on-review).
+Neither operation is exposed through the add-on. The H5MSM follow-up passed
+463 tests with seven network cases deselected. Across all four runs the
+JUnit files contain 1,498 distinct test identifiers, with 97 cases
+repeated in the H5MSM follow-up. Sphinx built with warnings as errors.
+The rendered PDB page has 33 checked references covering 11 operation
+rows and 19 conversions.
+The 15 fast gates passed. Full-suite and installed-pair evidence remain
+pending under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
 #### Inventory and first route decisions
 
@@ -44,7 +80,7 @@ include the commands, source, fixture digest and environment.
 
 | Static observation | Interpretation |
 | --- | --- |
-| 545 of 600 directions assigned | The [outstanding 55](#engineering-priorities-after-the-audit-on-27-december-2026) still need execution work or a documented boundary. |
+| 545 of 600 directions assigned | At that revision 55 were outstanding. [PDB replay](#pdb-identifiers-and-write-ownership) subsequently covered 19. |
 | 228 direct external nonidentity directions | 163 have a two-step native alternative. For 140 the direct direction and both legs through a common domain have assigned cases. No equivalence is implied. |
 | 3,942 read declarations across 99 forms | 1,457 rely on conversion alone. 269 cover only some element levels. Check the promised levels individually. |
 | 541 candidate setters on declared attributes | Check the writable owner and readback independently from the getters. |
@@ -114,21 +150,20 @@ before and after integration. Both installed dependency baselines stay
 unchanged.
 
 **Next work.** For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29),
-start with offline replay of `string:pdb_id` on pinned input bytes. Check
-the identifier, selected atoms and structures against the same input
-opened locally. Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
+continue with [UniProt and AlphaFold identifiers](#consolidation-on-28-december-2026)
+after PDB. Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
 to each source. Recheck incoming client blockers at each checkpoint.
 For [MolSysSketcher](#provider-requests-on-27-december-2026), check
 [declared limits](pending_proposals/saved_interaction_limits.md) before
 [recomputing geometry](pending_proposals/stored_interaction_geometry.md).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#gro-access-on-27-december-2026)
+and its [updated counts](conversion_execution.md#pdb-identifiers-on-28-december-2026)
 to follow two independent work lists.
 
-1. **Conversion and fidelity.** The 55 remaining directions include
-   38 from PDB, AlphaFold and UniProt identifiers, two involving CuPy
-   and 15 involving PyTraj. Continue with the other identifiers after PDB.
+1. **Conversion and fidelity.** The 36 remaining directions include
+   19 from UniProt and AlphaFold identifiers, two involving CuPy
+   and 15 involving PyTraj.
    CuPy is unavailable here. Keep PyTraj deferred. Revisit scoped loss
    checks even for routes already in the execution profile. Check
    reported losses, strict refusal before writing, readback and

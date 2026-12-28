@@ -423,6 +423,43 @@ observations. Real off-axis time, velocities or other structural observables
 still warn when no on-axis input can supply them. Incompatible trajectory counts
 remain errors; this distinction changes no coordinate or atom correspondence.
 
+### PDB entry identifiers
+
+Treat a PDB accession as a read-only reference. Recognition, copying,
+whole-entry extraction and inspecting declarations with `include_none=True`
+are local. Check the writable owner before resolving a selection for
+`set`. An identifier refuses edits even when the requested attribute
+would be writable on a materialized MolSys.
+
+For assigned values, `get_attributes` and `has_attribute` may need entry
+data. A grouped query reuses the parsed entry and its private native
+projection within the query. Separate queries can retrieve new bytes.
+The default public container result is an independent copy. Native
+conversion tries `bcif.gz`, `bcif`, `cif.gz` and `cif` in order. Keep
+the requested `get_missing_bonds` policy during selection as well as
+export. In particular, test component queries with inference disabled.
+The [connectivity rules](#cif-connectivity) apply to the parsed entry.
+
+Keep direct file downloads, the identity route and parsed container on
+whole entries. Use native projections for selected data, including
+H5MSM 1.0. When selecting atoms for a modular H5MSM file, rely on
+`MolSys.extract` to project operations onto the retained chains and
+filter their rotations and translations together. A single aligned
+source with topology must own this projection. A structures-only
+source cannot remap chains. See the [round trips and refusal](../tests/form/file_h5msm/test_validated_bioassembly.py).
+
+OpenMM and MDTraj topology exports preserve native atom
+names and labels. A PDBFixer conversion needs the deposited PDB file.
+OpenMM PDBFile uses generated PDB text. Both PDB parsers can reconstruct
+bonds and refuse a request for declared connectivity alone.
+
+Each public `msm.Iterator` resolves one aligned MolSys and uses its
+resident inventory or structures for the cursor lifetime. Direct
+low-level cursor factories remain unsupported. Chunk size bounds the
+delivered block only. The [replay](../tests/form/string_pdb_id/test_offline_access.py)
+checks one retrieval per cursor, group order, repeated atom and structure
+positions, unavailable values and file preservation on failed retrieval.
+
 ### Native PDB connectivity export
 
 The [writer controls](../tests/form/molsysmt_MolSys/test_pdb_connectivity_export.py)

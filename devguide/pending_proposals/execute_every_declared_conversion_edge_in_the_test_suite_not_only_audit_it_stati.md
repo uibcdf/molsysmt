@@ -1969,3 +1969,12 @@ All five directions have scoped preflight. The next local batch covers
 five ViewerJSON directions and three involving `molsysviewer.View`.
 Follow the [four controls](../forms_and_conversions.md#four-checks-per-form)
 on these development forms independently of final pair qualification.
+
+## Graphics and PDB identifiers on 28 December 2026
+
+The [graphics replay](../conversion_execution.md#graphics-projections-on-27-december-2026)
+added eight directions in v51. In v52, [PDB identifiers](../conversion_execution.md#pdb-identifiers-on-28-december-2026)
+add 19 more. The [access review](../release_1_0_status.md#pdb-identifiers-and-write-ownership)
+includes the read-only boundary and resident iteration. Continue with
+three UniProt and 16 AlphaFold directions. The two CuPy directions lack
+a provider here and 15 PyTraj directions remain deferred.

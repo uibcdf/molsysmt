@@ -63,6 +63,80 @@ and [first comparison](release_1_0_status.md#consolidation-on-28-december-2026)
 to turn a candidate into a tested decision. The inventory reads metadata
 and leaves runtime dispatch unchanged.
 
+## PDB identifiers on 28 December 2026
+
+At [9afc44f83](https://git.uibcdf.org/MolI/molsysmt/commit/9afc44f83a14af046634ff54330c38f307bb8f3f),
+`resident-files-v52` assigns 564 of 600 directions. Of these, 63 have
+exhaustive Tier 1 preflight, 390 have scoped preflight and 111 fall
+outside that audit. All 19 directions from `string:pdb_id` ran against
+[local response bytes](../tests/form/string_pdb_id/test_offline_access.py)
+through the registered adapter and public API. Eighteen have scoped
+preflight. Eight of 15 external nonidentity directions have a native
+alternative with both legs assigned. The network service was outside
+the replay.
+
+| Access inventory | All 99 forms | 90 forms with every outgoing direction assigned |
+| --- | ---: | ---: |
+| Declared reads | 3,945 | 3,554 |
+| Reads relying on conversion alone | 1,457 | 1,337 |
+| Reads with partial element coverage | 269 | 227 |
+| Candidate setters on declared attributes | 541 | 333 |
+| Inventory and structure iterator candidates | 36 and 48 | 33 and 45 |
+
+Across all forms, 148 of the 228 external nonidentity directions have
+cases for the direct direction and both legs of a native alternative.
+For the PDB identifier, 64 of 70 declared reads have direct routes,
+five are derived and velocities rely on conversion. Partial charge has
+limited element coverage. The [access contract](forms_and_conversions.md#pdb-entry-identifiers)
+distinguishes declarations from supplied observations.
+
+```bash
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/form/string_pdb_id tests/basic/test_get_attributes.py \
+  tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py
+```
+
+**Follow-up in [cc1c53172](https://git.uibcdf.org/MolI/molsysmt/commit/cc1c53172c6858bb7f345376b4ecc55f3d6fb509).**
+With a selected atom inventory and repeated models, 1L2Y exposed an
+obsolete refusal in the public H5MSM writer. The registered adapter
+already used the projected native chains. Both routes now preserve the
+same selected labels, coordinates, occupancy, B factors and assembly
+scope. The [two-chain cases](../tests/form/file_h5msm/test_validated_bioassembly.py)
+exercise H5MSM 0.5, 0.6 and 1.0, including chain 1 becoming chain 0 and
+discarding an operation that requires a missing chain. The structures-only
+[refusal](../tests/form/file_h5msm/test_structures_v05_probe.py)
+remains in place. No schema change is required.
+
+### PDB topology route measurements
+
+Compare [764046b68](https://git.uibcdf.org/MolI/molsysmt/commit/764046b687c9ae7124a448ce241abd938f4fb54b)
+and 9afc44f83 in separate Python processes with the same installed
+providers and native extension. Use the bundled `1vii.bcif.gz` with
+SHA-256 `f83178c87d20d4cc97058b0d06a2c6f30578d57053c5762b300f6ffa49994ac8`.
+Replace `molsysmt._private.download.urlopen` locally with a fresh
+`BytesIO` over those bytes for each request to the expected URL.
+With [the measurement helper](../devtools/scripts/audit_native_conversion_routes.py),
+call `msm.convert("pdb_id:1VII", to_form=target, selection=selection)`
+once to warm up, five times for the median and once separately for
+the peak traced by `tracemalloc`. Selected positions were `[0, 1, 3, 8]`.
+
+| Target and selection | Previous median (ms) | New median (ms) | Previous Python peak (bytes) | New Python peak (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| OpenMM Topology, all | 421.842 | 106.583 | 1,827,744 | 1,589,834 |
+| OpenMM Topology, selected | 195.881 | 175.209 | 1,646,285 | 1,570,106 |
+| MDTraj Topology, all | 447.999 | 84.094 | 1,576,610 | 1,578,586 |
+| MDTraj Topology, selected | 519.932 | 174.948 | 1,646,271 | 1,575,642 |
+
+Keep the shared native projection for these two routes. It restored
+`H1` and preserved IDs `1, 2, 4, 9` instead of renumbering the selected
+OpenMM atoms. Both selected routes used one request, down from two.
+Full requests stayed at one. The updated 596-atom projection delivered
+602 bonds by default and 565 with inference disabled. MDTraj serials
+use native string labels. The label comparison normalized serials to
+strings. These Linux/Python 3.14.10 measurements used a shared host.
+They exclude network latency and native allocations. The full MDTraj
+case used slightly more traced memory.
+
 ## GRO access on 27 December 2026
 
 After [the GRO change](https://git.uibcdf.org/MolI/molsysmt/commit/a55951533de1b6beeec86fb2fad91ad1e18c829c)

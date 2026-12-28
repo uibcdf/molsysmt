@@ -16,6 +16,19 @@ their reader can recover the stored layers.
 
 ## Writing a system
 
+When selecting atoms from a MolSys with topology, `msm.convert` updates
+the chain indices in biological assemblies. For example, keeping only
+the second of two chains maps its index from 1 to 0. An operation that
+requires both chains is omitted. An operation that needs only the
+retained chain keeps its rotation and translation. Keeping some atoms
+of a chain does not reconstruct the rest of that chain.
+
+The writer needs a common chain axis before selection. It rejects an
+atom subset with assembly data from Structures alone or from independent
+providers that have not been combined into one MolSys. Complementary
+H5MSM layers that compose into one MolSys before selection supply this
+axis. Selecting only structures leaves the chain indices unchanged.
+
 ```python
 from pathlib import Path
 from tempfile import TemporaryDirectory
