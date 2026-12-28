@@ -145,6 +145,12 @@ def set(
     is published. This is per-column staging, not a transaction across several
     attributes or a new hierarchy-projection capability.
 
+    An OpenMM Context or Simulation accepts one coordinate structure in
+    distinct particle selection order. Assignment changes positions in
+    place without advancing time or enforcing constraints. A Simulation
+    must have one topology atom per Context particle. An OpenMM Topology
+    accepts one box matrix for its single record, or None to clear it.
+
     Native box assignment requires one matrix per addressed structure, with
     shape (n_selected_structures, 3, 3) and explicit length units. A single
     matrix is one structure, not an implicit broadcast. Incompatible full-axis

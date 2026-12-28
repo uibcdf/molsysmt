@@ -50,7 +50,9 @@ def _conversion_rejection(error):
         if rejection := error.extra.get("smiles_axis") or error.extra.get("graph_loss"):
             return rejection
     if isinstance(error, NotCompatibleConversionError):
-        if rejection := error.extra.get("sequence_loss"):
+        if rejection := error.extra.get("sequence_loss") or error.extra.get(
+            "openmm_loss"
+        ):
             return rejection
         source = error.extra.get("from_form")
         target = error.extra.get("to_form")
@@ -1260,6 +1262,15 @@ def convert(
     - Converting an AMBER parameter file to an OpenMM AmberPrmtopFile requires
       the full inventory in source order. A subset or reordering raises
       NotImplementedMethodError.
+    - When constructing an OpenMM System, Context or Simulation from
+      MolSys or OpenMM Topology, each selected atom occurs once in source
+      order. A System stores force parameters and default box vectors.
+      A Context can also receive one set of positions. A Simulation keeps
+      an independent topology and uses the first selected structure for
+      positions and box. Supply coordinates alongside a bare topology for
+      a Simulation. The report flags omitted atom labels in System and
+      Context, omitted native observations and extra Simulation poses.
+      Request a periodic method explicitly. A box alone does not select one.
     - For OpenMM Context construction, supply OpenMM device options with
       platform_properties. Property values are strings. Query effective values
       with context.getPlatform().getPropertyValue(context, name).
@@ -1893,9 +1904,18 @@ def convert(
             from dataclasses import replace
 
             report = replace(report, from_form=cif_source_form or composite_forms)
-        sequence_audit = isinstance(from_form, str) and from_form in SEQUENCES
-        graph_audit = isinstance(from_form, str) and from_form in (*SMILES, "rdkit.Mol", "openff.Molecule")
-        if sequence_audit or graph_audit:
+        domain = None
+        if isinstance(from_form, str):
+            if from_form in SEQUENCES:
+                domain = "sequence"
+            elif from_form in (*SMILES, "rdkit.Mol", "openff.Molecule"):
+                domain = "graph"
+            elif (
+                from_form in {"molsysmt.MolSys", "openmm.Topology"}
+                and to_form in CONSTRUCTION_TARGETS
+            ):
+                domain = "openmm"
+        if domain is not None:
             facts = dict(
                 source=report.from_form,
                 target=report.to_form,
@@ -1903,7 +1923,7 @@ def convert(
                 fields=sorted({issue.attribute for issue in report.issues}),
                 scopes=list(report.audited_scopes),
             )
-            record_execution("sequence_preflight" if sequence_audit else "graph_preflight", **facts)
+            record_execution(f"{domain}_preflight", **facts)
         if strict and report.is_lossy:
             error = NotCompatibleConversionError(
                 report.from_form,
@@ -1915,10 +1935,8 @@ def convert(
                     f"cannot preserve: {[issue.attribute for issue in report.issues]}"
                 ),
             )
-            if sequence_audit:
-                error.extra["sequence_loss"] = dict(reason="strict_loss", **facts)
-            elif graph_audit:
-                error.extra["graph_loss"] = dict(reason="strict_loss", **facts)
+            if domain is not None:
+                error.extra[f"{domain}_loss"] = dict(reason="strict_loss", **facts)
             raise error
 
     if from_naming_scheme is not None:

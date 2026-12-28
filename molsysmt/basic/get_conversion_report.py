@@ -69,6 +69,10 @@ def get_conversion_report(
     A bare native or OpenMM topology reports a rejected PSF route
     because working charges and force-field types are unavailable.
     A PSF import into MolSys reports omitted source particle masses.
+    For OpenMM System and Context construction, check the selected atom
+    labels. A System also omits native coordinates. A Simulation takes
+    only the first selected pose. To audit an OpenMM Topology accompanied
+    by positions use ``convert(..., coordinates=positions, return_report=True)``.
     Stored or explicitly supplied group-name declarations are topology metadata.
     Targets retaining only labels report their loss; native inventories, supported
     typed dictionaries and H5MSM retain the versioned declaration. Unknown source

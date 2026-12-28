@@ -305,3 +305,133 @@ def test_thermal_setting_is_snapshotted_with_the_pose(waters, target):
     np.testing.assert_allclose(
         puw.get_value(msm.get(obj, temperature=True), to_unit="K"), [276.0]
     )
+
+
+@pytest.mark.parametrize("source,target", sorted(EDGES))
+def test_construction_preflight_describes_the_destination(waters, source, target):
+    opts = {}
+    if source == TOPOLOGY and target == SIMULATION:
+        opts["coordinates"] = puw.quantity(np.stack([XYZ, XYZ + 0.1]), "nm")
+    _, report = _construct(waters[source], target, return_report=True, **opts)
+    assert not report.is_exhaustive
+    lost = {(issue.attribute, issue.scope) for issue in report.issues}
+    for name in ("atom_name", "atom_id", "atom_type"):
+        assert ((name, "topology") in lost) == (target != SIMULATION)
+    assert (("coordinates", "structures") in lost) == (
+        (source == NATIVE and target == SYSTEM)
+        or (source == TOPOLOGY and target == SIMULATION)
+    )
+    assert ("box", "structures") not in lost
+    if source == TOPOLOGY and target == SIMULATION:
+        _, single = _construct(waters[source], target, return_report=True, strict=True)
+        assert not single.is_lossy
+
+
+def test_native_preflight_differentiates_stored_observations_and_first_pose(waters):
+    from molsysmt.native import Structures
+
+    obj = waters[NATIVE].copy()
+    obj.structures = Structures(
+        coordinates=puw.quantity(np.stack([XYZ, XYZ + 0.1]), "nm"),
+        velocities=puw.quantity(np.stack([XYZ, XYZ + 0.1]), "nm/ps"),
+        time=puw.quantity([0.0, 5.0], "ps"),
+        box=puw.quantity(np.stack([CELL, CELL * 2]), "nm"),
+    )
+    for rows in ([1], [1, 0]):
+        audit = msm.get_conversion_report(
+            obj, to_form=SIMULATION, structure_indices=rows
+        )
+        dropped = {i.attribute for i in audit.issues if i.scope == "structures"}
+        assert {"time", "velocities"} <= dropped
+        assert ("coordinates" in dropped) == (len(rows) > 1)
+        assert ("box" in dropped) == (len(rows) > 1)
+        _, actual = _construct(
+            obj, SIMULATION, selection="all", structure_indices=rows, return_report=True
+        )
+        assert audit == actual
+
+
+def test_strict_construction_rejects_before_parameters_or_context(
+    waters, monkeypatch, tmp_path
+):
+    import re
+
+    from openmm import app
+
+    recorda = pytest.importorskip("recorda")
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Parameterization started before strict preflight.")
+
+    monkeypatch.setattr(app.ForceField, "createSystem", unexpected)
+    path = tmp_path / "strict.jsonl"
+    with recorda.session("strict", path=path):
+        with pytest.raises(NotCompatibleConversionError, match="atom_name") as caught:
+            _construct(waters[TOPOLOGY], CONTEXT, strict=True, return_recorda=True)
+        oid = re.search(r"operation_id=([0-9a-f-]+)", str(caught.value.__notes__))[1]
+    reopened = recorda.inspect_operation(path, oid)
+    assert reopened.status == "failed"
+    rejection = reopened.operations[0]["outputs"]["rejection"]
+    assert rejection["reason"] == "strict_loss"
+    assert rejection["target"] == CONTEXT
+    assert rejection["source"] == TOPOLOGY
+    assert set(rejection["fields"]) == {"atom_id", "atom_name", "atom_type"}
+
+
+def test_state_validation_precedes_first_structure_projection(waters):
+    from molsysmt.native import Structures
+
+    obj = waters[NATIVE].copy()
+    obj.structures = Structures(
+        coordinates=puw.quantity(np.stack([XYZ, XYZ + 0.1]), "nm")
+    )
+    other = obj.chemical_states.append_state()
+    msm.set(obj, structure_chemical_state_index=[0, other])
+    with pytest.raises(
+        msm.StructuralInconsistencyError, match="multiple chemical states"
+    ):
+        _construct(
+            obj, SIMULATION, structure_indices=[0, 1], chemical_state="structure"
+        )
+    assert obj.chemical_states.reference_chemical_state_index == 0
+
+
+def test_empty_system_rejected_before_creating_context(waters):
+    import openmm as mm
+
+    with pytest.raises(ArgumentError, match="at least one particle"):
+        msm.convert(mm.System(), to_form=CONTEXT, platform="Reference")
+
+
+def test_reopen_simulation_edit_preserves_the_live_axis(waters, tmp_path):
+    recorda = pytest.importorskip("recorda")
+    with recorda.session("edited", path=tmp_path / "edited.jsonl"):
+        (simulation, report), built = _construct(
+            waters[NATIVE],
+            SIMULATION,
+            return_report=True,
+            return_recorda=True,
+        )
+        result, changed = msm.set(
+            simulation,
+            selection=[2, 0],
+            structure_indices=[0],
+            coordinates=puw.quantity(XYZ[None, [0, 1]], "nm"),
+            return_recorda=True,
+        )
+    assert result is None
+    creation = recorda.inspect_operation(built.journal_path, built.operation_id)
+    preflight = creation.operations[0]["outputs"]["openmm_preflight"]
+    assert preflight["fields"] == sorted({issue.attribute for issue in report.issues})
+    edit = recorda.inspect_operation(changed.journal_path, changed.operation_id)
+    outputs = edit.operations[0]["outputs"]
+    assert outputs["selected_elements"] == {"atom": [2, 0]}
+    assert outputs["structures"] == {"structure_indices": [0]}
+    assert outputs["assignments"]["fields"]["coordinates"] == {
+        "form": SIMULATION,
+        "element": "atom",
+    }
+    np.testing.assert_allclose(
+        puw.get_value(msm.get(simulation, coordinates=True), to_unit="nm"),
+        XYZ[None, [1, 4, 0]],
+    )

@@ -642,8 +642,8 @@ def _audit_declared_capability_projection(item, source_form, target_form):
     return issues
 
 
-def _audit_native_xyz(item, source_form, selection, structure_indices, syntax):
-    """Report selected atom labels and stored sampling metadata lost from a coordinate array."""
+def _native_observations(item, source_form, selection, structure_indices, syntax):
+    """List selected atom labels and stored sampling metadata before projection."""
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
 
@@ -695,6 +695,13 @@ def _audit_native_xyz(item, source_form, selection, structure_indices, syntax):
             )
         if structures.column_names:
             fields.append(("structure_columns", "structures"))
+    return fields
+
+
+def _audit_native_xyz(item, source_form, selection, structure_indices, syntax):
+    fields = _native_observations(
+        item, source_form, selection, structure_indices, syntax
+    )
     return [
         ConversionIssue(
             attribute=name,
@@ -704,6 +711,80 @@ def _audit_native_xyz(item, source_form, selection, structure_indices, syntax):
         )
         for name, scope in fields
     ]
+
+
+def _audit_openmm_construction(item, source, target, selection, rows, syntax, options):
+    """Distinguish a force model, a live pose and a Simulation with labels."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.basic import select
+
+    simulation = target == "openmm.Simulation"
+    issues = []
+    structures = None
+    if source == "molsysmt.MolSys":
+        fields = _native_observations(item, source, selection, rows, syntax)
+        structures = item.structures
+        if (
+            structures is not None
+            and structures.coordinates is not None
+            and (is_all(rows) or (rows is not None and len(rows)))
+        ):
+            if target == "openmm.System":
+                fields.append(("coordinates", "structures"))
+            count = structures.n_structures if is_all(rows) else len(rows)
+            multiple_poses = simulation and count > 1
+        else:
+            multiple_poses = False
+    else:
+        fields = []
+        if not simulation:
+            selected = (
+                None
+                if is_all(selection)
+                else set(select(item, selection=selection, syntax=syntax))
+            )
+            present = set()
+            for atom in item.atoms():
+                if selected is not None and atom.index not in selected:
+                    continue
+                if atom.name is not None:
+                    present.add("atom_name")
+                if atom.id is not None:
+                    present.add("atom_id")
+                if atom.element is not None:
+                    present.add("atom_type")
+                if len(present) == 3:
+                    break
+            fields = [(name, "topology") for name in sorted(present)]
+        companion = options.get("coordinates")
+        multiple_poses = (
+            simulation and getattr(companion, "ndim", None) == 3 and len(companion) > 1
+        )
+    for name, scope in fields:
+        if name == "box" or (simulation and scope == "topology"):
+            continue
+        issues.append(
+            ConversionIssue(
+                attribute=name,
+                reason=f"Constructing {target} does not transfer the source {name} values.",
+                scope=scope,
+            )
+        )
+    if multiple_poses:
+        for name in ("coordinates", "box"):
+            if name == "box" and (
+                structures is None or structures.box is None or len(structures.box) < 2
+            ):
+                continue
+            issues.append(
+                ConversionIssue(
+                    attribute=name,
+                    kind="adapter_limitation",
+                    scope="structures",
+                    reason=f"Only the first selected structure supplies {name} to the Simulation.",
+                )
+            )
+    return issues
 
 
 def _audit_openmm_snapshot(item, target, atom_selection, structure_indices, syntax):
@@ -2352,6 +2433,23 @@ def build_conversion_report(
                 source_item, source_form, atom_selection, structure_indices, syntax
             )
         )
+    openmm_construction = (
+        source_item is not None
+        and source_form in {"molsysmt.MolSys", "openmm.Topology"}
+        and target_form in {"openmm.System", "openmm.Context", "openmm.Simulation"}
+    )
+    if openmm_construction:
+        issues.extend(
+            _audit_openmm_construction(
+                source_item,
+                source_form,
+                target_form,
+                atom_selection,
+                structure_indices,
+                syntax,
+                converter_options or {},
+            )
+        )
     openmm_snapshot = (
         source_item is not None
         and source_form == "openmm.State"
@@ -2788,6 +2886,8 @@ def build_conversion_report(
         audited_scopes = (*audited_scopes, "structures")
     if openmm_inventory:
         audited_scopes = (*audited_scopes, "source_metadata")
+    if openmm_construction:
+        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "topology", "structures")))
     if source_item is not None and {source_form, target_form} == {
         "openff.Molecule",
         "openff.Topology",
