@@ -63,6 +63,120 @@ and [first comparison](release_1_0_status.md#consolidation-on-28-december-2026)
 to turn a candidate into a tested decision. The inventory reads metadata
 and leaves runtime dispatch unchanged.
 
+## UniProt and AlphaFold identifiers on 28 December 2026
+
+At [21b75e1fe](https://git.uibcdf.org/MolI/molsysmt/commit/21b75e1fef31d2ddece9346ad4d1681064e13849), `resident-files-v53` adds the three
+[UniProt](../tests/form/string_uniprot_id/test_offline_access.py) directions
+and 15 [AlphaFold](../tests/form/string_alphafold_id/test_offline_access.py)
+directions. Each ran through the registered adapter and `msm.convert`.
+The [AlphaFold FASTA refusal](../tests/form/string_alphafold_id/test_fasta_refusal.py)
+remains outside the successful cases. Together with two CuPy and 15 PyTraj
+directions it accounts for all 18 unassigned routes.
+
+| Profile v53 | Exhaustive Tier 1 preflight | Scoped Tier 1 preflight | Outside Tier 1 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned | 63 | 407 | 112 | 582 |
+| Unassigned | 0 | 2 | 16 | 18 |
+
+| Static access counts | All 99 forms | 91 forms with all outgoing directions assigned |
+| --- | ---: | ---: |
+| Declared reads | 3,969 | 3,575 |
+| Reads relying on conversion alone | 1,457 | 1,337 |
+| Reads with partial element coverage | 290 | 248 |
+| Candidate setters on declared attributes | 541 | 333 |
+| Inventory and structure iterator candidates | 38 and 49 | 34 and 45 |
+
+The static partial-level count includes 21 UniProt fields on an inventory
+without atoms. Compare the 89 supported getters with a local FASTA topology
+and check missing atomic and structural data separately. For AlphaFold the
+357 getter checks use the same native reference as PDB. The fixture relabels
+the 1VII entry and block for a two-fragment response. This checks transport,
+order, labels and numeric values. It supplies no biological evidence for
+a predicted structure. At 596 atoms, disabling bond inference leaves 565
+bonds instead of 602. The two policy outcomes agree on the grouped query,
+MDTraj and OpenMM topology routes.
+
+Of the 228 direct external nonidentity directions, 163 have a registered
+native alternative. For 156, cases now cover both native steps and the
+direct route. Retain original downloads and descriptor sequence reads.
+They preserve different source evidence from serialization of the
+projected structure. Reuse the native projections for structure exports.
+
+```bash
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/form/string_uniprot_id tests/form/string_alphafold_id \
+  tests/form/string_pdb_id tests/form/test_remote_file_publication.py \
+  tests/form/test_generated_writer_lifecycle.py
+python devtools/scripts/audit_form_attributes.py --consolidation \
+  --form string:uniprot_id --form string:alphafold_id
+```
+
+### P52270 offline comparison
+
+Use the Sabueso capture at `sabueso/local_data/validation/prediction-confidence-164-20261211`
+under the [shared data root](shared_development_data.md). Verify these files
+before replay.
+
+| File | SHA-256 |
+| --- | --- |
+| `AF-P52270-F1-prediction-api.json` | `f4a42682a479b14597601351fa5cec6402ee8287c7edb86f30f1100deb193917` |
+| `AF-P52270-F1-model_v6.cif` | `5f33a9bc769eed6f07d4e775431d714137fbc7f5a0d1bfcf1609c79683d66c41` |
+
+Replay the original JSON for the sequence. For the separate structure test,
+remove only `bcifUrl` from the first descriptor in memory and encode the
+result with `json.dumps(rows).encode()`. The capture has the advertised
+CIF file. It lacks the binary file. The resulting metadata SHA-256 is
+`afb058f123122f575dcddd7afe84e1168bd2863aa63c0587bac87023c439a960`.
+At the two URL boundaries in the [test fixture](../tests/form/string_alphafold_id/test_offline_access.py),
+return the metadata for the P52270 prediction URL and the original CIF
+for `cifUrl`. Reject any other request. Keep the files unchanged.
+
+The 251 descriptor positions agreed with the projected sequence on
+this input. Reading the original CIF path and the versioned identifier
+gave identical atom and group tables, coordinates, occupancies and B
+factors for 1,925 atoms in 251 groups. The recorded CIF digest matched.
+Selection `[0, 2, 9, 25, 130, 221, 900, 1900]` reopened through H5MSM
+with IDs `1, 3, 10, 26, 131, 222, 901, 1901` and exact coordinates.
+For that selection, direct export and export via MolSys gave identical
+PDB text after normalizing the time of day on the creation remark.
+A delayed repeat confirmed that only this field changed. Both routes agreed on atom labels, group and chain labels,
+bond pairs and coordinates in MDTraj Trajectory and OpenMM Modeller.
+Against the native coordinates, the largest absolute differences were
+`5.48e-8` nm or less in MDTraj and zero in OpenMM. This replay did not
+contact the service or test its current catalogue.
+
+### Cost of selected entry exports
+
+At [21b75e1fe](https://git.uibcdf.org/MolI/molsysmt/commit/21b75e1fef31d2ddece9346ad4d1681064e13849),
+validating explicit atom positions built a full system before the adapter
+built it again. [4a8ce995b](https://git.uibcdf.org/MolI/molsysmt/commit/4a8ce995b596d83519f724790ffe2350295168d2)
+validates the same bounds from the parsed atom sites when one row is
+one retained atom. Fall back to the resolved inventory for multiple
+models or alternate sites. The [guards](../tests/form/string_alphafold_id/test_offline_access.py)
+also check that invalid positions fail before molecular reconstruction,
+both with and without bond inference.
+
+[Individual samples and environment](../devtools/data/entry_selection_20261228.json)
+cover the P52270 selection above on Ixtlilton, Linux and Python 3.14.10.
+Each export includes both offline URL reads and the selected projection.
+The via-MolSys route first retrieves the full system on each call. Run
+each revision in its own interpreter on logical CPU 3, with the same
+Rust extension, bundled data and single-thread settings. Warm each
+route once and alternate their order for five rounds. Collect garbage
+before starting each timer. Measure peak Python allocations on a
+separate call. Neither metric includes network latency.
+
+| Target | Direct before (ms) | Direct after (ms) | Via MolSys after (ms) | Direct peak before and after (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| MDTraj Trajectory | 675.985 | 396.600 | 394.726 | 4,885,195 and 4,460,186 |
+| OpenMM Modeller | 672.494 | 401.614 | 391.896 | 4,884,811 and 4,463,676 |
+| PDB text | 673.492 | 398.135 | 394.168 | 4,885,585 and 4,460,293 |
+
+Times are medians on a shared node. The direct adapters now cost about
+as much as the explicit composition in this example. Keep the single
+native projection and thin exports. These results do not establish
+throughput on ensembles, remote retrieval time or process memory bounds.
+
 ## PDB identifiers on 28 December 2026
 
 At [9afc44f83](https://git.uibcdf.org/MolI/molsysmt/commit/9afc44f83a14af046634ff54330c38f307bb8f3f),

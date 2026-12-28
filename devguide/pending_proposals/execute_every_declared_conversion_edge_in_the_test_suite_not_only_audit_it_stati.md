@@ -1975,6 +1975,17 @@ on these development forms independently of final pair qualification.
 The [graphics replay](../conversion_execution.md#graphics-projections-on-27-december-2026)
 added eight directions in v51. In v52, [PDB identifiers](../conversion_execution.md#pdb-identifiers-on-28-december-2026)
 add 19 more. The [access review](../release_1_0_status.md#pdb-identifiers-and-write-ownership)
-includes the read-only boundary and resident iteration. Continue with
+includes the read-only boundary and resident iteration. The next batch covered
 three UniProt and 16 AlphaFold directions. The two CuPy directions lack
 a provider here and 15 PyTraj directions remain deferred.
+
+## UniProt and AlphaFold identifiers on 28 December 2026
+
+[Profile v53](../conversion_execution.md#uniprot-and-alphafold-identifiers-on-28-december-2026)
+adds three UniProt and 15 AlphaFold directions at [21b75e1fe](https://git.uibcdf.org/MolI/molsysmt/commit/21b75e1fef31d2ddece9346ad4d1681064e13849).
+The [16th AlphaFold route](define_model_aware_alphafold_sequence_and_fasta_export.md)
+refuses FASTA output before I/O. Keep it outside the 582 assigned
+directions. The [four controls](../release_1_0_status.md#uniprot-and-alphafold-entry-checks)
+include grouped reads, protected destinations, unsupported edits,
+iteration, Recorda and the selected-entry follow-up at [4a8ce995b](https://git.uibcdf.org/MolI/molsysmt/commit/4a8ce995b596d83519f724790ffe2350295168d2).
+Continue checking access on forms whose conversions already have cases.

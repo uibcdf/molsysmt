@@ -11,14 +11,63 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with the three directions from `string:uniprot_id`, then the 16 from
-`string:alphafold_id`. Replay pinned response bytes at the HTTP boundary.
-Compare the sequence, accession and, where applicable, model version and
-selected axes against the corresponding local input. Check conversions,
-reads, attempted writes and public iteration independently. Keep network
-availability separate. Check [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
+**Next batch.** Review the [BindingMT request on #655](#engineering-priorities-after-the-audit-on-27-december-2026)
+before expanding a chemical template. For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+continue with `file:fasta` and `file:pir`. Compare their read and iteration
+axes with the UniProt topology on a single record and on distinct records
+with repeated labels. Each currently advertises 15 fields and both
+low-level cursor hooks refuse iteration. Check public behavior before
+deciding which projections to share. Preserve record boundaries and test
+the writable owner or refusal independently. Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### UniProt and AlphaFold entry checks
+
+[21b75e1fe](https://git.uibcdf.org/MolI/molsysmt/commit/21b75e1fef31d2ddece9346ad4d1681064e13849) adds 18 successful directions to the
+[execution inventory](conversion_execution.md#uniprot-and-alphafold-identifiers-on-28-december-2026).
+Profile v53 assigns **582 of 600**. This counts planned cases, without
+claiming all 582 passed in this batch. The remaining directions are two
+CuPy, 15 PyTraj and one [model-aware FASTA export](pending_proposals/define_model_aware_alphafold_sequence_and_fasta_export.md).
+The last has a tested refusal before I/O. Do not count it as a writer.
+
+| Source | Conversions | Read, write and iteration checks |
+| --- | --- | --- |
+| [UniProt](../tests/form/string_uniprot_id/test_offline_access.py) | All three registered directions. Checked FASTA bytes, the header and the group inventory. | All 89 getters against the local sequence topology. Read-only identifier. Ordered group traversal and coordinate refusal. |
+| [AlphaFold DB](../tests/form/string_alphafold_id/test_offline_access.py) | 15 directions. Checked fragment and version, sequence, supplied resource, graph policy, selected axes and H5MSM readback. | 357 getters against 1VII. Read-only identifier. Group chunks and repeated structure and atom positions. |
+| [PDB](../tests/form/string_pdb_id/test_offline_access.py) | Rechecked the shared structure-entry code on 1VII and 1L2Y. | Retained all 357 signatures and values, edit refusal and both public iterator axes. |
+
+The [adapter contract](forms_and_conversions.md#uniprot-and-alphafold-db-identifiers)
+separates raw files and descriptor sequences from selected native data.
+The [Recorda checks](recorda_provenance.md#checking-uniprot-and-alphafold-retrieval)
+reopen the evidence. The [P52270 replay](conversion_execution.md#p52270-offline-comparison)
+compares the archived sequence and versioned structure from Sabueso.
+[4a8ce995b](https://git.uibcdf.org/MolI/molsysmt/commit/4a8ce995b596d83519f724790ffe2350295168d2) avoids rebuilding a whole molecular inventory for a simple
+position check. Models with alternate sites and ensembles keep the
+existing selection rules. The [three measured exports](conversion_execution.md#cost-of-selected-entry-exports)
+dropped from 672–676 ms to 397–402 ms on the eight-position P52270
+selection. The measurements exclude network time.
+
+**Verification.** On Linux and Python 3.14.10 the first focused run
+passed 1,496 cases with four skips for missing PyTraj and 14 network
+cases excluded. The two identifiers and writer guards passed 121 cases
+after the CIF and recorded-sequence controls were added. After the
+selection change, the following command passed 1,413 tests with 22
+network cases excluded. The runs overlap.
+
+```bash
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/form/string_alphafold_id tests/form/string_uniprot_id tests/form/string_pdb_id \
+  tests/form/mmcif_PdbxContainers_DataContainer tests/basic/convert \
+  tests/basic/test_public_structure_index_boundaries.py tests/basic/test_structure_index_types.py \
+  tests/basic/select tests/basic/test_get_conversion_report.py tests/form/test_remote_file_publication.py \
+  tests/form/test_generated_writer_lifecycle.py tests/test_argument_contract.py
+```
+
+The 15 doctests, 68 documentation and hosted preflight cases and all 15
+fast gates passed. The strict Sphinx build and rendered-page checks
+covered 17 UniProt, 30 AlphaFold and 33 PDB references. Only Markdown
+cells changed in the eight notebooks. Live service availability, the
+final full suite and the installed MolSysViewer pair remain separate.
 
 #### PDB identifiers and write ownership
 
@@ -150,20 +199,20 @@ before and after integration. Both installed dependency baselines stay
 unchanged.
 
 **Next work.** For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29),
-continue with [UniProt and AlphaFold identifiers](#consolidation-on-28-december-2026)
-after PDB. Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
+follow the [sequence inventory work](#consolidation-on-28-december-2026)
+after [the identifier checks](#uniprot-and-alphafold-entry-checks). Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
 to each source. Recheck incoming client blockers at each checkpoint.
 For [MolSysSketcher](#provider-requests-on-27-december-2026), check
 [declared limits](pending_proposals/saved_interaction_limits.md) before
 [recomputing geometry](pending_proposals/stored_interaction_geometry.md).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
-and its [updated counts](conversion_execution.md#pdb-identifiers-on-28-december-2026)
+and its [updated counts](conversion_execution.md#uniprot-and-alphafold-identifiers-on-28-december-2026)
 to follow two independent work lists.
 
-1. **Conversion and fidelity.** The 36 remaining directions include
-   19 from UniProt and AlphaFold identifiers, two involving CuPy
-   and 15 involving PyTraj.
+1. **Conversion and fidelity.** Of the 18 remaining directions, one
+   is the deferred AlphaFold FASTA writer, two involve CuPy and 15
+   involve PyTraj.
    CuPy is unavailable here. Keep PyTraj deferred. Revisit scoped loss
    checks even for routes already in the execution profile. Check
    reported losses, strict refusal before writing, readback and

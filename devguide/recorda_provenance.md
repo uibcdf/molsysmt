@@ -118,6 +118,25 @@ operation. It records either the resolved-index export or the final selection
 axis. Evaluations used as inputs to other operations still contribute facts to
 the owning operation unless the caller requests a separate receipt.
 
+### Checking UniProt and AlphaFold retrieval
+
+Open the recorded conversion and inspect the source leg under
+`outputs.conversion_path`. A UniProt conversion records `uniprot_entry`
+with the accession, FASTA format, position count and SHA-256 of the UTF-8
+response bytes. The [record test](../tests/form/string_uniprot_id/test_offline_access.py)
+checks the digest with CRLF line endings. Identity operations do not
+claim that a resource was retrieved.
+
+An AlphaFold conversion records `alphafold_entry` with the accession,
+model ID, requested version (null when omitted), effective model version
+and `metadata_sha256` of the complete descriptor response. On a structure
+or file route check `format` and `sha256` of the selected resource.
+The descriptor sequence route records `format="sequence"` and `n_positions`.
+It does not download coordinates. The [replay tests](../tests/form/string_alphafold_id/test_offline_access.py)
+inspect both variants after reopening Recorda. Store the response bytes
+separately when replay matters. Digests alone cannot reconstruct a model
+or establish a sequence-to-group correspondence.
+
 ### Checking PDB entry retrieval
 
 When conversion output recording is enabled, inspect `pdb_entry` on the

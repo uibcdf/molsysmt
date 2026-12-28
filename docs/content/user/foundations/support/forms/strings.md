@@ -16,6 +16,13 @@ String forms in MolSysMT allow users to pass textual representations—ranging f
 | **`string:amino_acids_3`** | `"AlaCysAspGluPhe"` | Native concatenated three-letter sequence-group representation. |
 
 
+Use {ref}`a UniProt accession <Tutorial_Form_string_uniprot_id>` to query
+sequence groups. For atomic positions use a
+{ref}`model identifier <Tutorial_Form_string_alphafold_id>` such as
+`AF-P52270-F1`. The suffix `-model_v6` requests a specific version of
+that fragment. Identifiers are read-only. Keep a local file to pin the
+retrieved data.
+
 A PDB identifier remains the same when copied. A subset needs its own
 molecular representation. For an entry with several models, a structure
 index gives the position in the retrieved ensemble. The deposited model

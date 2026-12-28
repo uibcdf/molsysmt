@@ -423,6 +423,56 @@ observations. Real off-axis time, velocities or other structural observables
 still warn when no on-axis input can supply them. Incompatible trajectory counts
 remain errors; this distinction changes no coordinate or atom correspondence.
 
+### UniProt and AlphaFold DB identifiers
+
+Use the [UniProt record reader](../molsysmt/form/string_uniprot_id/_entry.py)
+for accessions. A response must contain one FASTA record with the requested
+accession in its first token, either alone or in an `sp` or `tr` header.
+The FASTA writer preserves the received text, including line endings.
+Use the same record for the sequence topology. The first header token
+names the chain and molecule. The full header names the entity. The
+group inventory has local positions and string IDs. It has no atoms.
+
+A UniProt query can select groups in any order. A conversion consumes the
+whole record. The public iterator reads the sequence topology once and
+traverses inventory levels. Check coordinate refusal independently.
+[Examples and controls](../tests/form/string_uniprot_id/test_offline_access.py)
+exercise the native result against the same local FASTA.
+
+Use the [AlphaFold entry reader](../molsysmt/form/string_alphafold_id/_entry.py)
+to select the model descriptor by accession, fragment and optional version.
+Require a unique match. A version list alone cannot authorize substituting
+another version's URL. Accept the provider's [current and legacy fields](https://www.ebi.ac.uk/pdbe/news/breaking-changes-afdb-predictions-api)
+when they agree. The amino acid string reports the descriptor sequence
+with any declared interval checked against its length. Do not infer a
+position-to-group map from that interval. Keep the [model-aware FASTA
+proposal](pending_proposals/define_model_aware_alphafold_sequence_and_fasta_export.md)
+separate. Its current direct writer refuses before I/O.
+
+Whole PDB and BinaryCIF downloads require a matching advertised resource.
+Transport preserves the bytes. Structured reads use BinaryCIF when listed
+and CIF otherwise. Require exactly one document and the requested
+`_entry.id`. Fail on an inconsistent BinaryCIF rather than silently
+switching files. Use the same CIF connectivity policy for selection,
+grouped queries and exports. OpenMM PDBFile assigns standard bonds and
+refuses disabled inference. Reuse the private projection only within
+the current query. Return independent public containers by default.
+
+For explicit atom positions on a structure identifier,
+[the CIF reader](../molsysmt/form/mmcif_PdbxContainers_DataContainer/_model_axis.py)
+can establish a bound without reconstructing the inventory when a single
+model has no alternate sites. Otherwise retain the ordinary selector and
+its chemistry policy. Never bound a selection by the summed rows of
+multiple models. See the [measured example](conversion_execution.md#cost-of-selected-entry-exports).
+
+The [shared checks](../molsysmt/form/_structure_entry.py) reject subsets
+of whole resources before retrieving an entry to count its structures.
+Both `get_conversion_report` and `convert` apply this rule. All three
+identifier forms reject direct edits. Materialize the appropriate owner
+to make a local change. Public iterators hold resident snapshots. The
+[replay](conversion_execution.md#uniprot-and-alphafold-identifiers-on-28-december-2026)
+separates adapter behavior from live service availability.
+
 ### PDB entry identifiers
 
 Treat a PDB accession as a read-only reference. Recognition, copying,
