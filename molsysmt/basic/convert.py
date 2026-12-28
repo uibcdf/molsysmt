@@ -711,6 +711,10 @@ def _convert_multiple_to_one(
                             selection=indices_for("atom"),
                             structure_indices=structure_indices,
                         )
+                    if attribute == "structure_id":
+                        # Preserve the provider's integer steps and missing labels.
+                        # Public get() formats IDs as strings for presentation.
+                        return staged_structures[key].structure_id
                     return get(
                         staged_structures[key], element=element, **{attribute: True}
                     )
