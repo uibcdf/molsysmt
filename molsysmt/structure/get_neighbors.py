@@ -212,8 +212,12 @@ def get_neighbors(
         Whether to take periodic boundary conditions into account.
     output_type : str, default='numpy.ndarray'
         Representation used for the returned result.
-    output_indices : {'selection', 'atom', 'group'} or None, default=None
-        Index convention included with the returned values.
+    output_indices : {'selection', 'atom'} or None, default=None
+        Label pair output by selection positions or source atoms. Leave
+        unset for array or CSR output. Group labels are unsupported here.
+        For binary group contacts, use get_contacts with group indices.
+        For a single pair of groups, pass their atom selections to
+        get_minimum_distances.
     output_structure_indices : {'selection', 'structure'} or None, default=None
         Structure-index convention included with the returned values.
     sorted : bool, default=True

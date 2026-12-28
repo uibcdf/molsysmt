@@ -198,8 +198,10 @@ def get_distances(
         Whether to take periodic boundary conditions into account.
     output_type : str, default='numpy.ndarray'
         Representation used for the returned result.
-    output_indices : {'selection', 'atom', 'group'} or None, default=None
-        Index convention included with the returned values.
+    output_indices : {'selection', 'atom'} or None, default=None
+        Label the distance axes by selection positions or source atoms.
+        Group labels are unsupported. With array output and explicit
+        pairs, leave this option unset.
     output_structure_indices : {'selection', 'structure'} or None, default=None
         Structure-index convention included with the returned values.
     engine : str, default='MolSysMT'

@@ -37,7 +37,7 @@ Entries carrying front matter under
 
 <!-- generated: devguide_index -->
 
-### Open (42)
+### Open (44)
 
 - [`add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md`](add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md) — [#308](https://github.com/uibcdf/molsysmt/issues/308) — Add a native general ligand hydrogen engine for fixed chemical states *(inspected)*
 - [`add_an_explicit_source_form_hint_to_convert.md`](add_an_explicit_source_form_hint_to_convert.md) — [#151](https://github.com/uibcdf/molsysmt/issues/151) — Add an explicit source-form hint to convert. *(inspected)*
@@ -57,6 +57,8 @@ Entries carrying front matter under
 - [`fasta_handler_for_partial_sequence_systems.md`](fasta_handler_for_partial_sequence_systems.md) — [#519](https://github.com/uibcdf/molsysmt/issues/519) — Add a resource-owning FASTA handler for partial sequence systems. *(inspected)*
 - [`generate_3d_conformers_for_a_fixed_small_molecule_chemical_state.md`](generate_3d_conformers_for_a_fixed_small_molecule_chemical_state.md) — [#219](https://github.com/uibcdf/molsysmt/issues/219) — Generate 3D conformers for a fixed small-molecule chemical state *(inspected)*
 - [`group_contact_counts.md`](group_contact_counts.md) — [#790](https://git.uibcdf.org/MolI/molsysmt/issues/790) — Count distinct atomic contacts per group pair in sparse output. *(measured)*
+- [`group_minimum_distances.md`](group_minimum_distances.md) — [#797](https://git.uibcdf.org/MolI/molsysmt/issues/797) — Report the minimum atom distance per mapped group pair within a neighborhood. *(measured)*
+- [`independent_restraint_controls.md`](independent_restraint_controls.md) — [#798](https://git.uibcdf.org/MolI/molsysmt/issues/798) — Control mapped restraint strengths without unintended changes to other forces. *(measured)*
 - [`integrate_propka_for_environment_dependent_pka_instead_of_reimplementing_it.md`](integrate_propka_for_environment_dependent_pka_instead_of_reimplementing_it.md) — [#177](https://github.com/uibcdf/molsysmt/issues/177) — Integrate PROPKA for environment-dependent pKa instead of reimplementing it. *(measured)*
 - [`molecular_identity_and_scaffold_overlap_annotations.md`](molecular_identity_and_scaffold_overlap_annotations.md) — [#447](https://github.com/uibcdf/molsysmt/issues/447) — Provide reusable molecular identity and scaffold overlap annotations for leakage audits. *(measured)*
 - [`observed_peptide_links.md`](observed_peptide_links.md) — [#792](https://git.uibcdf.org/MolI/molsysmt/issues/792) — Expose directed peptide links and bounded separations for one stored state. *(measured)*

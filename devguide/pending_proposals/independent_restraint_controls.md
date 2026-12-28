@@ -1,0 +1,84 @@
+---
+summary: Control mapped restraint strengths without unintended changes to other forces.
+issue: MolI/molsysmt#798
+status: open
+opened: 2026-12-27
+closed:
+verification: measured
+area: [openmm, molecular_mechanics]
+guard:
+normative:
+blocked_by: []
+supersedes: []
+---
+
+# Releasing OpenMM restraints independently in a live context
+
+## What
+
+Requested by [MembraneMT](https://git.uibcdf.org/MolI/membranemt).
+
+Plane restraints and pinning use the same global parameter k. Energy queries
+by force group isolate the contributions but a context parameter update
+reaches all forces sharing that name. Multiple planes can also share normal
+components.
+
+## How
+
+Run from MolSysMT `0df47e273` with Linux and Python 3.14.10.
+
+```python
+import molsysmt as msm
+import numpy as np
+import openmm as mm
+from molsysmt import pyunitwizard as puw
+from molsysmt.native import Structures
+from molsysmt.third_party.openmm import forces
+
+source = Structures(coordinates=puw.quantity(np.zeros((1, 2, 3)), "nm"))
+k = puw.quantity(200.0, "kJ/mol/nm**2")
+plane = forces.add_plane_harmonic_restraint(
+    source, selection=[0], force_constant=k, return_force=True
+)
+plane.setForceGroup(1)
+pin = forces.pin_atoms(
+    source, selection=[1], force_constant=k, pbc=False, force_group=2, return_force=True
+)
+system = mm.System()
+system.addParticle(10.0)
+system.addParticle(10.0)
+system.addForce(plane)
+system.addForce(pin)
+ctx = mm.Context(system, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("Reference"))
+ctx.setPositions([[0, 0, 0.1], [0.2, 0, 0]])
+
+def energies():
+    return [float(puw.get_value(msm.molecular_mechanics.get_potential_energy(
+        ctx, force_groups=[i]), to_unit="kJ/mol")) for i in (1, 2)]
+
+print(energies())
+ctx.setParameter("k", 50.0)
+print(energies())
+ctx.setParameter("k", 200.0)
+print(energies())
+```
+
+OpenMM Reference returned group energies [1, 4], [0.25, 1] and [1, 4] kJ/mol.
+The initial values returned on restoration. An independent first update would
+have preserved the second energy at 4 kJ/mol. This is a minimal context check
+without dynamics. It does not establish a failure in the single-plane
+preparation.
+
+## Why
+
+Do not use the shared k to release just one force. Preserve deliberate sharing
+for current callers. Design an opt-in namespace or dimensionless scale for
+each independently controlled force, including its normal and other
+parameters. Verify particle mapping, force identity, context ownership, units
+and the complete term inventory before writing. Test different defaults,
+independent zeroing, force and energy recovery, unchanged positions,
+velocities, time, step and box, and rejection without partial edits. Keep the
+wrapped torsion targets, widths, particles and PBC from [the restraint
+contract](wrapped_harmonic_restraints.md) independent of the release schedule.
+
+The proposed operation and its Recorda coverage remain pending.

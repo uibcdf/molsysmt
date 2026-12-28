@@ -75,6 +75,15 @@ execution certificate and installed qualification for the final
 
 ### Provider requests on 27 December 2026
 
+* Prioritize [independent OpenMM restraints](pending_proposals/independent_restraint_controls.md)
+  before combining a plane with pins in a staged release. In Reference,
+  changing the shared `k` affected both energies. Separate force groups
+  do not isolate global parameter updates.
+* The [group minima](pending_proposals/group_minimum_distances.md) from
+  ProteinMT and [contact counts](pending_proposals/group_contact_counts.md)
+  from ElastNetMT can use the same sparse atom-to-group reduction.
+  Binary group contacts are available today. A minimum over two whole
+  selections cannot replace one minimum for each contacting group pair.
 * MolSysSketcher needs [declared method checks](pending_proposals/saved_interaction_limits.md)
   and [recomputed occurrence geometry](pending_proposals/stored_interaction_geometry.md).
   Address the former first. Both 0.30 and 0.32 nm pass the 0.40 nm cutoff.
