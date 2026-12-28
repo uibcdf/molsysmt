@@ -4,6 +4,12 @@
 
 ### Engineering priorities after the audit on 27 December 2026
 
+**Incoming ligand report.** BindingMT reported [#802](pending_bugs/ccd_descriptor_chemistry_conflicts.md)
+during the graphics audit. All eight XR7 mappings disagree on atom aromaticity.
+The diagnostic now separates source flags from RDKit perception, with the
+strict rejection intact. The L7C control remains compatible. Await BindingMT
+reception independently of #777.
+
 **Next work.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with eight
 local directions involving `molsysmt.ViewerJSON` and `molsysviewer.View`.
 Check source identities, snapshot ownership, edits and both iterator axes

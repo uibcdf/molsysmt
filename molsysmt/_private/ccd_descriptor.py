@@ -9,6 +9,74 @@ from molsysmt._private.smonitor import (
     UnsupportedHeavyOperationError,
 )
 
+_ATOM_FIELDS = (
+    "formal_charge",
+    "atom_is_aromatic",
+    "isotope",
+    "n_hydrogens",
+    "n_unpaired_electrons",
+)
+_WITNESS_LIMIT = 32
+
+
+def _atom_values(atom):
+    """Read perceived values on an RDKit graph after its own sanitization."""
+    return (
+        atom.GetFormalCharge(),
+        atom.GetIsAromatic(),
+        atom.GetIsotope(),
+        atom.GetTotalNumHs(includeNeighbors=True),
+        atom.GetNumRadicalElectrons(),
+    )
+
+
+def _reference_values(record, perceived):
+    """Prefer the actual CCD declarations over values inferred by sanitization."""
+    return (
+        record["charge"],
+        record["aromatic"],
+        record["isotope"] or 0,
+        *perceived[3:],
+    )
+
+
+class _ChemistryConflicts:
+    """Count rejected maps once per field and bound the distinct examples retained."""
+
+    def __init__(self):
+        self.match_counts = {}
+        self.examples = {}
+        self.truncated = False
+
+    def observe(self, fields, axis, index, field, **facts):
+        fields.add(field)
+        key = (axis, index, field, facts.get("descriptor_value"))
+        if key in self.examples:
+            self.examples[key]["n_matches"] += 1
+        elif len(self.examples) < _WITNESS_LIMIT:
+            self.examples[key] = dict(
+                axis=axis, source_index=index, field=field, n_matches=1, **facts
+            )
+        else:
+            self.truncated = True
+
+    def reject(self, fields):
+        for field in sorted(fields):
+            self.match_counts[field] = self.match_counts.get(field, 0) + 1
+
+    def report(self):
+        return dict(
+            reason="incompatible_assignments"
+            if self.match_counts
+            else "no_graph_match",
+            matches_by_field=self.match_counts,
+            witnesses=sorted(
+                self.examples.values(),
+                key=lambda w: (w["axis"], w["source_index"], w["field"]),
+            ),
+            witnesses_truncated=self.truncated,
+        )
+
 
 def interpret(block, atoms, bonds, program, max_matches, *, table_conflicts=False):
     from molsysmt._private.chemical_reference_template import _issue, value
@@ -173,38 +241,49 @@ def interpret(block, atoms, bonds, program, max_matches, *, table_conflicts=Fals
     report.update(n_graph_matches=len(matches), search_complete=True)
     bond_indices = {bond["pair"]: index for index, bond in enumerate(bonds)}
     consensus = None
+    conflicts = _ChemistryConflicts()
+    descriptor_values = [_atom_values(atom) for atom in reference.GetAtoms()]
+    sanitized = [_atom_values(atom) for atom in full.GetAtoms()]
+    expected = [
+        _reference_values(record, sanitized[i]) for i, record in enumerate(atoms)
+    ]
+    # All matches cover the same core. The removed rows must be ordinary H.
+    invalid_hydrogens = [
+        i
+        for i in sorted(set(range(len(atoms))) - set(core_rows))
+        if atoms[i]["symbol"] != "H"
+        or atoms[i]["isotope"] is not None
+        or atoms[i]["charge"] != 0
+        or atoms[i]["aromatic"]
+        or sanitized[i][4] != 0
+    ]
     for mapping in matches:
         source_rows = [core_rows[index] for index in mapping]
-        valid = True
+        fields = set()
         for index, target in enumerate(source_rows):
-            reference_atom = reference.GetAtomWithIdx(index)
-            source_atom = full.GetAtomWithIdx(target)
-            record = atoms[target]
-            if (
-                reference_atom.GetFormalCharge() != record["charge"]
-                or reference_atom.GetIsAromatic() != record["aromatic"]
-                or reference_atom.GetIsotope() != (record["isotope"] or 0)
-                or reference_atom.GetTotalNumHs(includeNeighbors=True)
-                != source_atom.GetTotalNumHs(includeNeighbors=True)
-                or reference_atom.GetNumRadicalElectrons()
-                != source_atom.GetNumRadicalElectrons()
-            ):
-                valid = False
-                break
-        if not valid:
-            continue
-        # Ordinary removed H is independently present in the CCD graph. Its
-        # charge/radicals/aromaticity must be ordinary before count consensus
-        # can cover it; isolated or isotopic H remains in the core instead.
-        outside = set(range(len(atoms))) - set(source_rows)
-        if any(
-            atoms[i]["symbol"] != "H"
-            or atoms[i]["isotope"] is not None
-            or atoms[i]["charge"] != 0
-            or atoms[i]["aromatic"]
-            or full.GetAtomWithIdx(i).GetNumRadicalElectrons() != 0
-            for i in outside
-        ):
+            observed = descriptor_values[index]
+            if expected[target] == observed:
+                continue
+            for pos, field in enumerate(_ATOM_FIELDS):
+                if expected[target][pos] != observed[pos]:
+                    conflicts.observe(
+                        fields,
+                        "atom",
+                        target,
+                        field,
+                        source_atom_id=atoms[target]["name"],
+                        source_value=expected[target][pos],
+                        source_origin="ccd_table" if pos < 3 else "rdkit_ccd_graph",
+                        sanitized_ccd_value=sanitized[target][pos],
+                        descriptor_value=observed[pos],
+                        example_descriptor_index=index,
+                    )
+        for i in invalid_hydrogens:
+            conflicts.observe(
+                fields, "atom", i, "removed_hydrogen", source_atom_id=atoms[i]["name"]
+            )
+        if fields:
+            conflicts.reject(fields)
             continue
         atom_stereo = [None] * len(atoms)
         for index, target in enumerate(source_rows):
@@ -220,8 +299,14 @@ def interpret(block, atoms, bonds, program, max_matches, *, table_conflicts=Fals
             endpoints = None
             if label is not None:
                 if len(references) != 2:
-                    valid = False
-                    break
+                    conflicts.observe(
+                        fields,
+                        "bond",
+                        bond_indices[pair],
+                        "stereo_references",
+                        example_descriptor_index=bond.GetIdx(),
+                    )
+                    continue
                 endpoints = tuple(source_rows[i] for i in references)
                 if first > second:
                     endpoints = endpoints[::-1]
@@ -230,7 +315,8 @@ def interpret(block, atoms, bonds, program, max_matches, *, table_conflicts=Fals
                 endpoints,
                 bond.GetIsConjugated(),
             )
-        if not valid:
+        if fields:
+            conflicts.reject(fields)
             continue
         signature = (tuple(atom_stereo), tuple(bond_assignments))
         report["n_compatible_matches"] += 1
@@ -242,6 +328,7 @@ def interpret(block, atoms, bonds, program, max_matches, *, table_conflicts=Fals
             )
             return None, report
     if consensus is None:
+        report["chemistry_conflicts"] = conflicts.report()
         _issue(report["issues"], "descriptor_chemistry_conflict", status="conflict")
         return None, report
     atom_stereo, bond_assignments = consensus

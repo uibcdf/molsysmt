@@ -651,3 +651,84 @@ def test_saved_ccd_citation_is_not_refreshed_on_read(tmp_path, monkeypatch):
         if entry["id"] == "doi:10.1093/bioinformatics/btu789"
     )
     assert "number" not in article and "url" not in article
+
+
+def _alternating_ring():
+    """Declare integer orders and nonaromatic flags on a six-carbon ring."""
+    block = _reference("c1ccccc1")
+    for category in ("chem_comp_atom", "chem_comp_bond"):
+        table = block.getObj(category)
+        for row in range(table.getRowCount()):
+            table.setValue("N", "pdbx_aromatic_flag", row)
+    return block
+
+
+@pytest.mark.parametrize("policy", ["stored_counts", "explicit_atoms"])
+def test_perceived_aromaticity_conflict_identifies_each_declared_row(policy):
+    result = _construct(_alternating_ring(), hydrogen_policy=policy)
+    report = result["report"]
+    assert report["status"] == "conflict"
+    descriptor = report["descriptor"]
+    assert (
+        descriptor["search_complete"]
+        and not descriptor["assignment_consensus_complete"]
+    )
+    assert (descriptor["n_graph_matches"], descriptor["n_compatible_matches"]) == (
+        12,
+        0,
+    )
+    conflicts = descriptor["chemistry_conflicts"]
+    assert conflicts["reason"] == "incompatible_assignments"
+    assert conflicts["matches_by_field"] == {"atom_is_aromatic": 12}
+    assert not conflicts["witnesses_truncated"]
+    assert len(conflicts["witnesses"]) == 6
+    for index, witness in enumerate(conflicts["witnesses"]):
+        assert witness["axis"] == "atom" and witness["source_index"] == index
+        assert witness["source_atom_id"] == f"C{index}"
+        assert witness["n_matches"] == 12 and witness["field"] == "atom_is_aromatic"
+        assert witness["source_origin"] == "ccd_table"
+        assert witness["source_value"] is False
+        assert witness["sanitized_ccd_value"] is witness["descriptor_value"] is True
+        assert 0 <= witness["example_descriptor_index"] < 6
+    stored = result["template"].chemical_states._states[0].atom_attributes
+    assert stored.is_aromatic.tolist() == [False] * len(stored)
+    assert stored.n_unpaired_electrons.isna().all()
+    json.dumps(conflicts, allow_nan=False)
+
+
+def test_conflict_examples_are_bounded_without_truncating_map_counts(
+    tmp_path, monkeypatch
+):
+    from molsysmt._private import ccd_descriptor
+
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    monkeypatch.setattr(ccd_descriptor, "_WITNESS_LIMIT", 2)
+    result, view = _construct(_alternating_ring(), return_recorda=True)
+    diagnostic = result["report"]["descriptor"]["chemistry_conflicts"]
+    assert diagnostic["witnesses_truncated"] and len(diagnostic["witnesses"]) == 2
+    assert diagnostic["matches_by_field"] == {"atom_is_aromatic": 12}
+    assert all(w["n_matches"] == 12 for w in diagnostic["witnesses"])
+    saved = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]["chemical_template"]
+    assert saved["chemistry_conflicts"] == diagnostic
+    assert saved["n_graph_matches"] == 12 and saved["search_complete"]
+
+
+def test_zero_graph_matches_are_distinct_from_incompatible_assignments():
+    block = _reference("CO")
+    block.getObj("pdbx_chem_comp_descriptor").setValue("CN", "descriptor", 0)
+    rejected = _construct(block)["report"]["descriptor"]
+    assert rejected["n_graph_matches"] == 0
+    assert rejected["chemistry_conflicts"] == dict(
+        reason="no_graph_match",
+        matches_by_field={},
+        witnesses=[],
+        witnesses_truncated=False,
+    )
+    accepted = _construct(_reference("CO"))["report"]["descriptor"]
+    assert (
+        "chemistry_conflicts" not in accepted
+        and accepted["assignment_consensus_complete"]
+    )

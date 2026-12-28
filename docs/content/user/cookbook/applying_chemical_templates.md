@@ -81,6 +81,12 @@ Conflicting source charges, different graphs or incomplete reference declaration
 must not be overwritten to make the assessment pass. The default
 `require_same_graph` remains active; graph completion is a separate explicit choice.
 
+If the descriptor check rejects every map, inspect
+`definition["report"]["descriptor"]["chemistry_conflicts"]` when present.
+Use the witness atom IDs to compare the original declarations with the
+perceived values. Stop before application when they disagree. Normalizing
+bond orders cannot resolve a disagreement in atom aromaticity.
+
 For strict correspondence, start with a constructed canonical descriptor.
 On an earlier sparse copy, repeat the assessment and apply the compatible
 template by the verified atom map. This fills missing stereo declarations

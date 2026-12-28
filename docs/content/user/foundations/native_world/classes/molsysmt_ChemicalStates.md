@@ -92,6 +92,11 @@ reference's chemical state replace an observed pose or determine its bound
 protonation. Inspect missing/conflicting declarations and validate an explicit
 correspondence before application. See {ref}`Tutorial_Get_Chemical_Template`.
 
+For a canonical CCD descriptor rejected on chemical grounds, the construction
+report can contain `descriptor.chemistry_conflicts`. Its witnesses refer to the
+original CCD rows. Perceived aromaticity in the diagnostic leaves the stored
+atom flags unchanged.
+
 A new collection contains zero states. `append_state()` explicitly creates an
 unknown state; an empty bond table does not establish that no bonds exist.
 No editing method creates a state implicitly. A single state resolves as the

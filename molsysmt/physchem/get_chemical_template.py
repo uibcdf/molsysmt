@@ -101,6 +101,16 @@ def get_chemical_template(
     unresolved potential configurations remain unassessed. Strict graph
     correspondence independently verifies the complete chemical context.
 
+    For a completed search with no chemically compatible assignment, inspect
+    ``report["descriptor"]["chemistry_conflicts"]``. A search with zero graph
+    matches has reason ``no_graph_match``. Otherwise ``matches_by_field`` counts
+    each rejected map once per differing field. Up to 32 witnesses identify
+    distinct source rows, fields and descriptor values. Each gives the number
+    of maps exhibiting that discrepancy and a representative descriptor index
+    when applicable. All indices are zero-based. Atom comparisons distinguish
+    the effective CCD criterion, the sanitized CCD graph and the parsed
+    descriptor. ``witnesses_truncated`` affects only the examples.
+
     Local catalogue scanning retains selected component bytes; the full resource
     hash and selected definition hash describe different byte universes. Input
     source bytes are not an executable plan or authentication token. Optional
@@ -169,11 +179,18 @@ def get_chemical_template(
             software=report["software"],
             reasons=sorted({issue["reason"] for issue in report["issues"]}),
             n_stereo_disagreements=len(descriptor.get("stereo_disagreements", [])),
+            **(
+                {"chemistry_conflicts": descriptor["chemistry_conflicts"]}
+                if "chemistry_conflicts" in descriptor
+                else {}
+            ),
             **{
                 key: descriptor.get(key)
                 for key in (
                     "assignment_consensus_complete",
                     "n_compatible_matches",
+                    "n_graph_matches",
+                    "search_complete",
                     "n_potential_stereo_sites",
                     "n_unresolved_stereo_sites",
                     "n_unspecified_output_atoms",

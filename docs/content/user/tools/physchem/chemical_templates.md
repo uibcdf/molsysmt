@@ -111,6 +111,26 @@ the template share unique atom labels. The existing assessment below must still
 validate their chemistry and graph. See the
 {ref}`CCD application recipe <cookbook-ccd-reference-template>`.
 
+### Diagnosing rejected descriptor maps
+
+When the report lists `descriptor_chemistry_conflict`, inspect
+`report["descriptor"]["chemistry_conflicts"]`. The reason `no_graph_match`
+means that no correspondence reached the field checks. For
+`incompatible_assignments`, `matches_by_field` counts each rejected map once
+per differing field, even if several atoms disagree. Counts for different
+fields can overlap. The first 32 distinct examples are retained in
+`witnesses`. The flag `witnesses_truncated` describes this list only.
+
+For an atom disagreement, look up the original CCD row by `source_index`
+and `source_atom_id`. Compare `source_value` and its `source_origin` with
+`sanitized_ccd_value` and `descriptor_value`. RDKit can perceive the same
+aromatic ring in both graphs while the CCD atom flags still disagree with
+that perception. A witness gives one representative descriptor index and
+the number of maps exhibiting the same discrepancy. Source indices refer
+to the original definition before hydrogen projection. Both axes start at
+zero. Capture with `return_recorda=True` to retain this summary under
+`outputs.chemical_template`.
+
 ## Transferring stereo declarations
 
 Explicit atom stereochemistry is transferred when declared as `R`, `S`, `r`,
