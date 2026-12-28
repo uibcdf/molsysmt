@@ -47,6 +47,18 @@ def model_axis(item):
     return numbers, original_labels or ({0: None} if size else {})
 
 
+def unreduced_atom_count(item):
+    """Return the row count only when each row is one retained atom."""
+    sites = item.getObj("atom_site")
+    if sites is None or not sites.hasAttribute("label_alt_id"):
+        return None
+    alternate = sites.getAttributeList().index("label_alt_id")
+    if any(row[alternate] not in (".", "?", "") for row in sites.data):
+        return None
+    _, labels = model_axis(item)
+    return len(sites.data) if len(labels) == 1 else None
+
+
 def project_ensemble(item, **options):
     """Require one shared atom inventory before projecting a domain or file."""
     from molsysmt._private.smonitor import StructuralInconsistencyError

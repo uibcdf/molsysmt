@@ -129,12 +129,12 @@ def _convert_one_to_one(
 ):
     """Internal helper: convert a single input from one form to another (one-to-one path)."""
 
-    from molsysmt._private.conversion_route import selection_input
+    from molsysmt._private.conversion_route import select_for_conversion
     from molsysmt.attribute import attributes
     from molsysmt.element import _element_indices
     from molsysmt.form import _dict_modules, load_converter
 
-    from . import get, has_attribute, select
+    from . import get, has_attribute
 
     output = None
     destination = canonical_target_form(to_form)
@@ -201,18 +201,10 @@ def _convert_one_to_one(
                         )
                     break
                 if not is_all(selection):
-                    source, rows = selection_input(
-                        molecular_system, from_form, structure_indices, options
+                    conversion_arguments[axis] = select_for_conversion(
+                        molecular_system, from_form, element, selection,
+                        structure_indices, syntax, options,
                     )
-                    conversion_arguments[axis] = select(
-                        source,
-                        element=element,
-                        selection=selection,
-                        structure_indices=rows,
-                        syntax=syntax,
-                        skip_digestion=True,
-                    )
-                    del source
                 else:
                     conversion_arguments[axis] = "all"
                 break

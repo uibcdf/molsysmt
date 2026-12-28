@@ -116,36 +116,65 @@ def selection_structures(source, structure_indices, options):
     return structure_indices
 
 
-def selection_input(item, source, structure_indices, options):
-    """Resolve selection against the same connectivity policy as the export."""
-    if options.get("get_missing_bonds") is False and source in {
-        "string:pdb_id",
-        "string:alphafold_id",
-        "mmcif.PdbxContainers.DataContainer",
-        "file:cif",
-        "file:cif.gz",
-        "file:bcif",
-        "file:bcif.gz",
-    }:
+def select_for_conversion(
+    item, source, element, selection, structure_indices, syntax, options
+):
+    """Resolve the selection on the export inventory with its bond policy."""
+    from molsysmt._private.variables import is_iterable_of_integers
+    from molsysmt.basic import select
+
+    entry = source in {"string:pdb_id", "string:alphafold_id"}
+    positions = (
+        entry
+        and element == "atom"
+        and syntax == "MolSysMT"
+        and is_iterable_of_integers(selection)
+    )
+    container = "mmcif.PdbxContainers.DataContainer"
+    declared_only = options.get("get_missing_bonds") is False and (
+        entry
+        or source in {container, "file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
+    )
+    rows = selection_structures(source, structure_indices, options)
+    if positions or declared_only:
         from molsysmt.form import _dict_modules, load_converter
         from molsysmt.form.mmcif_PdbxContainers_DataContainer._model_axis import (
             project_ensemble,
+            unreduced_atom_count,
         )
 
-        # Both validation of positions and expression evaluation can otherwise
-        # invoke the default reader before the requested policy takes effect.
-        container = "mmcif.PdbxContainers.DataContainer"
+        document = item
         if source != container:
             module = _dict_modules[source]
             reader = load_converter(module, module._convert_to[container])
-            reader_options = (
-                {"copy_if_all": False}
-                if source in {"string:pdb_id", "string:alphafold_id"}
-                else {}
+            reader_options = {"copy_if_all": False} if entry else {}
+            document = reader(item, skip_digestion=True, **reader_options)
+
+        # A simple entry needs only a bounds check before the actual export.
+        if positions and (count := unreduced_atom_count(document)) is not None:
+            from molsysmt.basic._index_validation import validate_element_indices
+
+            return validate_element_indices(
+                item,
+                selection,
+                element,
+                "selection",
+                "molsysmt.select",
+                count_getter=lambda _: count,
             )
-            item = reader(item, skip_digestion=True, **reader_options)
-        native = project_ensemble(
-            item, structure_indices=structure_indices, get_missing_bonds=False
-        )
-        return native, "all"
-    return item, selection_structures(source, structure_indices, options)
+
+        # A graph-dependent selection must not invoke the default reader.
+        if declared_only:
+            item = project_ensemble(
+                document, structure_indices=structure_indices, get_missing_bonds=False
+            )
+            rows = "all"
+
+    return select(
+        item,
+        element=element,
+        selection=selection,
+        structure_indices=rows,
+        syntax=syntax,
+        skip_digestion=True,
+    )

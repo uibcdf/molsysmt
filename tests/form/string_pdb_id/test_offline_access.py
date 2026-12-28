@@ -555,3 +555,11 @@ def _check_entry_getters(identifier, adapter, local):
                     )
                 else:
                     np.testing.assert_equal(actual, expected, err_msg=name)
+
+
+def test_bounds_use_the_model_axis_instead_of_row_count(replay):
+    from molsysmt._private.smonitor import ArgumentError
+
+    # 1L2Y has 38 models. Position 304 is absent even though row 304 exists.
+    with pytest.raises(ArgumentError):
+        msm.convert(ENSEMBLE, selection=[304])

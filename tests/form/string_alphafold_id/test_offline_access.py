@@ -419,3 +419,45 @@ def test_recorded_sequence_is_from_the_matched_descriptor(replay, monkeypatch, t
         "metadata_sha256": sha256(json.dumps(rows).encode()).hexdigest(),
         "n_positions": len(SEQ),
     }
+
+
+@pytest.mark.parametrize("infer", [True, False])
+def test_index_bounds_do_not_rebuild_a_simple_entry(replay, monkeypatch, infer):
+    from importlib import import_module
+
+    from molsysmt._private.smonitor import ArgumentError
+
+    module = import_module(
+        "molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys"
+    )
+    original = module.to_molsysmt_MolSys
+    reads = []
+
+    def observe(*args, **kwargs):
+        reads.append(kwargs.get("get_missing_bonds", True))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(module, "to_molsysmt_MolSys", observe)
+    with pytest.raises(ArgumentError):
+        msm.convert(ID, selection=[0, 596], get_missing_bonds=infer)
+    assert reads == []
+    system = msm.convert(ID, selection=[0, 8, 595], get_missing_bonds=infer)
+    assert system.topology.atoms.atom_id.tolist() == ["1", "9", "596"]
+    assert reads == [infer]
+
+
+@pytest.mark.parametrize("infer", [True, False])
+def test_bounds_follow_primary_sites_when_a_model_has_alternates(monkeypatch, infer):
+    from molsysmt._private.smonitor import ArgumentError
+    from molsysmt.form.string_alphafold_id import _entry
+    from tests.form.mmcif_PdbxContainers_DataContainer.test_primary_occupancy import (
+        _container,
+    )
+
+    # Three rows represent two atoms. The second row supplies the first atom.
+    document = _container([[0.3, 0.7, 1.0]], alternatives=True)
+    monkeypatch.setattr(_entry, "_read_container", lambda item: (document, {}))
+    with pytest.raises(ArgumentError):
+        msm.convert(ID, selection=[2], get_missing_bonds=infer)
+    result = msm.convert(ID, selection=[0], get_missing_bonds=infer)
+    assert result.topology.atoms.atom_id.tolist() == ["2"]
