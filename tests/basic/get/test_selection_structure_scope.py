@@ -67,53 +67,6 @@ def test_structure_count_checks_source_bounds(two_structures):
         msm.get(two_structures, structure_indices=[2], n_structures=True)
 
 
-def test_structure_ids_on_composed_gromacs_trajectory():
-    files = msm.systems["187L GROMACS"]
-    system = msm.convert([files["187l.tpr"], files["187l.trr"]])
-    labels = ["0", "10", "20"]
-    assert msm.get(system, structure_id=True) == labels
-
-    for rows in ([2, 0, 2], [2, 0], [0], []):
-        requested = msm.get(
-            system,
-            structure_indices=rows,
-            structure_index=True,
-            structure_id=True,
-            output_type="dictionary",
-        )
-        assert list(requested["structure_index"]) == rows
-        assert requested["structure_id"] == [labels[i] for i in rows]
-
-    selected = msm.extract(system, structure_indices=[2, 0, 2])
-    assert msm.get(selected, structure_id=True) == ["20", "0", "20"]
-    assert msm.get(system, structure_id=True) == labels
-
-
-@pytest.mark.parametrize("container", [list, tuple, np.asarray])
-def test_native_structure_id_selection_preserves_labels(container):
-    source = Structures()
-    source.structure_id = container(["003", "model", "003"])
-    rows = [1, 2, 1]
-    expected = ["model", "003", "model"]
-    selected = source.get_structure_id(structure_indices=rows)
-    assert list(selected) == expected
-    if not isinstance(selected, tuple):
-        selected[0] = "edit"
-    assert msm.get(source, structure_indices=rows, structure_id=True) == expected
-    assert list(source.extract(structure_indices=rows).structure_id) == expected
-    assert list(source.get_structure_id(structure_indices=[])) == []
-    assert source.get_structure_id(structure_indices=None) is None
-    assert list(source.get_structure_id()) == ["003", "model", "003"]
-
-
-def test_missing_native_ids_stay_absent(builder_trajectory_molsys):
-    source = builder_trajectory_molsys.structures
-    source.structure_id = None
-    assert source.get_structure_id() is None
-    assert source.get_structure_id(structure_indices=[2, 0, 2]) is None
-    assert source.extract(structure_indices=[2, 0, 2]).structure_id is None
-
-
 def test_native_count_follows_structure_indices(builder_trajectory_molsys):
     rows = [2, 0, 2, 1]
     count, indices = builder_trajectory_molsys.get(

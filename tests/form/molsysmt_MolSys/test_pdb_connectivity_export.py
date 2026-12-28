@@ -91,13 +91,18 @@ def test_recorda_tracks_written_edges_and_continuations(tmp_path, monkeypatch):
     )
 
 
-def test_export_keeps_selected_model_labels_from_a_list(builder_trajectory_molsys):
+@pytest.mark.parametrize(
+    "rows, expected", [("all", ["5", "12", "42"]), ([2, 0], ["42", "5"])]
+)
+def test_export_keeps_selected_model_labels_from_a_list(
+    builder_trajectory_molsys, rows, expected
+):
     system = builder_trajectory_molsys
     system.structures.structure_id = ["5", "12", "42"]
-    text = msm.convert(system, to_form="string:pdb_text", structure_indices=[2, 0])
+    text = msm.convert(system, to_form="string:pdb_text", structure_indices=rows)
     assert [
         line.split()[1] for line in text.splitlines() if line.startswith("MODEL")
-    ] == ["42", "5"]
+    ] == expected
     assert system.structures.structure_id == ["5", "12", "42"]
 
 

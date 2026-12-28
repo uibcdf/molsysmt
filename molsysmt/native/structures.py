@@ -1334,9 +1334,11 @@ class Structures(NativeQueries):
 
         tmp_item = Structures()
 
-        tmp_item.structure_id = self.get_structure_id(
-            structure_indices=structure_indices, skip_digestion=True
-        )
+        if self.structure_id is not None:
+            if is_all(structure_indices):
+                tmp_item.structure_id = deepcopy(self.structure_id)
+            else:
+                tmp_item.structure_id = deepcopy(self.structure_id[structure_indices])
 
         if self.time is not None:
             if is_all(structure_indices):
@@ -1392,9 +1394,7 @@ class Structures(NativeQueries):
             if is_all(structure_indices):
                 sites = self.alternate_location
             elif isinstance(self.alternate_location, np.ndarray):
-                sites = self.alternate_location[
-                    np.asarray(structure_indices, dtype=int)
-                ]
+                sites = self.alternate_location[np.asarray(structure_indices, dtype=int)]
             else:
                 sites = [self.alternate_location[index] for index in structure_indices]
             tmp_item.alternate_location = _remap_alternate_atom_indices(
@@ -1835,29 +1835,12 @@ class Structures(NativeQueries):
 
     @arg_digest()
     def get_structure_id(self, structure_indices="all", skip_digestion=False):
-        """Selecting stored structure labels in the requested positional order.
-
-        Parameters
-        ----------
-        structure_indices : int, array-like, 'all' or None, default='all'
-            Zero-based structure positions. Order and repetitions are retained.
-        skip_digestion : bool, default=False
-            Whether to skip validation of already digested arguments.
-
-        Returns
-        -------
-        list, tuple, numpy.ndarray or None
-            Detached labels in their original container, or None if the IDs
-            are absent or the structure query is suppressed.
-        """
-        labels = self.structure_id
-        if structure_indices is None or labels is None:
-            return None
         if is_all(structure_indices):
-            return deepcopy(labels)
-        if isinstance(labels, (list, tuple)):
-            return type(labels)(labels[i] for i in structure_indices)
-        return labels[structure_indices].copy()
+            return self.structure_id.copy()
+        else:
+            return self.structure_id[structure_indices].copy()
+
+        pass
 
     @arg_digest()
     def set_structure_id(
