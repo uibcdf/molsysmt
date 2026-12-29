@@ -86,6 +86,57 @@ bare radians and degrees fail with `form="quantities"`, including the
 context with radians as the standard. Numeric measurements round-trip.
 The client checks above use Pint as the output form.
 
+### Quantities output on 29 December 2026
+
+The [provider fix](https://git.uibcdf.org/MolI/pyunitwizard/commit/63994f6d81157e9ab9d21edeefb18402f84c938b)
+passed a separate MolSysMT replay on Linux, Python 3.14.10, Pint 0.25.3
+and quantities 0.17.0. The source archive and the optional wheel were
+on a private import path. Both imported paths were checked. The shared
+environment and controlled 0.29.7 pin stayed unchanged. Keep Pint output
+on the tag for angular standards. The following control requires the fix.
+It checks angles, dimensions and magnitudes using quantities itself and
+checks the input arrays after all six calls.
+
+```python
+import numpy as np
+import quantities as pq
+import molsysmt as msm
+
+puw = msm.pyunitwizard
+previous = puw.configure.get_default_form()
+with puw.context(default_form="quantities", standard_units=["nm", "ps", "radian", "dimensionless"]):
+    for symbol in ("nm", "radian", "degree"):
+        puw.unit(symbol, form="quantities")
+    angle = puw.standardize(pq.Quantity(180.0, units="degree"))
+    np.testing.assert_allclose(angle.rescale("radian").magnitude, np.pi)
+    for unit, factor in (("nm", 1), ("angstrom", 10), ("pm", 1000)):
+        expected = np.array([2.0, 3.0, 4.0])
+        lengths = pq.Quantity(factor * expected, units=unit)
+        box = pq.Quantity(np.diag(factor * expected), units=unit)
+        angles = pq.Quantity([90., 90., 90.], units="degree")
+        built = msm.pbc.get_box_from_lengths_and_angles(lengths, angles)
+        reduced = msm.pbc.reduce_triclinic_box(box)
+        measured = msm.pbc.get_lengths_from_box(box)
+        sides, theta = msm.pbc.get_lengths_and_angles_from_box(box)
+        volume = msm.pbc.get_volume_from_box(box)
+        product = msm.pbc.get_volume_from_lengths_and_angles(lengths, angles)
+        for result in (built, reduced):
+            np.testing.assert_allclose(result.rescale("nm").magnitude, [np.diag(expected)])
+        for result in (measured, sides):
+            np.testing.assert_allclose(result.rescale("nm").magnitude, [expected])
+        np.testing.assert_allclose(theta.rescale("radian").magnitude, [[np.pi/2]*3], atol=5e-7)
+        for result in (volume, product):
+            np.testing.assert_allclose(result.rescale("nm**3").magnitude, [24.])
+        np.testing.assert_array_equal(lengths.magnitude, factor * expected)
+        np.testing.assert_array_equal(box.magnitude, np.diag(factor * expected))
+        np.testing.assert_array_equal(angles.magnitude, [90., 90., 90.])
+assert puw.configure.get_default_form() == previous
+```
+
+The same isolated provider passed all 78 tests in the smaller selection
+described above with `pytest-receptor`. The explicit output control is
+separate because the ordinary tests restore Pint between calls.
+
 ## Progress — 2026-08-14
 
 The first migrated family no longer depends on an unreleased sibling revision.

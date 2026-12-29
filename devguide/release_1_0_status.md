@@ -50,8 +50,11 @@ PyUnitWizard 0.29.7. With quantities 0.17.0 and Pint output, 1,041
 offline tests and doctests passed. The shared editable provider is
 older and lacks the optional backend. Verify the actual provider
 before qualifying this path. Check original inputs before reusing
-affected stored values. Follow [PyUnitWizard #113](https://git.uibcdf.org/MolI/pyunitwizard/issues/113)
-for angular standards with quantities output.
+affected stored values. The [isolated replay](pending_proposals/adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md#quantities-output-on-29-december-2026)
+of [PyUnitWizard #113](https://git.uibcdf.org/MolI/pyunitwizard/issues/113)
+passed on provider commit `63994f6` with quantities output for all six
+operations across three length units. Retain Pint output on 0.29.7
+when using angular standards.
 
 #### Chemical, sequence and coordinate access on 29 December 2026
 
