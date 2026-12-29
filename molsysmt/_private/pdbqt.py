@@ -31,7 +31,7 @@ def read(item, *, text=False):
         return dict(handler._document.first)
 
 
-def parse(payload):
+def parse(payload, *, generated_sites=None):
     """Validate fixed-column atoms and a single, balanced ligand tree."""
     atoms, bodies, branches, stack, remarks = [], [[]], [], [], []
     serials = {}
@@ -60,7 +60,8 @@ def parse(payload):
                 if len(labels) != 1:
                     raise ValueError("exactly one AutoDock atom type is required")
                 label = labels[0]
-                element = decode_atom_ff_type(label, "autodock4")
+                site = generated_sites is not None and label == "W"
+                element = None if site else decode_atom_ff_type(label, "autodock4")
                 occupancy = float(line[54:60]) if line[54:60].strip() else None
                 b_factor = float(line[60:66]) if line[60:66].strip() else None
             except (ValueError, IndexError) as error:
@@ -82,6 +83,26 @@ def parse(payload):
             residue_id = line[22:26].strip()
             if not name or (residue_id and not residue_id.lstrip("-").isdigit()):
                 fail(f"{context}: invalid atom name or residue serial.")
+            if site:
+                if not root_seen or charge != 0:
+                    fail(f"{context}: generated W requires a ligand tree and zero charge.")
+                # Reserve its serial for collision checks. A site can never be
+                # a physical fragment member or either endpoint of a branch.
+                serials[serial] = None
+                generated_sites.append(
+                    dict(
+                        input_row_index=len(serials) - 1,
+                        line_index=line_number - 1,
+                        serial=serial,
+                        atom_name=name,
+                        atom_ff_type=label,
+                        coordinates_angstrom=coordinates,
+                        fragment_index=body,
+                        branch_serials=list(stack[-1][:2]) if stack else None,
+                        pdbqt_line=line,
+                    )
+                )
+                continue
             index = len(atoms)
             serials[serial] = index
             bodies[body].append(index)

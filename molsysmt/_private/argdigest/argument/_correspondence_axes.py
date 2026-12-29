@@ -42,6 +42,8 @@ CALLERS = {
     "molsysmt.build.add_missing_virtual_sites.add_missing_virtual_sites",
     "molsysmt.form.file_pdbqt.read_poses.read_poses",
     "molsysmt.form.string_pdbqt_text.read_poses.read_poses",
+    "molsysmt.form.file_pdbqt.read_hydrated_poses.read_hydrated_poses",
+    "molsysmt.form.string_pdbqt_text.read_hydrated_poses.read_hydrated_poses",
     "molsysmt.native.pdbqt_file_handler.read_poses",
     "molsysmt.native.pdbqt_file_handler.PDBQTFileHandler.read_poses",
     "molsysmt.native.pdbqt_file_handler.get_coordinates",

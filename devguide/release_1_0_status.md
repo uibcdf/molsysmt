@@ -26,9 +26,10 @@ because an empty selection could silently skip a coordinate edit.
 On 4W59 both spellings now recover the same eight or 59 atoms. The
 provider checks include exact labels and Recorda readback. The upstream
 alternate-coordinate check remains with PharmacophoreMT.
-[PDBQT generated sites](https://git.uibcdf.org/MolI/molsysmt/issues/807)
-need a separate read path before BindingMT can use these documents.
-Keep the normal chemical reader strict.
+[PDBQT generated sites](pending_proposals/pdbqt_generated_sites.md)
+now have an explicit reader. Both 1UW6 controls kept serial 14 and
+returned W sites 13 and 15 separately. Ordinary chemical conversion
+stays strict. BindingMT reception is pending.
 
 #### SMILES and sequence inventories on 28 December 2026
 

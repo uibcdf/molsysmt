@@ -202,6 +202,18 @@ molsysmt.form.string_pdbqt_text.read_poses:
   summary: "Reads pose coordinates against a known source and completed export map. Absent H coordinates are never invented."
   doc_ref: "{func}`molsysmt.form.string_pdbqt_text.read_poses`"
 
+molsysmt.form.file_pdbqt.read_hydrated_poses:
+  name: "msm.form.file_pdbqt.read_hydrated_poses"
+  first_introduced_in: "Common_Core/19_Structures_and_Trajectories.ipynb"
+  summary: "Separates generated W sites from physical ligand rows and preserves pose maps."
+  doc_ref: "{func}`molsysmt.form.file_pdbqt.read_hydrated_poses`"
+
+molsysmt.form.string_pdbqt_text.read_hydrated_poses:
+  name: "msm.form.string_pdbqt_text.read_hydrated_poses"
+  first_introduced_in: "Common_Core/19_Structures_and_Trajectories.ipynb"
+  summary: "Reads a hydrated PDBQT text with explicit row and serial maps."
+  doc_ref: "{func}`molsysmt.form.string_pdbqt_text.read_hydrated_poses`"
+
 molsysmt.build.merge_nonpolar_hydrogens:
   name: "msm.build.merge_nonpolar_hydrogens"
   first_introduced_in: "Common_Core/12_Building_Repairing_and_Auditing_Systems.ipynb"

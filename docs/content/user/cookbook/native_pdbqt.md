@@ -98,6 +98,16 @@ bond. Formal charges, aromaticity and implicit hydrogen assignments are not
 inferred. Graph-dependent scientific tools requiring complete connectivity
 must obtain that chemistry from another explicit source.
 
+### Checking a ligand with generated W sites
+
+When the prepared file contains AutoDock `W` rows, call
+`data = msm.form.file_pdbqt.read_hydrated_poses(path)` first. Use
+`data["physical_pdbqt_text"]` for the atom queries above. Inspect
+`data["report"]["input_row_to_physical_atom_index"]` before joining
+external values. A `None` marks a generated site. A polar hydrogen
+can follow that site, so trimming the final rows can lose real atoms.
+See {ref}`Tutorial_Read_PDBQT_Poses` for the pose and branch maps.
+
 ## Keeping the tree separately
 
 The torsion tree has schema `molsysmt.pdbqt-torsion-tree@1`. It contains the

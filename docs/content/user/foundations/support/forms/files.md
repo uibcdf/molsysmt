@@ -128,6 +128,11 @@ retained separately and explicitly omitted when projecting to MolSys. No
 chemical preparation is performed. See {ref}`cookbook-native-pdbqt` for writer
 requirements, hydrogen policy, selection, strict reports and unsupported dialects.
 
+An AutoDock `W` site is a generated position. Ordinary chemical conversion
+rejects it. Use {func}`molsysmt.form.file_pdbqt.read_hydrated_poses` to keep
+those records separately and query the physical ligand by its original
+serials. See {ref}`Tutorial_Read_PDBQT_Poses` for the maps and limitations.
+
 For `file:inpcrd`, `msm.get(molsys, element="atom", atom_index=True)`
 returns positions on the source coordinate-file axis. A selection such as
 `[2, 0, 2]` retains that order and repetition without renumbering. An index-only

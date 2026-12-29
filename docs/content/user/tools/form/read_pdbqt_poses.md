@@ -155,6 +155,65 @@ on PDBQT also support homogeneous MODEL ensembles, but retain only declared
 partial chemistry. They do not implicitly use the known-source reader.
 For selected coordinate blocks, see {ref}`Tutorial_Form_PDBQTFileHandler`.
 
+## Separating generated W sites before reading physical atoms
+
+For a prepared AutoDock ligand or its raw poses, use
+{func}`molsysmt.form.file_pdbqt.read_hydrated_poses` or
+{func}`molsysmt.form.string_pdbqt_text.read_hydrated_poses`.
+The experimental reader requires an explicit ligand tree and at least one
+zero-charge `W` per model. It checks all models, including unselected ones.
+The atom identities, W rows and branch assignments must agree across poses.
+
+In this synthetic example the reader places the second pose first.
+The output text must represent at least one model with unique labels,
+so the selection must be nonempty and contain no repeated positions.
+
+```python
+import molsysmt as msm
+
+body = """ROOT
+ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00     0.000 C
+ATOM      7 WAT  LIG A   1       2.000   0.000   0.000  1.00  0.00     0.000 W
+ENDROOT
+TORSDOF 0
+"""
+second = body.replace("2.000", "3.000")
+text = f"pdbqt_text:MODEL 10\n{body}ENDMDL\nMODEL 20\n{second}ENDMDL\n"
+data = msm.form.string_pdbqt_text.read_hydrated_poses(text, structure_indices=[1, 0])
+physical = data["physical_pdbqt_text"]
+types = msm.get(physical, element="atom", atom_ff_type=True)
+assert list(types) == ["C"]
+hydrated = data["report"]
+assert hydrated["poses"][0]["input_structure_index"] == 1
+assert hydrated["poses"][0]["model_id"] == "20"
+for site in hydrated["poses"][0]["sites"]:
+    row = site["input_row_index"]
+    assert hydrated["input_row_to_physical_atom_index"][row] is None
+    print(site["serial"], site["coordinates_nm"], site["branch_serials"])
+```
+
+The JSON-compatible report uses schema `molsysmt.pdbqt_hydrated_poses@1`.
+Its SHA-256 values cover the UTF-8 input and physical output bytes without
+the `pdbqt_text:` prefix. Row indices count only ATOM and HETATM records,
+starting at zero in each model. Serial numbers are positive integers from
+the file. The report keeps both `input_row_serials` and `physical_atom_serials`.
+`physical_atom_index_to_input_row` is the inverse on physical rows.
+These correspondences end at the prepared ligand. A chemical source
+requires its own validated map.
+
+Each pose links its `output_structure_index` to the input position and
+original `model_id` (a string, or `None` for an unwrapped ligand).
+Each W retains its original line without the line ending, type, coordinates
+in nm, fragment index and enclosing branch's parent and child serials.
+Root sites have `branch_serials=None`. No site receives a physical atom
+index. Retained hydrogens, serials and branch endpoints stay unchanged.
+Blank charges, sites as branch endpoints and postprocessed subsets are
+outside this profile. There is no hydrated writer or coordinate update for W.
+
+With `return_recorda=True`, unpack `data, receipt`. Inspect
+`receipt.operations[0]["outputs"]["hydrated_pdbqt"]` for both hashes and
+counts. Keep the report for individual rows and coordinates.
+
 :::{seealso}
 :class: dropdown
 

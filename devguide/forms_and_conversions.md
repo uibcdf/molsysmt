@@ -2289,6 +2289,17 @@ area boundaries explicitly use angstrom and angstrom squared through PyUnitWizar
 AutoDock labels decode to chemical element `atom_type`; they remain separate
 `atom_ff_type` data. Formal charges and aromaticity are not inferred.
 
+Only the explicit `read_hydrated_poses` file and text readers accept
+generated `W` rows. Validate the original ligand grammar and unique
+serials before removing any row. Check the complete physical ensemble
+through the ordinary parser before serializing a nonempty, unique subset.
+Preserve prepared serials, physical order, MODEL labels, HD atoms and branch
+endpoints. Report W rows, positions in nm and enclosing fragments separately.
+Reject nonzero or missing W charges and site identity or branch drift.
+The report maps prepared rows only. There is no hydrated writer, chemical
+source inference or implicit projection of site coordinates. See the
+[row and pose contract](../docs/content/user/tools/form/read_pdbqt_poses.md).
+
 Only BRANCH edges are declared covalent evidence, with unknown order.
 Connectivity is always partial. Native domains have no general torsion store;
 public format `get_torsion_tree` returns a detached typed/indexed dictionary
