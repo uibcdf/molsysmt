@@ -119,6 +119,14 @@ between multiple molecules. The
 explains the partial inventory, and {ref}`FASTA adapter <Tutorial_Form_file_fasta>`
 documents its conversion contract.
 
+For FASTA and PIR, use `msm.get(path, element="chain", group_index=True)`
+before comparing positions. For records containing `AC`, an empty sequence
+and `GQE`, the result is `[[0, 1], [], [2, 3, 4]]`. The middle entry keeps
+the third sequence at chain index 2 even if its ID repeats the first.
+Use `msm.Iterator(path, element="chain", group_index=True, chunk=2)`
+to read the same mapping in batches. Keep the original
+{ref}`PIR records <Tutorial_Form_file_pir>` when you need their type tags.
+
 ## Keeping the experimental construct during extraction
 
 Read `reference = msm.topology.get_deposited_sequence(source)` before extracting

@@ -46,8 +46,8 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:psf`** | `.psf` | CHARMM topology file | `openmm_CharmmPsfFile` | Full Topology Parsing |
 | **`file:crd`** | `.crd` | CHARMM coordinate file | `openmm_CharmmCrdFile` | Full Coordinate Parsing |
 | **`file:smi`** | `.smi` | SMILES records with optional names | RDKit for graph operations | Atom indices span records in file order |
-| **`file:fasta`** | `.fasta` / `.fa` | FASTA sequence records | Biopython | Sequence queries and conversion |
-| **`file:pir`** | `.pir` | PIR sequence records | Biopython | Sequence queries and conversion |
+| **`file:fasta`** | `.fasta` / `.fa` | FASTA sequence records | Biopython | Record and group queries, iteration and conversion |
+| **`file:pir`** | `.pir` | PIR sequence records | Biopython | Record and group queries, iteration and conversion |
 | **`file:xyz`** | `.xyz` | MolSysMT Cartesian dump in nm with structure and atom counts | Native ASCII reader | Indexed structure blocks |
 | **`file:xyznpy`** | `.xyznpy` | NumPy shape record and coordinate array in nm | Native NumPy reader | Memory-mapped structure blocks |
 | **`file:sdf`** | `.sdf` | Single-record V2000/V3000, experimental subset | Native CTAB Parser, no RDKit required | One Record |
@@ -113,6 +113,9 @@ the complete file inventory, including written hydrogens. Whole-file
 copies retain the original text. Use a graph or a string destination to
 extract a subset. Check the conversion report for omitted record names
 and atom maps. See {ref}`SMILES comparisons <Cookbook_SMILES_H>`.
+Convert the file directly to `molsysmt.MolSys` to keep the origin of each
+supported covalent multiplicity. The {ref}`chemical audit <Tutorial_Chemical_Readiness>`
+explains how to inspect the result across records.
 
 ## Prepared docking records
 
@@ -132,18 +135,22 @@ query uses header metadata without loading coordinates. These positions do not
 provide atom IDs, names, groups, bonds or chemical assignments; those require
 a compatible topology. See {ref}`Tutorial_Form_file_inpcrd`.
 
-FASTA and PIR record axes use zero-based chain and entity indices. Source record
+FASTA and PIR record axes use zero-based chain, molecule and entity indices. Source record
 IDs are string labels, independent of their positions. Index queries preserve
 selection order and repetitions; an empty file or selection has an empty axis.
 The existing optional Biopython reader supplies sequence record counts without
 constructing atom-level chemistry. A single query shares the parsed records
-across attributes. A later call reads the file again.
+across attributes. A later call reads the file again. Use `msm.Iterator`
+to visit the groups or the records in batches from a single snapshot.
+Each empty record keeps its own position on the record axes.
 
 Convert the complete file directly to `biopython.SeqRecord` to keep record
 headers. Multiple records produce an ordered list even when two IDs coincide.
 The same list convention applies to plain sequences, which drop the headers.
-A FASTA converted first to a native topology retains separate chains, but
-asking that inventory for a single sequence joins the contributing groups.
+In a native protein topology, FASTA uses alphabetic chain IDs and PIR
+retains the record IDs. Both assign local entity IDs. Asking that
+inventory for a single sequence joins the contributing groups. Keep
+the PIR records if you need the type annotations.
 See {ref}`Tutorial_Form_file_fasta` and
 {ref}`Tutorial_Form_file_pir`.
 

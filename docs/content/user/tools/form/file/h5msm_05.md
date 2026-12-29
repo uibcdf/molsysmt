@@ -254,8 +254,15 @@ Chemical-state layer schema 3 stores the optional UTF-8 column
 `/chemical_states/<state_index>/bonds/bond_order_evidence` with the standard
 nullable column encoding. Its rows follow the bond table of that state.
 The layer can also retain preparation history. Current readers accept
-schemas 1, 2 and 3. Use a reader that supports schema 3 to open files with
-this column, including when the root version is 0.5 or 0.6.
+schemas 1 through 4. An integer origin requires schema 3 or later.
+
+Schema 4 adds the nullable UTF-8 column `multiplicity_basis` on the same
+bond axis. It carries source evidence for an effective multiplicity,
+including aromaticity without an integer order. The optional
+`multiplicity_basis__is_null` mask identifies rows without that evidence.
+Any state carrying the column requires a reader supporting schema 4,
+including for roots 0.5 and 0.6. The
+{ref}`chemical audit <Tutorial_Chemical_Readiness>` explains the values.
 
 ### Preparation history
 

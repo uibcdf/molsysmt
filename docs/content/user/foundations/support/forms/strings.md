@@ -33,6 +33,12 @@ same index refers to carbon. Query `isotope`, `atom_stereochemistry` or
 `bond_stereochemistry` on the written graph. For a comparison between
 these representations, see the {ref}`hydrogen example <Cookbook_SMILES_H>`.
 
+When the source notation matters, convert the SMILES directly to
+`molsysmt.MolSys`. Inspect `covalent_multiplicity` in the
+{ref}`chemical audit <Tutorial_Chemical_Readiness>` to distinguish a
+written order, a syntax default, aromatic notation and an order or
+aromaticity assigned during perception.
+
 ## Native sequence groups
 
 Recognition, extraction and translation between one- and three-letter strings are

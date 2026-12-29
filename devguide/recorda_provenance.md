@@ -119,6 +119,16 @@ operation. It records either the resolved-index export or the final selection
 axis. Evaluations used as inputs to other operations still contribute facts to
 the owning operation unless the caller requests a separate receipt.
 
+### Inspecting sequence file conversion
+
+For FASTA and PIR to Topology or MolSys, inspect `sequence_inventory` on
+the executed conversion leg. It identifies the reader, format, alphabet,
+chain and entity ID rules, record and group counts, empty records,
+repeated IDs and omitted fields. The summary omits the sequence and titles.
+Use `sequence_preflight` for the requested loss policy and outcome.
+The [receipt test](../tests/form/test_sequence_file_inventory.py) reopens
+the journal and compares the operation with the returned report.
+
 ### Checking UniProt and AlphaFold retrieval
 
 Open the recorded conversion and inspect the source leg under
@@ -423,6 +433,13 @@ On reading SMILES text or an SMI file into RDKit, `smiles_input` identifies
 the parser, hydrogen policy, selected atom count before removal, hydrogens
 removed and the resulting atom, isotope and map counts. Selection precedes
 optional removal. Keep record names and raw text out of this summary.
+Direct native SMILES and SMI reads add `smiles_multiplicity` with the
+notation comparison method, RDKit version and counts by basis on the
+retained bond axis. This can be a subset of the graph in `smiles_input`.
+The number of unassessed rows includes relationships outside the
+supported covalent profile. Keep row details in ChemicalStates.
+The [record test](../tests/form/string_smiles/test_multiplicity_evidence.py)
+reopens the journal after a selection across three records.
 For SMILES, RDKit Mol and OpenFF Molecule sources, strict conversion or
 a requested report records `graph_preflight` with source, destination,
 outcome, affected fields and audited scopes. A strict refusal records

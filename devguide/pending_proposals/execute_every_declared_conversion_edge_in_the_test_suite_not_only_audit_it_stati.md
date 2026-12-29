@@ -1989,3 +1989,12 @@ directions. The [four controls](../release_1_0_status.md#uniprot-and-alphafold-e
 include grouped reads, protected destinations, unsupported edits,
 iteration, Recorda and the selected-entry follow-up at [4a8ce995b](https://git.uibcdf.org/MolI/molsysmt/commit/4a8ce995b596d83519f724790ffe2350295168d2).
 Continue checking access on forms whose conversions already have cases.
+
+## FASTA and PIR access on 28 December 2026
+
+[Profile v54](../conversion_execution.md#fasta-and-pir-files-on-28-december-2026)
+adds two PIR native outputs and covers 584 of 602 direct directions.
+The [shared controls](../../tests/form/test_sequence_file_inventory.py)
+check the getters and iterators on both files and reject edits to the file.
+Compare Biopython Seq and SeqRecord next. Keep the length of an undefined
+sequence separate from the availability of letters and labels.

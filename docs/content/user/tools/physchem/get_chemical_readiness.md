@@ -82,6 +82,43 @@ remain visible in `bond_type`. This does not validate valence or independently
 perceive aromaticity. A missing or `unspecified` stereo label does not prove
 that an atom or bond cannot have a stereochemical configuration.
 
+### Tracing a multiplicity
+
+For each bond in `fields["covalent_multiplicity"]["indices"]`, read
+`values`, `origin` and `basis` at the same position. Rule version 2 adds
+this distinction. The index refers to a bond in the assessed chemical
+state. Selecting atoms can leave gaps between those indices.
+
+| Basis | Origin | What the native state records |
+| --- | --- | --- |
+| `smiles_explicit` | `explicit` | A written single, double or triple order agrees with the graph. |
+| `smiles_default` | `explicit` | The notation specifies a single bond by adjacency, including a directional single bond. |
+| `smiles_aromatic` | `explicit` | The source specifies aromaticity and the stored bond is aromatic. |
+| `rdkit_perceived` | `inferred` | Perception changed the effective multiplicity, as in a Kekulé ring. |
+| `bond_order` | `explicit` or `inferred` | Independent integer evidence supplies the multiplicity, as for CTAB orders in an SDF. |
+| `unassessed` | `unassessed` | The stored evidence cannot establish an origin. |
+
+With RDKit installed, compare two representations of benzene.
+
+```python
+import molsysmt as msm
+
+for text, basis in [("c1ccccc1", "smiles_aromatic"), ("C1=CC=CC=C1", "rdkit_perceived")]:
+    model = msm.convert("smiles:" + text, to_form="molsysmt.MolSys")
+    fields = msm.physchem.get_chemical_readiness(model)["fields"]
+    assert fields["covalent_multiplicity"]["values"].tolist() == ["aromatic"] * 6
+    assert fields["covalent_multiplicity"]["basis"].tolist() == [basis] * 6
+    assert fields["bond_order"]["origin"].tolist() == ["unassessed"] * 6
+```
+
+The direct SMILES and SMI readers compare notation and perceived bonds
+on each record's atom axis. A missing match, CXSMILES extensions and
+unsupported bond notation leave the corresponding basis unassessed.
+Supplying an RDKit molecule alone cannot establish the original spelling.
+Modular H5MSM retains the evidence in chemical-state layer schema 4.
+Changing the order, aromatic flag or relationship through `msm.set`
+invalidates the affected SMILES basis. Unchanged rows keep their evidence.
+
 ## Selecting atoms and a structure
 
 ```python

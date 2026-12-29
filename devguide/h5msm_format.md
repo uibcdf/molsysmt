@@ -524,13 +524,13 @@ each state-local row. A declared origin requires a stored integer order.
 edits that replace or clear an integer order clear its earlier evidence.
 
 Modular H5MSM roots 0.5, 0.6 and 1.0 use chemical-state layer schema 3 when
-any state carries this column. The column is a UTF-8 dataset in the state's
+any state carries this column and no state needs schema 4. The column is a UTF-8 dataset in the state's
 `bonds` group with an optional `bond_order_evidence__is_null` mask. Schema 3
 also admits the preparation history from schema 2. Files containing only the
-base fields use schema 1. Current readers accept all three revisions.
+base fields use schema 1. Current readers accept revisions 1 through 4.
 The legacy 0.4 writer rejects inputs that carry the new column.
-ChemicalStatesDict uses version 3 for the same optional bond column and reads
-versions 1, 2 and 3. Native SDF conversion and the modular round trips are guarded
+ChemicalStatesDict uses version 3 for this field alone and reads
+versions 1 through 4. Native SDF conversion and the modular round trips are guarded
 in [the chemical readiness tests](../tests/physchem/test_get_chemical_readiness.py).
 
 Modular writers track the creation order of the bond datasets so that reopening
@@ -539,6 +539,31 @@ the schema's field order for older groups without recorded creation order.
 Data types, null masks and bond row positions continue to follow the existing
 schema. The [caffeine SDF control](../tests/form/file_h5msm/test_chemical_states_v05_probe.py)
 checks the order through the public writer and reader.
+
+### Covalent multiplicity basis
+
+When any state stores `multiplicity_basis`, the chemical layer and the
+corresponding ChemicalStatesDict use revision 4. Root versions stay
+unchanged. Use the nullable UTF-8 encoding and optional
+`multiplicity_basis__is_null` mask on the state's bond axis. Readers of
+earlier schema revisions reject the column. The legacy writer rejects
+it before creating the destination, even for a graph with only aromatic
+relationships and no integer orders.
+
+* `smiles_default` requires a single bond and `smiles_explicit` requires an
+  integer order from 1 through 3. Both require explicit integer evidence.
+* `smiles_aromatic` requires the aromatic flag and no integer order.
+* `rdkit_perceived` requires an aromatic flag without an integer order or
+  a nonaromatic order from 1 through 3 with inferred integer evidence.
+
+All four apply only to covalent rows. Nulls make no source claim.
+The values `bond_order` and `unassessed` are derived by the readiness
+query. Store neither in this column. Editing the effective assignment
+clears the affected basis. In a fixed-state hydrogen addition, the
+preparation report stores the original basis as a Unicode array on
+the input bond axis. The live state can include additional bonds.
+See the [storage tests](../tests/form/string_smiles/test_multiplicity_evidence.py)
+and the [history test](../tests/build/add_missing_hydrogens/test_preparation_history.py).
 
 ## Version 0.4 topology
 

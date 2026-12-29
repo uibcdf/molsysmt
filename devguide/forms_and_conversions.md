@@ -1366,6 +1366,24 @@ selection behavior. Native inspection adds no optional engine or attribution
 boundary. See the [user contract](../docs/content/user/tools/physchem/get_chemical_readiness.md)
 and `tests/physchem/test_get_chemical_readiness.py`.
 
+Rule version 2 of `molsysmt.chemical_readiness@1` adds `basis` to
+`fields["covalent_multiplicity"]`. Use the field's own state-local bond
+indices. The field excludes dative rows. An independently supported
+integer gives basis `bond_order` only where an aromatic flag has not
+superseded it. An aromatic multiplicity can have a known origin without
+an integer order. Unknown origins stay unassessed through conversion.
+
+For SMILES and SMI, `MolFromSmiles` supplies the graph. Only the direct
+native route also compares each token with RDKit query syntax. The query
+retains the distinction between `-` and adjacency, including ring closures.
+Require the same ordered atomic numbers, bond count and every endpoint
+pair before using any syntax from that record. Attach evidence by graph
+bond index before sorting, projecting and renumbering. Keep arbitrary
+RDKit graphs, CXSMILES extensions and unsupported expressions outside
+this inference. The [source tests](../tests/form/string_smiles/test_multiplicity_evidence.py)
+compare two spellings of benzene, inspect the ibuprofen graph and
+reject mismatched query axes. See [native storage](h5msm_format.md#covalent-multiplicity-basis).
+
 ### Exact residue template coverage
 
 `build.get_residue_chemical_coverage` adds a read-only group report to the shared
@@ -2019,6 +2037,16 @@ only during one public read or conversion. Each mutable SeqRecord output
 must be independent. Whole-record conversion must reject subsets until the
 adapter supports remapping features and boundaries. A scalar projection
 of an entire native inventory concatenates the contributing groups.
+Direct file queries, selectors and inventory iterators share the
+[sequence record rules](../molsysmt/form/_sequence_records.py) with
+one slot per record on the molecule, chain and entity axes. The record
+token is the direct entity ID. Native entity IDs are local string indices.
+PIR retains the record ID as the chain ID. FASTA assigns alphabetic chain
+IDs. Empty records contribute no group and keep their record positions.
+Preserve the file or the Biopython records to retain PIR annotations.
+Check every record type, terminator and amino-acid code before molecular
+projection. Reject a declared nucleic acid even when the letters overlap.
+For query cost and coverage, see the [paired file tests](conversion_execution.md#fasta-and-pir-files-on-28-december-2026).
 The [route comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#comparing-direct-and-native-sequence-routes)
 also checks file record boundaries and the mixed 181L group inventory.
 

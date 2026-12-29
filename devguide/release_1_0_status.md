@@ -12,13 +12,107 @@ follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
 **Next batch.** For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-continue with `file:fasta` and `file:pir`. Compare their read and iteration
-axes with the UniProt topology on a single record and on distinct records
-with repeated labels. Each currently advertises 15 fields and both
-low-level cursor hooks refuse iteration. Check public behavior before
-deciding which projections to share. Preserve record boundaries and test
-the writable owner or refusal independently. Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
-between batches.
+apply the [four checks](forms_and_conversions.md#four-checks-per-form) to
+`biopython.Seq` and `biopython.SeqRecord`. Exercise empty, undefined and
+labelled sequences, atomic or structural refusals, iterator snapshots and
+edit ownership. Compare the direct record and native projection before
+sharing any new logic. Check [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
+between batches. The final pair remains on hold.
+
+#### SMILES and sequence inventories on 28 December 2026
+
+[Sabueso #23](https://git.uibcdf.org/MolI/sabueso/issues/23) reported
+[MolSysMT #805](pending_proposals/smiles_multiplicity_evidence.md).
+[922550d1d](https://git.uibcdf.org/MolI/molsysmt/commit/922550d1d65ce7dd6dae3275733a16afd32ec760)
+distinguishes written orders, adjacency, aromatic notation and changes
+during perception. In the original ibuprofen control all 15 effective
+multiplicities now have a source basis. Six aromatic bonds lack an
+integer order as expected. Independent RDKit objects retain unknown
+origins. See [storage compatibility](h5msm_format.md#covalent-multiplicity-basis)
+and [Recorda evidence](recorda_provenance.md). Sabueso confirmation remains
+pending. Compound admission stays with the consumer.
+
+[8d5aaaf1d](https://git.uibcdf.org/MolI/molsysmt/commit/8d5aaaf1d3a57db299f110a1b88394382501f858)
+unifies FASTA and PIR reads on 21 attributes with 89 getter entry points
+per file form, explicit refusal of file edits and four inventory axes.
+PIR now reaches Topology and MolSys directly. Duplicate IDs, empty
+records, sequence-only native H5MSM reopening, rejected nucleic acids,
+incomplete records and omitted PIR annotations are covered.
+The [execution profile and timings](conversion_execution.md#fasta-and-pir-files-on-28-december-2026)
+give 584 assigned directions of 602. This measures the assignment of
+tests. Behavior and scientific coverage require separate evidence.
+[PR #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765) remained the
+only open pull request at this checkpoint.
+
+**Verification.** On Linux x86-64, Python 3.14.10, the following focused
+selections cover 3,213 distinct passing cases and two skips by latest
+JUnit class and test name. The preparation tests first exposed three
+write failures when the historical audit retained object arrays.
+Converting the basis labels to Unicode inside the report fixed those
+failures. All 92 cases in the follow-up passed, including the three
+original failures. The serializer still refuses arbitrary object arrays.
+The skipped cases require PyTraj or the absence of RDKit. Warnings include
+deprecated pandas behavior, legacy H5MSM reads, dropped structural fields,
+unused mechanical parameters and dummy CRYST1 cells.
+
+```bash
+python -m pytest --receptor=llm -q -m "not network" tests/form/file_fasta \
+  tests/form/file_pir tests/form/string_uniprot_id \
+  tests/form/test_sequence_file_inventory.py tests/form/test_sequence_only_topology.py \
+  tests/native/test_group_inventory_hierarchy.py \
+  tests/form/test_unavailable_iterator_diagnostics.py \
+  tests/form/test_whole_file_extraction.py tests/form/test_raw_file_copy.py \
+  tests/basic/convert/test_source_naming_scheme.py \
+  tests/conversion_truth/test_declared_sequence_edges.py \
+  tests/conversion_truth/test_declared_native_edges.py \
+  tests/conversion_truth/test_deferred_route_requirements.py \
+  devtools/tests/test_audit_conversion_execution.py \
+  devtools/tests/test_validate_public_api_stability.py tests/test_argument_contract.py
+python -m pytest --receptor=llm -q -m "not network" --doctest-modules \
+  molsysmt/basic/{convert,get,get_conversion_report,iterator}.py \
+  molsysmt/form/{file_fasta,file_pir,string_uniprot_id}/get_topological_attributes.py \
+  molsysmt/form/{file_fasta,file_pir}/to_molsysmt_{Topology,MolSys}.py
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/physchem/test_get_chemical_readiness.py \
+  tests/physchem/test_normalize_aromatic_bond_orders.py tests/form/string_smiles \
+  tests/form/file_smi tests/form/file_sdf tests/form/rdkit_Mol \
+  tests/conversion_truth/test_declared_small_molecule_edges.py \
+  tests/form/file_h5msm/test_chemical_states_v05_probe.py \
+  tests/form/molsysmt_ChemicalStates tests/form/molsysmt_ChemicalStatesDict \
+  tests/form/file_h5msm/test_{chemical_states_v04,absent_chemical_states_v05_probe}.py \
+  tests/native/*chemical*.py tests/native/test_preparation_history.py \
+  tests/physchem/test_chemical_template*.py \
+  tests/physchem/test_chemical_preparation_evidence.py \
+  tests/build/test_add_missing_residues.py \
+  tests/molsysviewer_molsysmt/test_chemical_audit_tools.py
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/build/add_missing_hydrogens/test_preparation_history.py \
+  tests/build/add_missing_hydrogens/test_fixed_state.py \
+  tests/physchem/test_chemical_template_receptor.py \
+  tests/form/string_smiles/test_multiplicity_evidence.py
+python -m pytest --receptor=llm -q -m "not network" --doctest-modules \
+  molsysmt/physchem/get_chemical_readiness.py molsysmt/native/chemical_states_dict.py \
+  molsysmt/form/{string_smiles,file_smi,rdkit_Mol}/to_molsysmt_MolSys.py
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/documentation/test_file_form_references.py \
+  tests/documentation/test_string_form_references.py \
+  tests/documentation/test_chemical_form_references.py \
+  tests/documentation/test_notebook_schema.py \
+  tests/documentation/test_chemical_workflow_recipes.py \
+  tests/documentation/test_native_domain_examples.py \
+  devtools/tests/test_smoke_addon_test_command.py \
+  devtools/tests/test_molsysviewer_tools_api_inventory.py \
+  devtools/tests/test_native_viewer_integration.py
+```
+
+Ruff passed on the 48 changed Python files. The converter argument table,
+dependency scan, API checks against `4cf46dee6` and `0.25.0`, and all
+15 fast gates passed. Sphinx built with `-E -a -W --keep-going -j 1`.
+The rendered form checks verified 76 source link occurrences and
+all local references across the FASTA, PIR, SMI and SMILES pages.
+The 11 other changed user and course pages displayed the new guidance.
+The existing notebook code, outputs, metadata and cell structure are
+unchanged. The editorial walkthrough and full qualification remain pending.
 
 #### Declared terminal chemistry on 28 December 2026
 

@@ -168,8 +168,10 @@ nm/ps, temperature in K and energies in kJ/mol. Typed chemistry and mechanics
 columns retain their declared encodings. Scalar mechanical quantities retain
 their recorded units. Public queries follow your PyUnitWizard policy.
 
-The ChemicalStates layer uses schema 3 when it carries integer bond-order
-evidence. See the {ref}`shared chemical-state schema <user-tools-form-h5msm-05>`.
+The ChemicalStates layer uses schema 3 for integer order evidence and
+schema 4 when a state also records the basis of a covalent multiplicity.
+An aromatic bond can carry this basis without an integer order.
+See the {ref}`shared chemical-state schema <user-tools-form-h5msm-05>`.
 When reopening a modular file, MolSysMT restores the original bond column order
 if the file recorded it. Older files without that information use the schema's
 field order.

@@ -2219,6 +2219,14 @@ double-bond stereo. A normalized graph can have a different atom axis.
 With `strict=True`, a requested removal that changes the inventory fails.
 Keep the original for comparisons tied to per-atom observations.
 
+For an identity check that also depends on bond multiplicities, keep a
+native copy made directly from the SMILES. For `smiles:CC=O`, the
+{ref}`chemical audit <Tutorial_Chemical_Readiness>` reports
+`["smiles_default", "smiles_explicit"]` in
+`fields["covalent_multiplicity"]["basis"]`. Use that field's indices to
+find the corresponding bonds. Converting through an independent RDKit
+molecule loses the distinction between a written order and a syntax default.
+
 (Cookbook_OpenFF_routes)=
 ## Comparing OpenFF and native exports to RDKit
 

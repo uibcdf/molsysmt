@@ -63,6 +63,72 @@ and [first comparison](release_1_0_status.md#consolidation-on-28-december-2026)
 to turn a candidate into a tested decision. The inventory reads metadata
 and leaves runtime dispatch unchanged.
 
+## FASTA and PIR files on 28 December 2026
+
+[Profile v54](https://git.uibcdf.org/MolI/molsysmt/commit/8d5aaaf1d3a57db299f110a1b88394382501f858)
+adds the PIR routes to Topology and MolSys. The
+[sequence controls](../tests/conversion_truth/test_declared_sequence_edges.py)
+exercise the registered directions through the adapters and the public API.
+Direct extraction of sequences keeps record boundaries. Projection through
+a native inventory and then to a single string can concatenate records.
+Keep the direct routes for independent sequences and raw record metadata.
+
+| Profile v54 | Exhaustive Tier 1 preflight | Scoped Tier 1 preflight | Outside Tier 1 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Assigned | 63 | 407 | 114 | 584 |
+| Unassigned | 0 | 2 | 16 | 18 |
+
+Of 228 external nonidentity pairs, 166 have a native route. The profile
+assigns the direct route and both native steps for 159 pairs. Equivalence
+still requires comparisons on the same inputs. The 18 unassigned directions
+cover two CuPy, 15 PyTraj and one AlphaFold FASTA export. The last has a
+tested refusal and an [independent proposal](pending_proposals/define_model_aware_alphafold_sequence_and_fasta_export.md).
+
+Across 99 forms the combined audit counts 3,981 declared reads, including
+1,457 through a conversion alone and 302 with partial element coverage.
+It finds 541 candidate setters, 40 inventory and 49 structure cursors.
+The 91 forms with every outgoing direction assigned still account for
+3,587 reads, 333 setter candidates and 36 and 45 cursors respectively.
+Sequence files have a meaningful inventory without atoms. The
+[occurrence tests](../tests/form/test_sequence_file_inventory.py) exercise
+89 getters per form, including an empty middle record, repeated labels,
+ordered selections, read-only ownership and iterator chunks.
+
+```bash
+python -m pytest --receptor=llm -q -m "not network" \
+  tests/form/file_fasta tests/form/file_pir tests/form/test_sequence_file_inventory.py \
+  tests/form/string_uniprot_id tests/conversion_truth/test_declared_sequence_edges.py
+python devtools/scripts/audit_conversion_execution.py
+python devtools/scripts/audit_form_attributes.py --consolidation
+```
+
+### Cost of reading selected positions
+
+Local measurements used Ixtlilton, Linux x86-64, Xeon E5-2630 v4,
+Python 3.14.10, Biopython 1.88 and NumPy 2.5.5 with one thread. Write
+two records with the same ID, different descriptions and the sequence
+`AEQVKSCILGHNMPDFTYRW` repeated 2,500 times per record. Use the P1
+record type for PIR. Warm each public call once and take the median of
+five blocks of two calls. The three-position query was
+`msm.get(path, element="group", selection=[99999, 0, 99999], group_name=True, chain_index=True, entity_id=True)`.
+It returned TRP, ALA, TRP and chain indices 1, 0, 1 with three identical
+source IDs. Timings are milliseconds per call.
+
+| Query on 100,000 positions | FASTA | PIR |
+| --- | ---: | ---: |
+| Count groups and chains | 1.961 | 2.038 |
+| Three group indices and names | 2.420 | 2.506 |
+| Names, chain indices and entity IDs | 2.717 | 2.801 |
+
+An intermediate implementation expanded all group names before the last
+query and took 35.501 and 34.447 ms. Expanding only selected positions
+removes that cost. Both versions still read the complete sequences.
+Small files incurred overhead relative to `4cf46dee6`. With 12 repeats
+per record and selection `[479, 0, 479]`, the group index and name query
+went from 0.869 to 1.180 ms for FASTA
+and from 0.930 to 1.206 ms for PIR. Counts went from 0.563 to 0.760 and
+0.602 to 0.800 ms. These are medians of nine blocks of five calls.
+
 ## UniProt and AlphaFold identifiers on 28 December 2026
 
 At [21b75e1fe](https://git.uibcdf.org/MolI/molsysmt/commit/21b75e1fef31d2ddece9346ad4d1681064e13849), `resident-files-v53` adds the three
