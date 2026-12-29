@@ -202,7 +202,12 @@ The caller owns an existing handler throughout. See the
 
 Topology and MolSys inventory iterators query the owning form once for
 selected values. MolSys retains access to the reference chemical state
-for component rows and for their projection on atoms and groups.
+for component rows and for their projection on atoms, groups, molecules,
+entities and chains. MolSysBuilder field cursors borrow the current
+domains without calling `build()`. A system-valued builder cursor calls
+`build()` once and then slices the resident result. Aggregate fields such
+as the number of distinct molecules across selected components belong
+in a single query outside the row cursor.
 Topology alone has no component axis. Atom, group,
 molecule, chain and entity indices retain their requested order and repetitions.
 Traversal start/stop/step apply to positions in that selected sequence; chunk

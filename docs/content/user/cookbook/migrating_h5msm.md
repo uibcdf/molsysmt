@@ -168,6 +168,12 @@ Assigning a component label through that group updates both components,
 including atoms they share with other groups. Address component 0
 directly if only its ID should change.
 
+To check which atoms the edit would affect, read
+`msm.get(molsys, element="component", selection=[0, 2], atom_id=True)`.
+The two lists follow the selected component positions. A vacant component
+keeps an empty list. If you continue work in an editable builder, the same
+query reads its current declarations before `build()` finalizes changes.
+
 To inspect component metadata after recovery, compare the original and loaded
 systems with `msm.compare(molsys_A, molsys_B, component_id=True,
 component_name=True, component_type=True, include_none=True,

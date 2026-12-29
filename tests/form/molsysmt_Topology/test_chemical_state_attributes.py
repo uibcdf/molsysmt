@@ -2,9 +2,33 @@ import pytest
 
 import molsysmt as msm
 from molsysmt import pyunitwizard as puw
-from molsysmt._private.smonitor import StructuralInconsistencyError
+from molsysmt._private.smonitor import (
+    NotWithThisFormError,
+    StructuralInconsistencyError,
+)
 from molsysmt.attribute import attributes, is_chemical_state_attribute
+from molsysmt.form import _dict_modules
 from molsysmt.native import MolecularMechanics, MolSys, Topology
+
+
+def test_attached_topology_cannot_silently_borrow_its_owners_component_axis():
+    system = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
+    assert msm.get(system, element="component", atom_index=True) == [
+        list(range(system.topology.n_atoms))
+    ]
+    declared = _dict_modules["molsysmt.Topology"].attributes
+    fields = {
+        key
+        for key, spec in attributes.items()
+        if declared.get(key) and "component" in spec["get_from"]
+    }
+    assert {"atom_index", "chain_id", "group_name", "n_molecules"} <= fields
+    for field in sorted(fields):
+        with pytest.raises(NotWithThisFormError, match=f"get_{field}_from_component"):
+            msm.get(system.topology, element="component", **{field: True})
+    assert msm.get(system.topology, element="atom", atom_name=True) == msm.get(
+        system, element="atom", atom_name=True
+    )
 
 
 def test_registry_classifies_the_complete_first_atom_state_vertical():

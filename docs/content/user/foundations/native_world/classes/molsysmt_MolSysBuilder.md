@@ -29,6 +29,18 @@ groups/parents or normalize incomplete declarations. Counts read stored axis
 metadata without assembling coordinates. See
 {ref}`Native Copying <user-foundations-resident-copying>`.
 
+To inspect the current assignments, call
+`msm.get(builder, element="component", atom_name=True)`. Each list belongs to
+one stored component, even when it has no atoms. If you have only declared
+bonds, there may be no component rows yet. Requesting fields with
+`msm.Iterator` reads the same staged data. Requesting whole systems builds
+a MolSys once and then traverses its structures.
+
+Use `msm.convert(builder, to_form="molsysmt.MolSysBuilder", selection=[0, 2])`
+to keep two atoms in an independent editable copy. The subset keeps pending
+work for its next `build()`. For edits to component labels through groups,
+build a MolSys first.
+
 Inside `molsysmt.MolSysBuilder`, staging data is organized across independent domain tables and structural coordinate buffers:
 
 | Internal Staging Attribute | Data Class / Type | Description |

@@ -74,6 +74,13 @@ capture policy for inputs, outputs and profiles.
 
 ## Implemented coverage
 
+The [selected builder control](../tests/form/molsysmt_MolSysBuilder/test_cross_domain_access.py)
+reopens the conversion entry by operation ID. Even when the source and
+target are both MolSysBuilder, the adapter consumes the retained atom
+positions and the requested structure positions, including repetitions.
+The output remains editable. The conversion records no reconstruction
+for the staged copy.
+
 | Boundary | Profile | What the record owns |
 | --- | --- | --- |
 | `third_party.openmm.get_water_constraints` | `molecular_mechanics` | Caller-reported constraints and rigid-water request, effective per-class counts, coverage, unassessed force types, OpenMM version and particle-order assumption. The `water_constraints` output keeps one bounded example per observed pair of classes and hashes the engine XML and all group rows. The returned report holds the complete rows. Inspection leaves preparation history unchanged. |

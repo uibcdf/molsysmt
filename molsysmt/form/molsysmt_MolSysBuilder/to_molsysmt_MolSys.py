@@ -1,4 +1,5 @@
 from molsysmt._private.argdigest import arg_digest
+from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="molsysmt.MolSysBuilder")
@@ -35,7 +36,7 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-    if atom_indices != "all" or structure_indices != "all":
+    if not is_all(atom_indices) or not is_all(structure_indices):
         return item.build(skip_digestion=True).extract(
             atom_indices=atom_indices,
             structure_indices=structure_indices,

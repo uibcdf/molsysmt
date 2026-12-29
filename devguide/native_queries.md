@@ -83,6 +83,29 @@ Reject unknown membership, empty groups or conflicting labels before
 publishing the field. Assignments to `component_index` edit atom membership
 itself and may clear it. See the [group controls](../tests/form/molsysmt_MolSys/test_component_assignments.py).
 
+## Joining components with stable inventories
+
+Use the source positions for every row. Project the atoms of each source
+row to known target positions, deduplicate those positions and only then
+resolve their labels. Never derive component order from the first atom
+of each component. A label can be null or repeated.
+
+- Chains, molecules and entities each return a list of component positions
+  or labels per parent. A vacant parent gives an empty list and count zero.
+- From a component, atom and group fields retain lists. A single molecule,
+  entity or chain gives a scalar. Zero or several parents give lists.
+- Molecule and entity totals count distinct rows across selected components.
+  Protein, peptide, DNA, RNA and polysaccharide totals use the corresponding
+  stable molecules. Group and chain counts are per component. Lipid and small
+  molecule counts use distinct molecules per component. Unclassified groups
+  do not contribute to a count for a specific group type.
+
+Topology owns direct atom-to-molecule membership even in the absence of
+groups. MolSysBuilder delegates stable getters to Topology and joins them
+with the current chemical state through its query view. See the
+[staging controls](../tests/form/molsysmt_MolSysBuilder/test_cross_domain_access.py)
+and the [Topology boundary](../tests/form/molsysmt_Topology/test_chemical_state_attributes.py).
+
 ## Incident and internal bonds
 
 Read parent membership from the native owner and pairs from the selected

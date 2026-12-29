@@ -1395,6 +1395,10 @@ def convert(
       map labels lost on import and for partial charges omitted by the
       destination, for example MolSysBuilder. Recorda captures the axes
       used by each adapter in the executed conversion path.
+    - Converting a MolSysBuilder to another builder applies the atom and
+      structure selections to an independent editable copy. Pending component
+      reconstruction stays pending. Converting the builder to MolSys first
+      finalizes its inventory on a copy and then extracts the selection.
     - In a reference-plus-trajectory composition, structure indices address the
       trajectory axis. The off-axis reference contributes inventory, not
       broadcast observations; its own representative is never indexed using

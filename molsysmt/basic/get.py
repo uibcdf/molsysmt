@@ -194,6 +194,13 @@ def get(
       labels follow component position within each group. One known component
       gives a scalar, several give a list and none give None. Per-group
       ``n_components`` counts distinct known rows, including zero.
+    - For molecules, entities and chains, component fields are lists per
+      selected row, including an empty list for a parent with no known
+      members. In the reverse direction, each component retains its atom
+      and group lists. A single chain, molecule or entity yields a scalar.
+      Counts of molecules and entities cover the union of selected components.
+      A MolSysBuilder reads the assignments present before construction.
+      Topology alone cannot supply a component axis.
     - A partial native MolSys without topology can still expose its atom count,
       chemical-state inventory, and stored structural series. Attributes that
       require an absent domain return ``None``. Explicit chemical-state

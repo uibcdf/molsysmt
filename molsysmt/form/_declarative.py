@@ -22,6 +22,7 @@ ITERATION_TARGETS = {
     "file:topology_yaml": "molsysmt.Topology",
     "file:structures_yaml": "molsysmt.Structures",
     "molsysmt.MolSysDict": "molsysmt.MolSys",
+    "molsysmt.MolSysBuilder": "molsysmt.MolSys",
     "molsysmt.TopologyDict": "molsysmt.Topology",
     "molsysmt.StructuresDict": "molsysmt.Structures",
 }
@@ -44,6 +45,9 @@ def iteration_source(
     target = ITERATION_TARGETS.get(source)
     if target is None:
         return molecular_system
+    if source == "molsysmt.MolSysBuilder" and attributes:
+        # Field cursors read pending assignments. Only a system output finalizes them.
+        return molecular_system._query_view()
     if source in _COORDINATE_FILES and attributes:
         from molsysmt._private.variables import is_all
         from molsysmt.attribute import bonds_are_required_to_get_attribute

@@ -1,5 +1,4 @@
 import types
-from collections import defaultdict
 from itertools import chain
 
 import numpy as np
@@ -9,9 +8,6 @@ from molsysmt._private.variables import is_all
 from molsysmt.form._bond_projection import atom_bond_indices as _atom_bond_indices
 from molsysmt.form._bond_projection import atom_neighbors as _atom_neighbors
 from molsysmt.form._bond_projection import read_one as _read_parent_bond
-from molsysmt.native._topology_infer import (
-    molecule_indices_from_atoms as _molecule_indices_from_atoms,
-)
 
 form = "molsysmt.MolSys"
 
@@ -2255,28 +2251,62 @@ def get_group_type_from_group(item, indices="all", skip_digestion=False):
     return aux_get(item.topology, indices=indices, skip_digestion=True)
 
 
-def _group_component_rows(item, indices):
-    """Keep the group axis even for vacant groups and unknown atom memberships."""
-    members = get_component_index_from_atom(item, skip_digestion=True)
-    if members is None:
+def _membership_rows(item, indices, read_atoms, read_members, read_labels=None):
+    """Join two inventories by atom position, retaining every selected source row."""
+    atoms = read_atoms(item, indices=indices, skip_digestion=True)
+    if atoms is None:
         return None
-    groups = get_atom_index_from_group(item, indices=indices, skip_digestion=True)
-    return [
-        sorted({members[i] for i in atoms if members[i] is not None})
-        for atoms in groups
-    ]
+    rows = atoms
+    if read_members is not None:
+        members = read_members(item, skip_digestion=True)
+        if members is None:
+            return None
+        rows = [
+            sorted({members[i] for i in row if members[i] is not None}) for row in atoms
+        ]
+    if read_labels is None:
+        return rows
+    labels = read_labels(item, skip_digestion=True)
+    if labels is None:
+        return None
+    return [[labels[i] for i in row] for row in rows]
+
+
+def _parent_components(item, indices, read_atoms, read_labels=None):
+    return _membership_rows(
+        item, indices, read_atoms, get_component_index_from_atom, read_labels
+    )
+
+
+def _component_members(
+    item, indices, read_members=None, read_labels=None, *, compact=False
+):
+    """Atoms and groups stay nested. A single higher parent is a scalar."""
+    rows = _membership_rows(
+        item, indices, get_atom_index_from_component, read_members, read_labels
+    )
+    if rows is None or not compact:
+        return rows
+    return [row[0] if len(row) == 1 else row for row in rows]
+
+
+def _component_parent_count(item, indices, read_members, molecule_type=None):
+    """Count distinct parents over the union of the selected component rows."""
+    rows = _component_members(item, indices, read_members)
+    if rows is None:
+        return None
+    parents = set(chain.from_iterable(rows))
+    if molecule_type is None:
+        return len(parents)
+    types = get_molecule_type_from_molecule(item, skip_digestion=True)
+    return sum(types[i] == molecule_type for i in parents)
 
 
 def _group_component_values(item, indices, read_labels):
     """Project labels by component position so equal labels remain distinct."""
-    rows = _group_component_rows(item, indices)
+    rows = _parent_components(item, indices, get_atom_index_from_group, read_labels)
     if rows is None:
         return None
-    if read_labels is not None:
-        labels = read_labels(item, skip_digestion=True)
-        if labels is None:
-            return None
-        rows = [[labels[i] for i in row] for row in rows]
     return [row if len(row) > 1 else row[0] if row else None for row in rows]
 
 
@@ -2796,7 +2826,7 @@ def get_n_components_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    rows = _group_component_rows(item, indices)
+    rows = _parent_components(item, indices, get_atom_index_from_group)
     return None if rows is None else [len(row) for row in rows]
 
 
@@ -2982,21 +3012,7 @@ def get_atom_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    atom_id_from_atom = item.topology.atoms["atom_id"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].append(atom_id_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].append(atom_id_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    del component_index_from_atom, atom_id_from_atom, aux_dict
-    return output
+    return _component_members(item, indices, None, get_atom_id_from_atom)
 
 
 @arg_digest(form=form)
@@ -3022,21 +3038,7 @@ def get_atom_name_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    atom_name_from_atom = item.topology.atoms["atom_name"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].append(atom_name_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].append(atom_name_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    del component_index_from_atom, atom_name_from_atom, aux_dict
-    return output
+    return _component_members(item, indices, None, get_atom_name_from_atom)
 
 
 @arg_digest(form=form)
@@ -3062,21 +3064,7 @@ def get_atom_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    atom_type_from_atom = item.topology.atoms["atom_type"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].append(atom_type_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].append(atom_type_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    del component_index_from_atom, atom_type_from_atom, aux_dict
-    return output
+    return _component_members(item, indices, None, get_atom_type_from_atom)
 
 
 @arg_digest(form=form)
@@ -3102,23 +3090,7 @@ def get_group_index_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            component_index = component_index_from_atom[atom_index]
-            if component_index in aux_dict:
-                aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    del group_index_from_atom, component_index_from_atom, aux_dict
-    output = [list(ii) for ii in output]
-    return output
+    return _component_members(item, indices, get_group_index_from_atom)
 
 
 @arg_digest(form=form)
@@ -3144,24 +3116,9 @@ def get_group_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    group_id_from_group = item.topology.groups["group_id"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [group_id_from_group[sorted(ii)].tolist() for ii in output]
-    del group_index_from_atom, component_index_from_atom, group_id_from_group
-    del aux_dict
-    return output
+    return _component_members(
+        item, indices, get_group_index_from_atom, get_group_id_from_group
+    )
 
 
 @arg_digest(form=form)
@@ -3187,24 +3144,9 @@ def get_group_name_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    group_name_from_group = item.topology.groups["group_name"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [group_name_from_group[sorted(ii)].tolist() for ii in output]
-    del group_index_from_atom, component_index_from_atom, group_name_from_group
-    del aux_dict
-    return output
+    return _component_members(
+        item, indices, get_group_index_from_atom, get_group_name_from_group
+    )
 
 
 @arg_digest(form=form)
@@ -3230,24 +3172,9 @@ def get_group_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    group_type_from_group = item.topology.groups["group_type"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(group_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [group_type_from_group[sorted(ii)].tolist() for ii in output]
-    del group_index_from_atom, component_index_from_atom, group_type_from_group
-    del aux_dict
-    return output
+    return _component_members(
+        item, indices, get_group_index_from_atom, get_group_type_from_group
+    )
 
 
 @arg_digest(form=form)
@@ -3401,25 +3328,7 @@ def get_molecule_index_from_component(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [next(iter(ii)) if len(ii) == 1 else sorted(ii) for ii in output]
-    del component_index_from_atom, group_index_from_atom, molecule_index_from_group
-    del molecule_index_from_atom, aux_dict
-    return output
+    return _component_members(item, indices, get_molecule_index_from_atom, compact=True)
 
 
 @arg_digest(form=form)
@@ -3445,31 +3354,13 @@ def get_molecule_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    molecule_id_from_molecule = item.topology.molecules["molecule_id"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        molecule_id_from_molecule[next(iter(ii))]
-        if len(ii) == 1
-        else molecule_id_from_molecule[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del component_index_from_atom, group_index_from_atom, molecule_index_from_group
-    del molecule_index_from_atom, molecule_id_from_molecule, aux_dict
-    return output
+    return _component_members(
+        item,
+        indices,
+        get_molecule_index_from_atom,
+        get_molecule_id_from_molecule,
+        compact=True,
+    )
 
 
 @arg_digest(form=form)
@@ -3495,31 +3386,13 @@ def get_molecule_name_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    molecule_name_from_molecule = item.topology.molecules["molecule_name"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        molecule_name_from_molecule[next(iter(ii))]
-        if len(ii) == 1
-        else molecule_name_from_molecule[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del component_index_from_atom, group_index_from_atom, molecule_index_from_group
-    del molecule_index_from_atom, molecule_name_from_molecule, aux_dict
-    return output
+    return _component_members(
+        item,
+        indices,
+        get_molecule_index_from_atom,
+        get_molecule_name_from_molecule,
+        compact=True,
+    )
 
 
 @arg_digest(form=form)
@@ -3545,33 +3418,13 @@ def get_molecule_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = molecule_index_from_group[
-        group_index_from_atom.astype(int)
-    ]
-    molecule_type_from_molecule = item.topology.molecules["molecule_type"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(molecule_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        molecule_type_from_molecule[next(iter(ii))]
-        if len(ii) == 1
-        else molecule_type_from_molecule[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del component_index_from_atom, group_index_from_atom, molecule_index_from_group
-    del molecule_index_from_atom, molecule_type_from_molecule, aux_dict
-    return output
+    return _component_members(
+        item,
+        indices,
+        get_molecule_index_from_atom,
+        get_molecule_type_from_molecule,
+        compact=True,
+    )
 
 
 @arg_digest(form=form)
@@ -3597,27 +3450,7 @@ def get_entity_index_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [next(iter(ii)) if len(ii) == 1 else sorted(ii) for ii in output]
-    del component_index_from_atom, entity_index_from_atom, aux_dict
-    return output
+    return _component_members(item, indices, get_entity_index_from_atom, compact=True)
 
 
 @arg_digest(form=form)
@@ -3643,38 +3476,13 @@ def get_entity_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    entity_id_from_entity = item.topology.entities["entity_id"].to_numpy()
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        entity_id_from_entity[next(iter(ii))]
-        if len(ii) == 1
-        else entity_id_from_entity[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        component_index_from_atom,
-        entity_index_from_atom,
-        entity_id_from_entity,
-        aux_dict,
+    return _component_members(
+        item,
+        indices,
+        get_entity_index_from_atom,
+        get_entity_id_from_entity,
+        compact=True,
     )
-    return output
 
 
 @arg_digest(form=form)
@@ -3700,38 +3508,13 @@ def get_entity_name_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    entity_name_from_entity = item.topology.entities["entity_name"].to_numpy()
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        entity_name_from_entity[next(iter(ii))]
-        if len(ii) == 1
-        else entity_name_from_entity[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        component_index_from_atom,
-        entity_index_from_atom,
-        entity_name_from_entity,
-        aux_dict,
+    return _component_members(
+        item,
+        indices,
+        get_entity_index_from_atom,
+        get_entity_name_from_entity,
+        compact=True,
     )
-    return output
 
 
 @arg_digest(form=form)
@@ -3757,38 +3540,13 @@ def get_entity_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    entity_type_from_entity = item.topology.entities["entity_type"].to_numpy()
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(entity_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        entity_type_from_entity[next(iter(ii))]
-        if len(ii) == 1
-        else entity_type_from_entity[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        component_index_from_atom,
-        entity_index_from_atom,
-        entity_type_from_entity,
-        aux_dict,
+    return _component_members(
+        item,
+        indices,
+        get_entity_index_from_atom,
+        get_entity_type_from_entity,
+        compact=True,
     )
-    return output
 
 
 @arg_digest(form=form)
@@ -3814,22 +3572,7 @@ def get_chain_index_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [next(iter(ii)) if len(ii) == 1 else sorted(ii) for ii in output]
-    del component_index_from_atom, chain_index_from_atom, aux_dict
-    return output
+    return _component_members(item, indices, get_chain_index_from_atom, compact=True)
 
 
 @arg_digest(form=form)
@@ -3855,28 +3598,9 @@ def get_chain_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    chain_id_from_chain = item.topology.chains["chain_id"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        chain_id_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_id_from_chain[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del component_index_from_atom, chain_index_from_atom, chain_id_from_chain, aux_dict
-    return output
+    return _component_members(
+        item, indices, get_chain_index_from_atom, get_chain_id_from_chain, compact=True
+    )
 
 
 @arg_digest(form=form)
@@ -3902,33 +3626,13 @@ def get_chain_name_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    chain_name_from_chain = item.topology.chains["chain_name"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        chain_name_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_name_from_chain[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        component_index_from_atom,
-        chain_index_from_atom,
-        chain_name_from_chain,
-        aux_dict,
+    return _component_members(
+        item,
+        indices,
+        get_chain_index_from_atom,
+        get_chain_name_from_chain,
+        compact=True,
     )
-    return output
 
 
 @arg_digest(form=form)
@@ -3954,33 +3658,13 @@ def get_chain_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    chain_type_from_chain = item.topology.chains["chain_type"].to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, component_index in enumerate(component_index_from_atom):
-            if component_index in aux_dict:
-                aux_dict[component_index].add(chain_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        chain_type_from_chain[next(iter(ii))]
-        if len(ii) == 1
-        else chain_type_from_chain[sorted(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        component_index_from_atom,
-        chain_index_from_atom,
-        chain_type_from_chain,
-        aux_dict,
+    return _component_members(
+        item,
+        indices,
+        get_chain_index_from_atom,
+        get_chain_type_from_chain,
+        compact=True,
     )
-    return output
 
 
 @arg_digest(form=form)
@@ -4038,9 +3722,8 @@ def get_n_groups_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_group_index_from_component(item, indices, skip_digestion=True)
-    output = [len(ii) if isinstance(ii, list) else 1 for ii in output]
-    return output
+    rows = _component_members(item, indices, get_group_index_from_atom)
+    return None if rows is None else [len(row) for row in rows]
 
 
 @arg_digest(form=form)
@@ -4098,14 +3781,7 @@ def get_n_molecules_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_molecules_from_system(item, skip_digestion=True)
-    else:
-        output = get_molecule_index_from_component(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).size
-    return output
+    return _component_parent_count(item, indices, get_molecule_index_from_atom)
 
 
 @arg_digest(form=form)
@@ -4131,9 +3807,8 @@ def get_n_chains_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_chain_index_from_component(item, indices, skip_digestion=True)
-    output = [len(ii) if isinstance(ii, list) else 1 for ii in output]
-    return output
+    rows = _component_members(item, indices, get_chain_index_from_atom)
+    return None if rows is None else [len(row) for row in rows]
 
 
 @arg_digest(form=form)
@@ -4159,14 +3834,7 @@ def get_n_entities_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_entities_from_system(item, skip_digestion=True)
-    else:
-        output = get_entity_index_from_component(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).size
-    return output
+    return _component_parent_count(item, indices, get_entity_index_from_atom)
 
 
 @arg_digest(form=form)
@@ -4244,11 +3912,10 @@ def get_n_amino_acids_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_types = get_group_type_from_component(
-        item, indices=indices, skip_digestion=True
+    rows = _component_members(
+        item, indices, get_group_index_from_atom, get_group_type_from_group
     )
-    output = [ii.count("amino acid") for ii in group_types]
-    return output
+    return None if rows is None else [row.count("amino acid") for row in rows]
 
 
 @arg_digest(form=form)
@@ -4274,11 +3941,10 @@ def get_n_nucleotides_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_types = get_group_type_from_component(
-        item, indices=indices, skip_digestion=True
+    rows = _component_members(
+        item, indices, get_group_index_from_atom, get_group_type_from_group
     )
-    output = [ii.count("nucleotide") for ii in group_types]
-    return output
+    return None if rows is None else [row.count("nucleotide") for row in rows]
 
 
 @arg_digest(form=form)
@@ -4304,11 +3970,10 @@ def get_n_ions_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_types = get_group_type_from_component(
-        item, indices=indices, skip_digestion=True
+    rows = _component_members(
+        item, indices, get_group_index_from_atom, get_group_type_from_group
     )
-    output = [ii.count("ion") for ii in group_types]
-    return output
+    return None if rows is None else [row.count("ion") for row in rows]
 
 
 @arg_digest(form=form)
@@ -4334,11 +3999,10 @@ def get_n_waters_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_types = get_group_type_from_component(
-        item, indices=indices, skip_digestion=True
+    rows = _component_members(
+        item, indices, get_group_index_from_atom, get_group_type_from_group
     )
-    output = [ii.count("water") for ii in group_types]
-    return output
+    return None if rows is None else [row.count("water") for row in rows]
 
 
 @arg_digest(form=form)
@@ -4364,11 +4028,10 @@ def get_n_small_molecules_from_component(item, indices="all", skip_digestion=Fal
 
     .. versionadded:: 1.0.0
     """
-    group_types = get_group_type_from_component(
-        item, indices=indices, skip_digestion=True
+    rows = _component_members(
+        item, indices, get_molecule_index_from_atom, get_molecule_type_from_molecule
     )
-    output = [ii.count("small molecule") for ii in group_types]
-    return output
+    return None if rows is None else [row.count("small molecule") for row in rows]
 
 
 @arg_digest(form=form)
@@ -4394,18 +4057,9 @@ def get_n_peptides_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_peptides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("peptide")
-    return output
+    return _component_parent_count(
+        item, indices, get_molecule_index_from_atom, "peptide"
+    )
 
 
 @arg_digest(form=form)
@@ -4431,18 +4085,9 @@ def get_n_proteins_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_proteins_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("protein")
-    return output
+    return _component_parent_count(
+        item, indices, get_molecule_index_from_atom, "protein"
+    )
 
 
 @arg_digest(form=form)
@@ -4468,18 +4113,7 @@ def get_n_dnas_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_dnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("dna")
-    return output
+    return _component_parent_count(item, indices, get_molecule_index_from_atom, "dna")
 
 
 @arg_digest(form=form)
@@ -4505,18 +4139,7 @@ def get_n_rnas_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_rnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("rna")
-    return output
+    return _component_parent_count(item, indices, get_molecule_index_from_atom, "rna")
 
 
 @arg_digest(form=form)
@@ -4542,11 +4165,10 @@ def get_n_lipids_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_types = get_group_type_from_component(
-        item, indices=indices, skip_digestion=True
+    rows = _component_members(
+        item, indices, get_molecule_index_from_atom, get_molecule_type_from_molecule
     )
-    output = [ii.count("lipid") for ii in group_types]
-    return output
+    return None if rows is None else [row.count("lipid") for row in rows]
 
 
 @arg_digest(form=form)
@@ -4572,18 +4194,9 @@ def get_n_polysaccharides_from_component(item, indices="all", skip_digestion=Fal
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_polysaccharides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("polysaccharide")
-    return output
+    return _component_parent_count(
+        item, indices, get_molecule_index_from_atom, "polysaccharide"
+    )
 
 
 @arg_digest(form=form)
@@ -4609,11 +4222,10 @@ def get_n_saccharides_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_types = get_group_type_from_component(
-        item, indices=indices, skip_digestion=True
+    rows = _component_members(
+        item, indices, get_group_index_from_atom, get_group_type_from_group
     )
-    output = [ii.count("saccharide") for ii in group_types]
-    return output
+    return None if rows is None else [row.count("saccharide") for row in rows]
 
 
 # From molecule
@@ -4866,29 +4478,7 @@ def get_component_index_from_molecule(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            if molecule_index in aux_dict:
-                aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    del (
-        group_index_from_atom,
-        molecule_index_from_atom,
-        component_index_from_atom,
-        aux_dict,
-    )
-    output = [list(np.unique(ii)) for ii in output]
-    return output
+    return _parent_components(item, indices, get_atom_index_from_molecule)
 
 
 @arg_digest(form=form)
@@ -4914,35 +4504,9 @@ def get_component_id_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_id_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_id"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_molecule, get_component_id_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            if molecule_index in aux_dict:
-                aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    output = [component_id_from_component[np.unique(ii)].tolist() for ii in output]
-    del (
-        group_index_from_atom,
-        molecule_index_from_atom,
-        component_index_from_atom,
-        component_id_from_component,
-        aux_dict,
-    )
-    return output
 
 
 @arg_digest(form=form)
@@ -4968,35 +4532,9 @@ def get_component_name_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_name_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_name"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_molecule, get_component_name_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            if molecule_index in aux_dict:
-                aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    output = [component_name_from_component[np.unique(ii)].tolist() for ii in output]
-    del (
-        group_index_from_atom,
-        molecule_index_from_atom,
-        component_index_from_atom,
-        component_name_from_component,
-        aux_dict,
-    )
-    return output
 
 
 @arg_digest(form=form)
@@ -5022,35 +4560,9 @@ def get_component_type_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    item.topology.groups["molecule_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_name_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_type"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_molecule, get_component_type_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, molecule_index in enumerate(molecule_index_from_atom):
-            if molecule_index in aux_dict:
-                aux_dict[molecule_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    output = [component_name_from_component[np.unique(ii)].tolist() for ii in output]
-    del (
-        group_index_from_atom,
-        molecule_index_from_atom,
-        component_index_from_atom,
-        component_name_from_component,
-        aux_dict,
-    )
-    return output
 
 
 @arg_digest(form=form)
@@ -5476,9 +4988,8 @@ def get_n_components_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_component_index_from_molecule(item, indices, skip_digestion=True)
-    output = [len(ii) if isinstance(ii, list) else 1 for ii in output]
-    return output
+    rows = _parent_components(item, indices, get_atom_index_from_molecule)
+    return None if rows is None else [len(row) for row in rows]
 
 
 @arg_digest(form=form)
@@ -6207,32 +5718,7 @@ def get_component_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        component_index_from_atom,
-        aux_dict,
-    )
-    output = [list(np.unique(ii)) for ii in output]
-    return output
+    return _parent_components(item, indices, get_atom_index_from_entity)
 
 
 @arg_digest(form=form)
@@ -6258,38 +5744,9 @@ def get_component_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_id_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_id"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_entity, get_component_id_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    output = [component_id_from_component[np.unique(ii)].tolist() for ii in output]
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        component_index_from_atom,
-        aux_dict,
-    )
-    del component_id_from_component
-    return output
 
 
 @arg_digest(form=form)
@@ -6315,38 +5772,9 @@ def get_component_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_name_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_name"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_entity, get_component_name_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    output = [component_name_from_component[np.unique(ii)].tolist() for ii in output]
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        component_index_from_atom,
-        aux_dict,
-    )
-    del component_name_from_component
-    return output
 
 
 @arg_digest(form=form)
@@ -6372,38 +5800,9 @@ def get_component_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    molecule_index_from_group = item.topology.groups["molecule_index"].to_numpy()
-    entity_index_from_molecule = item.topology.molecules["entity_index"].to_numpy()
-    molecule_index_from_atom = _molecule_indices_from_atoms(item.topology)
-    entity_index_from_atom = entity_index_from_molecule[molecule_index_from_atom]
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_type_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_type"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_entity, get_component_type_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(list)
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: [] for ii in indices}
-        for atom_index, entity_index in enumerate(entity_index_from_atom):
-            if entity_index in aux_dict:
-                aux_dict[entity_index].append(component_index_from_atom[atom_index])
-        output = [aux_dict[ii] for ii in indices]
-    output = [component_type_from_component[np.unique(ii)].tolist() for ii in output]
-    del group_index_from_atom, molecule_index_from_group, entity_index_from_molecule
-    del (
-        molecule_index_from_atom,
-        entity_index_from_atom,
-        component_index_from_atom,
-        aux_dict,
-    )
-    del component_type_from_component
-    return output
 
 
 @arg_digest(form=form)
@@ -6823,9 +6222,8 @@ def get_n_components_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    output = get_component_index_from_entity(item, indices, skip_digestion=True)
-    output = [len(ii) if isinstance(ii, list) else 1 for ii in output]
-    return output
+    rows = _parent_components(item, indices, get_atom_index_from_entity)
+    return None if rows is None else [len(row) for row in rows]
 
 
 @arg_digest(form=form)
@@ -7548,22 +6946,7 @@ def get_component_index_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            if chain_index in aux_dict:
-                aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [sorted(ii) for ii in output]
-    del chain_index_from_atom, component_index_from_atom, aux_dict
-    return output
+    return _parent_components(item, indices, get_atom_index_from_chain)
 
 
 @arg_digest(form=form)
@@ -7589,32 +6972,9 @@ def get_component_id_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_id_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_id"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_chain, get_component_id_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            if chain_index in aux_dict:
-                aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [component_id_from_component[sorted(ii)].tolist() for ii in output]
-    del (
-        chain_index_from_atom,
-        component_index_from_atom,
-        component_id_from_component,
-        aux_dict,
-    )
-    return output
 
 
 @arg_digest(form=form)
@@ -7640,33 +7000,9 @@ def get_component_name_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_name_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_name"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_chain, get_component_name_from_component
     )
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            chain_index = chain_index_from_atom[atom_index]
-            if chain_index in aux_dict:
-                aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [component_name_from_component[sorted(ii)].tolist() for ii in output]
-    del (
-        chain_index_from_atom,
-        component_index_from_atom,
-        component_name_from_component,
-        aux_dict,
-    )
-    return output
 
 
 @arg_digest(form=form)
@@ -7692,33 +7028,9 @@ def get_component_type_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    chain_index_from_atom = item.topology.atoms["chain_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_type_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_type"]
-        .to_numpy()
+    return _parent_components(
+        item, indices, get_atom_index_from_chain, get_component_type_from_component
     )
-    item.topology.atoms.shape[0]
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, chain_index in enumerate(chain_index_from_atom):
-            if chain_index in aux_dict:
-                aux_dict[chain_index].add(component_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [component_type_from_component[sorted(ii)].tolist() for ii in output]
-    del (
-        chain_index_from_atom,
-        component_index_from_atom,
-        component_type_from_component,
-        aux_dict,
-    )
-    return output
 
 
 @arg_digest(form=form)
@@ -8136,14 +7448,8 @@ def get_n_components_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux = get_component_index_from_chain(item, indices, skip_digestion=True)
-    output = []
-    for ii in aux:
-        try:
-            output.append(len(ii))
-        except Exception:
-            output.append(1)
-    return output
+    rows = _parent_components(item, indices, get_atom_index_from_chain)
+    return None if rows is None else [len(row) for row in rows]
 
 
 @arg_digest(form=form)
@@ -10089,7 +9395,7 @@ def get_total_n_components_from_group(item, indices="all", skip_digestion=False)
     """
     if is_all(indices):
         return get_n_components_from_system(item, skip_digestion=True)
-    rows = _group_component_rows(item, indices)
+    rows = _parent_components(item, indices, get_atom_index_from_group)
     return None if rows is None else len(set(chain.from_iterable(rows)))
 
 
@@ -10399,18 +9705,10 @@ def get_total_n_components_from_molecule(item, indices="all", skip_digestion=Fal
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_components_from_system(item, skip_digestion=True)
-    else:
-        aux = get_component_index_from_molecule(item, indices, skip_digestion=True)
-        output = set()
-        for ii in aux:
-            if isinstance(ii, list):
-                output.update(ii)
-            else:
-                output.add(ii)
-        output = len(output)
-    return output
+    if is_all(indices):
+        return get_n_components_from_system(item, skip_digestion=True)
+    rows = _parent_components(item, indices, get_atom_index_from_molecule)
+    return None if rows is None else len(set(chain.from_iterable(rows)))
 
 
 @arg_digest(form=form)
@@ -10684,18 +9982,10 @@ def get_total_n_components_from_entity(item, indices="all", skip_digestion=False
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_components_from_system(item, skip_digestion=True)
-    else:
-        aux = get_component_index_from_entity(item, indices, skip_digestion=True)
-        output = set()
-        for ii in aux:
-            if isinstance(ii, list):
-                output.update(ii)
-            else:
-                output.add(ii)
-        output = len(output)
-    return output
+    if is_all(indices):
+        return get_n_components_from_system(item, skip_digestion=True)
+    rows = _parent_components(item, indices, get_atom_index_from_entity)
+    return None if rows is None else len(set(chain.from_iterable(rows)))
 
 
 @arg_digest(form=form)
@@ -11766,18 +11056,10 @@ def get_total_n_components_from_chain(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_components_from_system(item, skip_digestion=True)
-    else:
-        aux = get_component_index_from_chain(item, indices, skip_digestion=True)
-        output = set()
-        for ii in aux:
-            if isinstance(ii, list):
-                output.update(ii)
-            else:
-                output.add(ii)
-        output = len(output)
-    return output
+    if is_all(indices):
+        return get_n_components_from_system(item, skip_digestion=True)
+    rows = _parent_components(item, indices, get_atom_index_from_chain)
+    return None if rows is None else len(set(chain.from_iterable(rows)))
 
 
 @arg_digest(form=form)

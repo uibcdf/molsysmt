@@ -19,6 +19,25 @@ next adapter receives all retained atoms and structures. Preserve the
 dedicated H5MSM writer and its choice of native input, including isolated
 domains. Complementary sources and source naming have their own rules.
 
+### Preserving staged builder data
+
+An unselected builder copy uses the native copy contract. For an atom or
+structure selection, extract from the borrowed query view and retain the
+set of chemical states awaiting reconstruction. A second builder remains
+editable. A MolSysDict carries the selected declarations. Only the MolSys
+destination finalizes the system before selection. For example, selecting
+two atoms from a three-atom builder can give two unknown component
+memberships in the editable copy and two known positions in the final
+MolSys. Selection is independent of whether construction has taken place.
+
+The [cross-domain tests](../tests/form/molsysmt_MolSysBuilder/test_cross_domain_access.py)
+check all three destinations, both traversal axes and the recorded adapter
+positions. They also exercise accepted stable label edits and rejection
+of component edits through a builder. A mixed read never grants write
+access to a temporary view.
+
+### Checking a native route before conversion
+
 The OpenFF and RDKit [preflight checks](../molsysmt/_private/conversion_report.py)
 consult the same destinations without running the converters to construct
 an intermediate system. Inspect selected atom labels, assignments,
