@@ -67,8 +67,8 @@ def test_h5msm_chirality_reads_only_selected_structures_and_quartets(monkeypatch
     read = h5py.Dataset.__getitem__
     coordinate_reads = []
 
-    def record(dataset, key):
-        values = read(dataset, key)
+    def record(dataset, key, *args, **kwargs):
+        values = read(dataset, key, *args, **kwargs)
         if dataset.name.endswith("/coordinates"):
             coordinate_reads.append((key, values.shape))
         return values

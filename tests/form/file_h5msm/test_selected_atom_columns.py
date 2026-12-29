@@ -22,6 +22,50 @@ def labels(tmp_path, request):
     return path
 
 
+@pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])
+def test_full_text_columns_keep_labels_mask_order_and_storage(
+    tmp_path, monkeypatch, version
+):
+    path = tmp_path / "labels.h5msm"
+    item = MolSys(n_atoms=7)
+    labels = ["001", None, "NaN", "é", "e\u0301", "", "α₂"]
+    item.topology.atoms["atom_id"] = pd.array(labels, dtype="string")
+    item.topology.atoms["atom_name"] = pd.array(labels[::-1], dtype="string")
+    msm.h5msm.write(item, path, format_version=version)
+    result = msm.convert(path, to_form="molsysmt.MolSys")
+    assert msm.get(result, element="atom", atom_id=True) == labels
+    # Only the ID getter normalizes nulls to None. The native StringDtype
+    # name field keeps its original missing-value sentinel.
+    names = msm.get(result, element="atom", atom_name=True)
+    assert names[5] is pd.NA
+    assert names == msm.get(item, element="atom", atom_name=True)
+    pd.testing.assert_series_equal(
+        result.topology.atoms["atom_name"],
+        item.topology.atoms["atom_name"],
+        check_exact=True,
+    )
+    # Check the supported older h5py reader against the same stored bytes.
+    monkeypatch.setattr(h5py.version, "version_tuple", (3, 11, 0))
+    previous = msm.convert(path, to_form="molsysmt.MolSys")
+    pd.testing.assert_frame_equal(
+        result.topology.atoms, previous.topology.atoms, check_exact=True
+    )
+    result.topology.atoms.at[0, "atom_id"] = "edited"
+    assert previous.topology.atoms.at[0, "atom_id"] == "001"
+    assert msm.get(path, element="atom", selection=[0], atom_id=True) == ["001"]
+
+
+def test_invalid_utf8_is_not_replaced_or_hidden_by_the_null_mask(labels):
+    from molsysmt.form._h5msm05_topology import read_independent_topology
+
+    with h5py.File(labels, "r+") as file:
+        column = file["topology/atoms/atom_id"]
+        column["values"][1] = b"\xff"
+        column["null_mask"][1] = True
+        with pytest.raises(UnicodeDecodeError):
+            read_independent_topology(file)
+
+
 def _observe(monkeypatch, rows, fields):
     calls = []
     original = h5py.Dataset.__getitem__

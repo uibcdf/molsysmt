@@ -158,14 +158,14 @@ def test_sequence_review_reads_one_slab_and_only_stored_topology(
     original = h5py.Dataset.__getitem__
     windows = []
 
-    def getitem(dataset, key):
+    def getitem(dataset, key, *args, **kwargs):
         if dataset.name.startswith(("/chemical_states/", "/interactions/")):
             pytest.fail("Review read unrelated reference chemistry or interactions")
         if dataset.name == "/structures/coordinates":
             windows.append(key)
             assert isinstance(key, tuple) and int(key[0]) == 4999
             assert len(key[1]) == 3
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     def forbidden(*args, **kwargs):
         pytest.fail("Review fitted coordinates or copied the complete trajectory")

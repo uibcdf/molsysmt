@@ -335,7 +335,7 @@ def test_h5msm_selected_chunks_match_native_without_whole_coordinate_read(
     original = h5py.Dataset.__getitem__
     reads = []
 
-    def guarded(dataset, key):
+    def guarded(dataset, key, *args, **kwargs):
         if dataset.name.endswith("/coordinates"):
             reads.append(key)
             assert key != () and key is not Ellipsis
@@ -344,7 +344,7 @@ def test_h5msm_selected_chunks_match_native_without_whole_coordinate_read(
                 assert len(range(*rows.indices(dataset.shape[0]))) <= 1
             elif not np.isscalar(rows):
                 assert len(rows) <= 1
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", guarded)
     with msm.configure.context(chunk_size=1):

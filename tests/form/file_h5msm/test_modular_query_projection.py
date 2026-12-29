@@ -67,9 +67,9 @@ def _watch(monkeypatch, allowed, frames=(), atoms=()):
             )
         calls.append((name, key))
 
-    def read(dataset, key):
+    def read(dataset, key, *args, **kwargs):
         check(dataset, key)
-        return getitem(dataset, key)
+        return getitem(dataset, key, *args, **kwargs)
 
     def read_direct(dataset, destination, source_sel=None, dest_sel=None):
         check(dataset, slice(None) if source_sel is None else source_sel)
@@ -554,11 +554,11 @@ def test_axis_queries_do_not_read_structure_to_state_map(chemical_source, monkey
     filename, _ = chemical_source
     original = h5py.Dataset.__getitem__
 
-    def read(dataset, key):
+    def read(dataset, key, *args, **kwargs):
         assert not dataset.name.startswith("/associations/"), (
             "Axis counts need no state map payload"
         )
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", read)
     _watch(monkeypatch, allowed=set())
@@ -576,7 +576,7 @@ def test_interactions_only_counts_need_no_occurrence_arrays(tmp_path, monkeypatc
     filename = str(tmp_path / "interactions.h5msm")
     msm.h5msm.write_layers(filename, interactions={"test": analysis})
 
-    def read(dataset, key):
+    def read(dataset, key, *args, **kwargs):
         pytest.fail(f"Metadata-only query read {dataset.name} {key}")
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", read)

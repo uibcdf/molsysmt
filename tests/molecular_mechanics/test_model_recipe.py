@@ -235,13 +235,13 @@ def test_modular_file_reads_only_the_requested_structure_and_no_analyses(
     original = h5py.Dataset.__getitem__
     reads = []
 
-    def read(dataset, key):
+    def read(dataset, key, *args, **kwargs):
         if dataset.name.endswith("/coordinates"):
             reads.append(key)
             np.testing.assert_array_equal(key, [2])
         if "/interactions/" in dataset.name:
             pytest.fail("Model inspection must not load unrelated named analyses")
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", read)
     result = msm.molecular_mechanics.get_model_recipe(filename, structure_indices=[2])

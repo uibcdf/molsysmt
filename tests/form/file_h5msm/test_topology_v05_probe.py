@@ -258,14 +258,14 @@ def test_default_topology_conversion_reads_no_other_layer_payload(
     raw = source.read_bytes()
     original = h5py.Dataset.__getitem__
 
-    def getitem(dataset, key):
+    def getitem(dataset, key, *args, **kwargs):
         if dataset.name.startswith(
             ("/structures/", "/chemical_states/", "/interactions/")
         ):
             pytest.fail(
                 "A static Topology request read an unrelated payload: " + dataset.name
             )
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", getitem)
     result = msm.convert(path_type(source), to_form="molsysmt.Topology")
@@ -292,14 +292,14 @@ def _static_conversion_file(tmp_path):
 def _guard_unrequested_payload(monkeypatch):
     original = h5py.Dataset.__getitem__
 
-    def getitem(dataset, key):
+    def getitem(dataset, key, *args, **kwargs):
         if dataset.name.startswith(
             ("/structures/", "/chemical_states/", "/interactions/")
         ):
             pytest.fail(
                 "A static Topology request read an unrelated payload: " + dataset.name
             )
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", getitem)
 
@@ -382,10 +382,10 @@ def test_contextual_topology_conversion_keeps_existing_resident_route(
     original = h5py.Dataset.__getitem__
     reads = []
 
-    def getitem(dataset, key):
+    def getitem(dataset, key, *args, **kwargs):
         if dataset.name == "/structures/coordinates":
             reads.append(key)
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", getitem)
     converted = msm.convert(str(path), to_form="molsysmt.Topology", **options)

@@ -147,11 +147,11 @@ def test_modular_h5msm_identity_reads_only_requested_topology_data(
     path = msm.convert(mixed, to_form=str(tmp_path / "topology-only-read.h5msm"))
     original = h5py.Dataset.__getitem__
 
-    def checked(dataset, key):
+    def checked(dataset, key, *args, **kwargs):
         assert not dataset.name.startswith(
             ("/structures/", "/chemical_states/", "/interactions/")
         ), dataset.name
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", checked)
     assert msm.topology.get_sequence_identity(path) == (

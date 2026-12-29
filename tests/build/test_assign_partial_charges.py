@@ -336,10 +336,10 @@ def test_numeric_h5msm_selection_needs_no_coordinate_array(tmp_path, monkeypatch
     msm.convert(source, to_form=path)
     original = h5py.Dataset.__getitem__
 
-    def forbid_coordinates(dataset, key):
+    def forbid_coordinates(dataset, key, *args, **kwargs):
         if dataset.name.endswith("/coordinates"):
             raise AssertionError("Graph charges must not load coordinate arrays.")
-        return original(dataset, key)
+        return original(dataset, key, *args, **kwargs)
 
     monkeypatch.setattr(h5py.Dataset, "__getitem__", forbid_coordinates)
     result = msm.physchem.get_partial_charges(

@@ -159,10 +159,24 @@ def _column(group, table, column, size, rows=None):
     mask = column_group["null_mask"]
     if values.shape != (size,) or mask.shape != (size,):
         raise ValueError(f"Topology column {table}/{column} has the wrong length.")
-    strings = values.dtype.kind in "OSU"
+    # h5py can decode a complete column into NumPy's variable-width UTF-8
+    # storage. Give pandas the usual Python strings and keep partial reads
+    # on the ordered row path, including empty and repeated selections.
+    string = h5py.check_string_dtype(values.dtype)
+    if (
+        rows is None
+        and string is not None
+        and string.encoding == "utf-8"
+        and string.length is None
+        and h5py.version.version_tuple[:2] >= (3, 14)
+        and hasattr(np.dtypes, "StringDType")
+    ):
+        data = values.astype("T")[:].astype(object)
+    else:
+        data = read_rows(values.asstr() if values.dtype.kind in "OSU" else values, rows)
     payload = {
         "dtype": column_group.attrs["dtype"],
-        "values": read_rows(values.asstr() if strings else values, rows),
+        "values": data,
         "null_mask": read_rows(mask, rows),
     }
     return _decode_series(payload)
