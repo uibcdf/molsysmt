@@ -12,12 +12,26 @@ follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
 **Next batch.** Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
-under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Compare
-remaining provider inventory cursors with their native counterparts,
-starting with parent rows, missing memberships and repeated positions.
-Continue to check conversion fidelity and edit support independently.
+under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Start with
+the two [ParmEd Structure iterators](../molsysmt/form/parmed_Structure/iterators.py)
+that currently refuse traversal. Compare with the
+[GROMACS topology adapter](../molsysmt/form/parmed_GromacsTopologyFile/iterators.py)
+before sharing any code. Check parent rows, retained connectivity, absent
+coordinates and reordered structures. Continue to check conversion fidelity
+and edit support independently.
 Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### MDAnalysis local positions on 29 December 2026
+
+The [MDAnalysis controls](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-local-positions-on-29-december-2026)
+recovered local AtomGroup positions in selections, inventory rows and
+structure chunks. A source without bonds or charges no longer produces
+one isolated component per atom. Across three overlapping offline runs,
+1,829 distinct tests and doctests passed. PyTraj remains on hold.
+The combined inventory now has 3,988 read declarations, 257 with partial
+element coverage, 541 candidate setters and 54 inventory and 57 structure
+iterator candidates. Of 602 conversion directions, 584 have assigned cases.
 
 #### Inventory and connectivity on 29 December 2026
 
@@ -79,9 +93,9 @@ the first entry.
 
 On [a7431cdf8](https://git.uibcdf.org/MolI/molsysmt/commit/a7431cdf8f44eecce8228acbdba0c19b0743e912)
 all 905 focused offline tests and doctests passed with 61 warnings.
-The inventory now counts 3,982 read declarations across 99 forms,
+That inventory counted 3,982 read declarations across 99 forms,
 258 with partial level coverage. Some axes require facts unavailable
-in the source. The audit still reports 541 setter candidates, with
+in the source. The audit reported 541 setter candidates, with
 53 inventory and 56 structure cursor candidates. The 18 unassigned
 conversion directions remain open.
 

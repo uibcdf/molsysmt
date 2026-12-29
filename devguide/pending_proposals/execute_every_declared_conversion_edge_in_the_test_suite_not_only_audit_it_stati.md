@@ -2186,3 +2186,91 @@ Continue with the remaining external inventory cursors. Compare parent
 rows, absent memberships and selected atom order against the source.
 Keep setter candidates and unassigned conversion directions separate
 from this evidence.
+
+## MDAnalysis local positions on 29 December 2026
+
+[Implementation](https://git.uibcdf.org/MolI/molsysmt/commit/e62fb72246dadb971a6d1ad7102de0486bc0323a)
+for [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). On a view of
+parent atoms `[3, 1, 2]`, the original atom-name query matched A3 at
+position 2 while the getter returned A3 at 0. Conversion to a native
+inventory sorted the retained atoms before applying the predicate.
+The [local inventory tests](../../tests/form/MDAnalysis_AtomGroup/test_local_inventory.py)
+now compare the selected rows, their coordinates and a native conversion.
+Recorda reopens the selected positions `[0, 2]` for a view of parents
+`[3, 1, 3, 2]`. The [reader tests](../../tests/form/MDAnalysis_AtomGroup/test_reader_iteration.py)
+observe the actual frame visits, reader restoration on failure, repeated
+positions, empty requests and a final short chunk.
+
+The [chemical controls](../../tests/form/MDAnalysis_Topology/test_chemical_state_fidelity.py)
+restrict bond metadata to retained endpoints. Repeated atom positions
+can occur in neighbor lists. A bond pair must have a unique local position
+for each endpoint. A missing bond table and missing charges leave the
+chemical domain absent. A charge-only source preserves the assignments
+with unavailable connectivity. An explicit empty table supplies zero
+stored bonds and partial coverage. The three source forms reject atom-name
+edits. AtomGroup and Universe also reject coordinate edits. The tests
+compare the source labels, coordinates and cursor before and after rejection.
+
+A separate exploratory comparison used the [four-atom Universe](../../tests/form/conftest.py)
+with formal charges `[1, 0, 0, -1]`, its raw topology and a view of
+parents `[3, 1, 2]`. For each form, query every declared inventory field
+at each supported source level from atom through bond. Exclude atom-level
+`n_atoms` and `bonded_atom_pairs`, bond-level `bonded_atoms` and structural
+series. Compare the printed values of each getter with flattened blocks
+of two from Iterator. All three forms matched on 249 row-valued combinations
+each. Each rejected 49 aggregate counts for iteration. This comparison
+checks row alignment. The independent regression tests supply the expected
+values, units and endpoint identities.
+
+The [combined inventory](../conversion_execution.md#reproducing-the-combined-inventory)
+found one additional gap. Universe advertised velocities but the system
+getter failed. [These controls](../../tests/form/MDAnalysis_Universe/test_structural_contract.py)
+cover repeated frame order, nm/ps, an empty selection, a missing velocity
+series and a missing reader. All 61 AtomGroup, 54 Topology and 61 Universe
+declarations now have a route on every declared element. The generated
+Topology isotope wrapper remains unadvertised. The reader has no verified
+isotope assignment route. The 99-form audit still counts 257 partially
+covered declarations and 84 unadvertised getter candidates.
+
+On Linux x86-64, Python 3.14.10, MDAnalysis 2.11.0 and isolated Recorda
+source `90017534c`, the three selections below passed 1,700, 127 and
+366 tests respectively. The last repeated the affected paths after the
+system velocity repair. Deduplication by JUnit class and case name gives
+1,829 passes and one omitted PyTraj direction. The first and third runs
+both skipped that direction. The second includes the intentional FASTA
+refusal. None of these cases adds a successful conversion direction.
+
+```bash
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/MDAnalysis_AtomGroup \
+    tests/form/MDAnalysis_Topology tests/form/MDAnalysis_Universe \
+    tests/form/MDAnalysis_topology_PDBParser tests/basic/get tests/basic/iterator \
+    tests/basic/select tests/basic/test_set_contracts.py \
+    tests/basic/test_recorda_call_provenance.py tests/form/test_inventory_without_graph.py \
+    tests/form/test_unavailable_iterator_diagnostics.py \
+    tests/form/test_parent_bond_queries.py tests/form/molsysmt_ChemicalStates \
+    tests/form/molsysmt_ChemicalStatesDict tests/native/test_chemical_domain_separation.py \
+    tests/_private/argdigest/test_quantity_digesters.py \
+    tests/_private/argdigest/test_structure_shape_digesters.py \
+    tests/conversion_truth/test_declared_native_edges.py \
+    tests/conversion_truth/test_declared_pdb_edges.py \
+    tests/conversion_truth/test_declared_docking_edges.py \
+    devtools/tests/test_form_consolidation.py --doctest-modules molsysmt/basic/get.py \
+    molsysmt/basic/iterator.py molsysmt/basic/select.py --tb=short
+
+python -B -m pytest --receptor=llm -q -m "not network" \
+    tests/form/MDAnalysis_AtomGroup/test_local_inventory.py::test_recorda_keeps_the_selected_occurrences \
+    tests/form/string_alphafold_id/test_fasta_refusal.py \
+    tests/form/file_h5msm/test_scoped_state_queries.py \
+    tests/form/file_h5msm/test_modular_query_projection.py \
+    tests/form/file_h5msm/test_selected_hierarchy.py \
+    devtools/tests/test_validate_form_adapters.py --tb=short
+
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/MDAnalysis_AtomGroup \
+    tests/form/MDAnalysis_Topology tests/form/MDAnalysis_Universe \
+    tests/form/MDAnalysis_topology_PDBParser tests/basic/get/test_piped_attributes.py \
+    tests/basic/iterator tests/basic/select/test_mdanalysis_structure_scope.py \
+    tests/basic/test_recorda_call_provenance.py tests/form/test_inventory_without_graph.py \
+    tests/conversion_truth/test_declared_native_edges.py \
+    tests/_private/argdigest/test_quantity_digesters.py --doctest-modules \
+    molsysmt/form/MDAnalysis_Universe/get_structural_attributes.py --tb=short
+```

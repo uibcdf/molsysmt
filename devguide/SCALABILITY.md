@@ -174,6 +174,15 @@ Apply start, exclusive stop and step to the selected sequence. Within each
 chunk, `structure_index` counts positions in that sequence and `structure_id`
 identifies provider frames. Label-only requests avoid reading coordinates.
 
+An [AtomGroup iterator](../tests/form/MDAnalysis_AtomGroup/test_reader_iteration.py)
+maps its selected positions to the parent atom indices once. Each chunk
+keeps that order and all repeated occurrences. Whole MolSys chunks use
+the [native inventory contract](forms_and_conversions.md#contractual-mdanalysis-forms).
+The reader stays open under caller ownership. MolSysMT inventory predicates
+and queries combining counts with topology can run without visiting frames.
+The inventory iterator snapshots selected rows in memory, including
+component and bond rows when a graph is present.
+
 Read coordinates, velocities, time and box together when requested. Each
 selected occurrence is a separate visit, including repeats. A missing
 optional value makes that field unavailable for its chunk. A conversion

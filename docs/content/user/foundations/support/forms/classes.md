@@ -163,3 +163,10 @@ extraction and same-form conversion can explicitly reuse the source with
 retain declarations without perceiving missing chemistry; provider extensions need their
 own preservation contract. See {ref}`Tutorial_Form_MDAnalysis_Universe` and
 {ref}`Tutorial_Form_MDAnalysis_AtomGroup`.
+
+An AtomGroup can refer to one atom multiple times. {ref}`Tutorial_Select`,
+{ref}`Tutorial_Get` and attribute iteration use positions in that view.
+A native MolSys keeps each retained atom once, in parent order. Choose
+a single occurrence of each endpoint when reading bond pairs. Without a
+bond table, any stored formal charges remain available and connectivity
+is unknown. If both are absent, the native chemical domain is absent.

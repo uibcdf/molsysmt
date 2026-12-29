@@ -1409,21 +1409,35 @@ Tier 1 interoperability forms within an explicit, target-aware scope:
 - `MDAnalysis.AtomGroup` is treated as a real subset. Converting or extracting
   it uses only its retained parent atoms. Atom-level queries address local
   positions, including reordered and repeated references. Labels, group
-  membership and structural vectors use the same local order.
+  membership, formal charges and structural vectors use the same local order.
+  [Native predicates and inventory cursors](../tests/form/MDAnalysis_AtomGroup/test_local_inventory.py)
+  keep these positions. For parent atoms `[3, 1, 3, 2]`, a predicate
+  matching only atom 3 returns `[0, 2]`. A native MolSys block keeps unique
+  parent positions `[1, 2, 3]` with the corresponding coordinates.
+- The bond axis counts retained physical bonds once. `bonded_atoms` lists
+  each neighboring occurrence. `bonded_atom_pairs` preserves the provider's
+  endpoint order on the retained graph. A repeated endpoint makes that
+  pair ambiguous. Request it on a unique view or select unambiguous bonds.
+  `inner_bond_index` includes bonds with both endpoints selected.
 - Native `atom_id`, `group_id`, and `chain_id` values retain source identity as
   strings; duplicate source IDs are not renumbered merely to make them unique.
 - MDAnalysis residues and segments map to MolSysMT groups and chains. Components,
   molecules, and entities are rebuilt from the information available after
   import; they are not claimed to be native MDAnalysis hierarchy levels.
-- Available covalent bonds and formal charges enter the native chemical-state
-  seam. Reports identify opaque MDAnalysis bond labels only when both bond
+- A source bond table supplies partial connectivity even with zero rows.
+  Formal charges alone retain a chemical state with unavailable connectivity
+  and unassigned components. With neither source of evidence, conversion
+  leaves the chemical domain absent. Attribute availability checks consider
+  only the selected view. Reports identify opaque MDAnalysis bond labels only when both bond
   endpoints are retained. AtomGroup reports resolve local positions to the
   parent Universe before checking bonds.
 
 Self-conversion to a Universe or AtomGroup materializes the requested atom and
 frame subset in memory. Independent inventories require unique parent atoms
 so that retained connectivity can be assigned unambiguously. Coordinate
-queries can gather repeated atoms. `MemoryReader` requires a uniform time
+queries can gather repeated atoms. Editing atom names or coordinates through
+`msm.set` is unsupported on the provider. Edit a native copy instead.
+`MemoryReader` requires a uniform time
 axis. Use `molsysmt.MolSys` to retain irregular time arrays.
 
 Conversion preflight inspects optional metadata on distinct selected source

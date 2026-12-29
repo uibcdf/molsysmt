@@ -5,6 +5,16 @@ conversion fidelity and scientific accuracy are distinct claims.
 
 ## Comparing conversion and access coverage
 
+The [29 December MDAnalysis check](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-local-positions-on-29-december-2026)
+used `resident-files-v54`. Across 99 forms, 584 of 602 directions
+had assigned cases. The 91 forms with every outgoing direction assigned
+still accounted for 3,594 read declarations, 333 candidate setters and
+49 inventory and 52 structure iterator candidates. Each needs its own
+access checks. The [18 remaining directions](#uniprot-and-alphafold-identifiers-on-28-december-2026)
+include the AlphaFold DB to FASTA refusal.
+
+### Earlier comparison
+
 At [c27b7b47d](https://git.uibcdf.org/MolI/molsysmt/commit/c27b7b47d6e70fef70ad120257cedf7c3fded863)
 on 27 December 2026, joining the execution plan to the fidelity audit by
 ordered source and target gave the following counts.
@@ -15,7 +25,7 @@ ordered source and target gave the following counts.
 | Outside the execution profile | 0 | 66 | 23 | 89 |
 
 All outgoing directions of 81 of the 99 forms were already assigned.
-Those 81 still account for 3,082 attribute declarations, 313 candidate
+Those 81 accounted for 3,082 attribute declarations, 313 candidate
 setters on declared attributes and 21 inventory and 33 structure iterator
 candidates. Reviewing only the 18 remaining sources misses these operations.
 The counts describe registrations and planned checks. Use the
