@@ -4,6 +4,7 @@ from smonitor import signal
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.chemical_state import resolve_chemical_state
 from molsysmt._private.query_readers import with_query_readers
+from molsysmt._private.sequence_conversion import RECORD_INVENTORIES
 from molsysmt._private.variables import is_all, is_iterable
 
 
@@ -107,6 +108,9 @@ def get(
     The native conversion assigns local entity IDs and classifies molecules
     by their sequence. A short chain can have native type ``peptide`` even
     when the file reports the source class ``protein``.
+    For FASTA, PIR and UniProt, request record fields on groups, molecules,
+    chains or entities. Those records have no atom, bond or component rows.
+    An unsupported record axis is rejected before retrieving a UniProt entry.
     NetworkX graph queries use zero-based positions in node and edge
     iteration order. Node keys may have arbitrary types. RDKit conformers
     use structure positions independently of their IDs. The instance check
@@ -587,6 +591,11 @@ def _get(
 
         output = [output_dictionary[attribute] for attribute in in_attributes]
         return output[0] if len(output) == 1 else output
+
+    if _native is None and len(form) == 1 and form[0] in RECORD_INVENTORIES:
+        from molsysmt.form._sequence_records import check_record_query
+
+        check_record_query(form[0], element, in_attributes)
 
     if not is_all(selection):
         indices = select(

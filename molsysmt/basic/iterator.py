@@ -54,8 +54,10 @@ class Iterator:
     - An iterator over a PDB or AlphaFold DB identifier retrieves one entry
       and materializes its aligned models as a native MolSys. Inventory and
       structure chunks use this snapshot for the lifetime of the iterator.
-      UniProt accessions supply a sequence topology for inventory iteration
-      at group, molecule, chain and entity levels.
+      For UniProt, FASTA and PIR, select a group, molecule, chain or entity
+      axis and request inventory fields explicitly. An accession supplies
+      one sequence record per cursor. Atom, bond, component and structure
+      requests are rejected before retrieving a UniProt record.
     - Biopython Seq and SeqRecord group iterators snapshot the selected
       positions and available letters. Original case, order and repetitions
       survive. A known length permits index traversal even if the letters
@@ -230,6 +232,7 @@ class Iterator:
             element=element,
             attributes=tuple(name for name, enabled in kwargs.items() if enabled),
             selection=selection,
+            structure_indices=structure_indices,
         )
         self.element = element
         self.indices = select(

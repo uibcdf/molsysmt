@@ -156,6 +156,19 @@ def test_iterator_uses_one_snapshot_in_selected_order(source, level, monkeypatch
     assert len(parsed) == 2
 
 
+@pytest.mark.parametrize("element", ["atom", "bond", "component"])
+def test_sequence_records_do_not_supply_chemical_or_atom_rows(source, element):
+    from molsysmt.attribute import attributes
+
+    for field in sorted(FIELDS):
+        if element in attributes[field]["get_from"]:
+            with pytest.raises(NotWithThisFormError):
+                msm.get(source, element=element, **{field: True})
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(source, element=element, group_name=True)
+    assert msm.get(source, element="system", n_groups=True) == 5
+
+
 def test_low_level_inventory_and_absent_coordinates(source):
     adapter = import_module("molsysmt.form.file_" + source.suffix[1:])
     assert list(

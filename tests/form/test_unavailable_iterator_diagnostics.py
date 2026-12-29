@@ -314,12 +314,6 @@ ROUTES = [
         "__next__",
         "string:smiles",
     ),
-    (
-        "molsysmt.form.string_uniprot_id.iterators",
-        "TopologyIterator",
-        "__next__",
-        "string:uniprot_id",
-    ),
 ]
 
 

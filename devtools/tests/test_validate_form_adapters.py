@@ -242,7 +242,23 @@ def test_access_inventory_distinguishes_delegation_and_refusal():
     )
     assert not typed["set"]["methods"]["set_partial_charge_to_atom"]["declared"]
     assert inspect_form("file:topology_yaml")["iterator"]["structures"] == "missing"
-    assert inspect_form("file:h5msm")["iterator"]["inventory"] == "refusal"
+    for name in ("file:h5msm", "molsysmt.H5MSMFileHandler"):
+        assert inspect_form(name)["iterator"] == {
+            "owner": name,
+            "inventory": "candidate",
+            "structures": "candidate",
+        }
+    assert inspect_form("openmm.State")["iterator"]["inventory"] == "refusal"
+    for name in (
+        "molsysmt.ChemicalStates",
+        "molsysmt.ChemicalStatesDict",
+        "string:uniprot_id",
+    ):
+        assert inspect_form(name)["iterator"] == {
+            "owner": name,
+            "inventory": "candidate",
+            "structures": "missing",
+        }
     assert (
         inspect_form("openmm.State")["set"]["methods"]["set_coordinates_to_atom"][
             "implementation"

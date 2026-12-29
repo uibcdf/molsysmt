@@ -88,6 +88,88 @@ def test_identifier_operations_are_local(replay, tmp_path):
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("element", ["atom", "bond", "component"])
+def test_unrepresented_rows_fail_before_retrieving_a_record(element, replay):
+    from molsysmt.attribute import attributes
+
+    declared = msm.get_attributes(ID, include_none=True)
+    for field in declared:
+        if element in attributes[field]["get_from"]:
+            with pytest.raises(NotWithThisFormError):
+                msm.get(ID, element=element, **{field: True})
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(ID, element=element, group_name=True)
+    with pytest.raises(NotWithThisFormError):
+        msm.get(ID, element=element, group_index=True, group_name=True)
+    assert msm.get(ID, element=element, atom_id=True) is None
+    assert not replay
+
+
+def test_invalid_cursor_does_not_fetch_a_sequence(replay):
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(ID, element="group", group_name=True, structure_indices=[0])
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(ID, element="group", coordinates=True)
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(ID, element="group", group_name=True, coordinates=True)
+    assert not replay
+
+
+@pytest.mark.parametrize("element", ["chain", "molecule", "entity"])
+def test_record_cursor_keeps_group_membership_and_original_positions(replay, element):
+    cursor = msm.Iterator(
+        ID,
+        element=element,
+        selection=[0, 0],
+        chunk=2,
+        group_index=True,
+        n_groups=True,
+        output_type="dictionary",
+    )
+    assert list(cursor) == [
+        {"group_index": [[0, 1, 2, 3], [0, 1, 2, 3]], "n_groups": [4, 4]}
+    ]
+    assert len(replay) == 1
+
+
+def test_expression_uses_the_same_record_as_the_output(replay):
+    assert list(
+        msm.Iterator(
+            ID,
+            element="group",
+            selection='group_name=="CYS"',
+            group_index=True,
+            group_name=True,
+            output_type="dictionary",
+        )
+    ) == [{"group_index": [1], "group_name": ["CYS"]}]
+    assert len(replay) == 1
+
+
+@pytest.mark.parametrize("direct", [True, False])
+def test_group_cursor_owns_one_record_and_preserves_repetitions(replay, direct):
+    from molsysmt.form import string_uniprot_id as adapter
+
+    args = {"indices" if direct else "selection": [0, 3, 1, 3]}
+    factory = adapter.TopologyIterator if direct else msm.Iterator
+    cursor = factory(
+        ID,
+        element="group",
+        start=1,
+        chunk=2,
+        group_index=True,
+        group_name=True,
+        output_type="dictionary",
+        **args,
+    )
+    assert len(replay) == 1
+    assert list(cursor) == [
+        {"group_index": [3, 1], "group_name": ["GLU", "CYS"]},
+        {"group_index": [3], "group_name": ["GLU"]},
+    ]
+    assert len(replay) == 1
+
+
 def test_queries_and_iteration_on_the_native_record_axis(replay):
     assert msm.get("P12345", n_groups=True, n_chains=True) == [4, 1]
     assert len(replay) == 1

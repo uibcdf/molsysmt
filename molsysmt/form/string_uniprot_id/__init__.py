@@ -2,7 +2,7 @@ form_name = "string:uniprot_id"
 form_type = "string"
 form_info = ["UniProt accession number string", "https://www.uniprot.org/"]
 
-piped_topological_attribute = "molsysmt.Topology"
+piped_topological_attribute = None
 piped_structural_attribute = None
 piped_any_attribute = None
 bonds_are_explicit = False

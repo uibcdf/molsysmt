@@ -1,6 +1,7 @@
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import NotImplementedIteratorError
 from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
+from molsysmt.form._sequence_records import RECORD_ELEMENTS
 
 
 class StructuresIterator:
@@ -26,6 +27,8 @@ class StructuresIterator:
 
 class TopologyIterator(_InventoryRows):
     """Iterating selected protein sequence rows from one source snapshot."""
+
+    _elements = RECORD_ELEMENTS
 
     @arg_digest(form="file:pir", **_INVENTORY_DIGEST)
     def __init__(

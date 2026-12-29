@@ -5,7 +5,8 @@ from .variables import is_all
 SEQUENCE_FILES = frozenset({"file:fasta", "file:pir"})
 RECORD = "biopython.SeqRecord"
 TEXT = frozenset({"string:amino_acids_1", "string:amino_acids_3"})
-WHOLE_RECORDS = SEQUENCE_FILES | {RECORD, "string:uniprot_id"}
+RECORD_INVENTORIES = SEQUENCE_FILES | {"string:uniprot_id"}
+WHOLE_RECORDS = RECORD_INVENTORIES | {RECORD}
 SEQUENCES = WHOLE_RECORDS | TEXT | {"biopython.Seq"}
 
 

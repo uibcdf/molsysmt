@@ -467,8 +467,13 @@ names the chain and molecule. The full header names the entity. The
 group inventory has local positions and string IDs. It has no atoms.
 
 A UniProt query can select groups in any order. A conversion consumes the
-whole record. The public iterator reads the sequence topology once and
-traverses inventory levels. Check coordinate refusal independently.
+whole record. The accession adapter owns its inventory cursor and reads
+one record per traversal. FASTA, PIR and UniProt expose the same four row
+axes through their 21 declarations. Check group, molecule, chain and
+entity rows. An atom, bond or component request for record fields must
+fail before retrieval. Keep the public missing-field result for absent
+attributes such as coordinates. A cursor requires explicit row fields
+and rejects coordinates and structure selections.
 [Examples and controls](../tests/form/string_uniprot_id/test_offline_access.py)
 exercise the native result against the same local FASTA.
 

@@ -12,7 +12,6 @@ ITERATION_TARGETS = {
     **dict.fromkeys(_COORDINATE_FILES, "molsysmt.MolSys"),
     "string:pdb_id": "molsysmt.MolSys",
     "string:alphafold_id": "molsysmt.MolSys",
-    "string:uniprot_id": "molsysmt.Topology",
     "file:prmtop": "molsysmt.MolSys",
     "openmm.AmberPrmtopFile": "molsysmt.MolSys",
     "molsysmt.ViewerJSON": "molsysmt.MolSys",
@@ -29,19 +28,40 @@ ITERATION_TARGETS = {
 
 
 def iteration_source(
-    molecular_system, *, element="atom", attributes=(), selection="all"
+    molecular_system,
+    *,
+    element="atom",
+    attributes=(),
+    selection="all",
+    structure_indices=None,
+    _part=False,
 ):
     """Decode once per cursor, including declarative parts of a composite."""
+    from molsysmt._private.sequence_conversion import RECORD_INVENTORIES
     from molsysmt.basic import convert, get_form
 
     if isinstance(molecular_system, (list, tuple)):
         return type(molecular_system)(
             iteration_source(
-                item, element=element, attributes=attributes, selection=selection
+                item,
+                element=element,
+                attributes=attributes,
+                selection=selection,
+                _part=True,
             )
             for item in molecular_system
         )
     source = get_form(molecular_system)
+    if not _part and source in RECORD_INVENTORIES:
+        from ._sequence_records import check_record_query
+        from ._sequence_topology import require_no_structures
+
+        if structure_indices is not None:
+            require_no_structures(
+                structure_indices, caller="molsysmt.Iterator", form=source
+            )
+        check_record_query(source, element, attributes, cursor=True)
+        return molecular_system
     target = ITERATION_TARGETS.get(source)
     if target is None:
         return molecular_system

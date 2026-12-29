@@ -5,11 +5,39 @@ import numpy as np
 from molsysmt._private.argdigest.argument._correspondence_axes import flat_axis
 from molsysmt._private.query_readers import read_input, with_query_readers
 from molsysmt._private.sequence_reader import sequence_records
-from molsysmt._private.smonitor import ArgumentError
+from molsysmt._private.smonitor import ArgumentError, NotWithThisFormError
 from molsysmt._private.variables import is_all
 from molsysmt.element.group.amino_acid.codes import aa1_to_aa3
 
 from ._sequence_topology import file_letters, file_records
+
+RECORD_ELEMENTS = frozenset({"group", "molecule", "chain", "entity"})
+
+
+def check_record_query(form, element, fields, *, cursor=False):
+    """Reject impossible record queries before reading a file or fetching a response."""
+    from molsysmt.form import _dict_modules
+
+    declared = _dict_modules[form].attributes
+    if cursor:
+        if element not in RECORD_ELEMENTS:
+            missing = f"{element}_index"
+        elif not fields:
+            missing = "coordinates"
+        else:
+            missing = next((name for name in fields if not declared.get(name)), None)
+    elif element != "system" and element not in RECORD_ELEMENTS:
+        # get() keeps None for a field the form does not advertise at any level.
+        missing = next((name for name in fields if declared.get(name)), None)
+    else:
+        return
+    if missing is not None:
+        raise NotWithThisFormError(
+            form=form,
+            requested_attribute=missing,
+            caller="molsysmt.Iterator" if cursor else "molsysmt.get",
+            message=f"{form} cannot supply {missing!r} on the {element!r} axis.",
+        )
 
 
 def record_attributes():
@@ -18,7 +46,7 @@ def record_attributes():
 
     fields = {
         f"{level}_{field}"
-        for level in ("group", "molecule", "chain", "entity")
+        for level in RECORD_ELEMENTS
         for field in ("index", "id", "name", "type")
     }
     fields.update(
@@ -34,13 +62,9 @@ def record_queries():
     fields = record_attributes()
     for name in native.__all__:
         attribute, element = name[4:].rsplit("_from_", 1)
-        if fields.get(attribute) and element in {
-            "group",
-            "molecule",
-            "chain",
-            "entity",
-            "system",
-        }:
+        if fields.get(attribute) and (
+            element == "system" or element in RECORD_ELEMENTS
+        ):
             yield getattr(native, name), attribute, element
 
 
