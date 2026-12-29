@@ -49,6 +49,7 @@ applicability and the component's actual adoption/evidence state.
 | --- | --- |
 | Starting work or coordinating clones | Read local instructions; verify the [development workspace](#local-development-workspace) and inspect [cross-repository state](#cross-repository-working-state) when applicable. |
 | Adding or changing a capability | Consult the [responsibility map](#component-responsibility-map), reuse supported [tools/contracts](#modular-reusable-tools), and review [support-library](#applicable-support-libraries-and-developer-tools), [quantity](#physical-quantities-and-units) and [optional-engine](#optional-engines-and-external-methods) boundaries. |
+| Reviewing a public scientific operation | Identify the decision owner and review [optional Recorda capture](#recorda-review-for-public-operations), including delegation and exclusions. |
 | Changing dependencies or acquisition routes | Align manifests/environments/recipes and update the [dependency inventory and CI route](#dependencies-and-ci-acquisition). |
 | Finding a defect or improvement | Follow [issue feedback](#human-facing-issue-feedback); hand provider limitations to their [owning component](#shared-stewardship-across-components), with consumer evidence. |
 | Asking usage questions or discussing early ideas | Use the owning repository's [Discussions](#github-discussions); actionable work and decisions retain their durable issue/document destinations. |
@@ -417,6 +418,28 @@ publication/mutation authority. Missing tools or unsupported environments requir
 a visible bounded exception and the native fallback, not a hidden skipped gate.
 Read the registered canonical integration guides for actual consumer boundaries;
 these tools are not runtime dependencies merely because a repository develops Python.
+
+## Recorda review for public operations
+
+At admission and when an operation family, provider or recording capability
+changes, review which public calls decide a scientific result, its scope
+or a persistent interpretation. Every member records its coverage, gaps
+or reason for exclusion and the next review trigger in its developer guide.
+Link that workflow from the applicable `AGENTS.md`. Capture remains optional.
+This review creates no universal dependency.
+
+Offer capture at the public decision. Execute once, preserve the native
+result or exception and borrow the caller's session under its policy.
+Helpers contribute facts. A recorded child keeps its own identity inside
+the parent. For supported local synchronous Python calls, use keyword-only
+`return_recorda=False`. A requested view pairs the entire result with
+the operation record. Only the session owner finalizes the journal.
+
+Follow the [suite review and verification procedure](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/recorda_review.md).
+Verify a real call by reopening the recorded operation. Check the method
+and provider that ran, source, effective scope and axes, outcome and reasons.
+Exercise nesting, policy filtering and a failure or partial result. Bound
+summaries, preserve omissions and keep scientific objects with the caller.
 
 ## Physical quantities and units
 
@@ -1032,6 +1055,7 @@ release continues to own frozen automated values.
 | `naming` | [devguide/naming_policy.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/naming_policy.md) |
 | `release-notices` | [devguide/release_notifications.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/release_notifications.md) |
 | `temporary-resources` | [devguide/temporary_resources.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/temporary_resources.md) |
+| `recorda-review` | [devguide/recorda_review.md](https://git.uibcdf.org/MolI/MolSysSuite/src/branch/main/devguide/recorda_review.md) |
 | `resource-aware-execution` | [devguide/resource_aware_execution.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/resource_aware_execution.md) |
 | `component-dependencies` | [devguide/dependency_graph_policy.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/dependency_graph_policy.md) |
 | `python` | [devguide/python_policy.md](https://github.com/uibcdf/molsyssuite/blob/main/devguide/python_policy.md) |
