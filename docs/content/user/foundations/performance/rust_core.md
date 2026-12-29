@@ -17,7 +17,7 @@ While MolSysMT provides a user-friendly Python API, computationally intensive in
   grows with the requested comparisons. Vectors need three length components
   per comparison, rather than the single scalar stored for a distance.
 - **Solvent Accessible Surface Area (SASA)**: Optimized numerical integration of atomic surface accessibilities.
-- **Root-Mean-Square Deviation (RMSD)**: Fast Kabsch alignment and coordinate superposition over structure sequences.
+- **Root-Mean-Square Deviation (RMSD)**: The Horn/Kearsley unit-quaternion solver fits paired atoms. The minimum RMSD uses the largest eigenvalue of the same symmetric matrix.
 
 The public boundary checks inputs before invoking a numerical kernel. For rigid
 fitting, both selections must provide at least three non-collinear atom centers;

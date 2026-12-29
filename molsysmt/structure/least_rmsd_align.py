@@ -118,7 +118,8 @@ def least_rmsd_align(
     The selected atom populations are projected to their original amino-acid
     groups. Biopython aligns these sequences; only identically aligned groups
     supply fit anchors. Selected atoms are paired by name within each matched
-    group. A Kabsch fit computes a common rigid transformation per structure,
+    group. The unit-quaternion solver in :func:`molsysmt.structure.least_rmsd_fit`
+    computes a common rigid transformation per structure,
     applied by default to every atom in each query component touched by
     ``selection``. An explicit moving selection can include other components.
 

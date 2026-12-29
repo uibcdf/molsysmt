@@ -5815,7 +5815,7 @@ retains its complete native arguments, weighting options and return semantics.
 ## Superposing molecular structures
 
 Choose **Superpose structures** in **MolSysMT > Structures > Transformations** for a rigid,
-unweighted least-RMSD fit with the Kabsch method. **Atoms to move** chooses the
+unweighted least-RMSD fit with the native CPU unit-quaternion solver. **Atoms to move** chooses the
 complete population that should move together. Choose
 **All structures**, **Current structure** or explicit structure indices.
 Repeated structure indices are applied once, in their first requested order.

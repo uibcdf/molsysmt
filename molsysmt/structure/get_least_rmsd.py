@@ -30,17 +30,11 @@ def get_least_rmsd(
     """
     Computing the minimum RMSD after optimal superposition.
 
-    Unlike ``get_rmsd``, this function finds the rotation that minimises the
-    RMSD before measuring it.  The algorithm operates in nm and returns a
-    quantity in the MolSysMT standard length unit.
-
-    The function handles three broadcasting scenarios:
-
-    * Many query structures vs. one reference — each query frame is aligned to
-      the single reference frame.
-    * One query structure vs. many reference frames — the single query is aligned
-      to each reference frame.
-    * Equal numbers of frames on both sides — frame-by-frame alignment.
+    The native CPU kernel obtains the minimum from the largest eigenvalue
+    of the Horn/Kearsley quaternion matrix for each structure against the
+    selected reference. It works in nm and returns a quantity in the
+    MolSysMT standard length unit. For transformed coordinates use
+    :func:`molsysmt.structure.least_rmsd_fit`.
 
 
     Parameters
@@ -61,8 +55,8 @@ def get_least_rmsd(
         Selection syntax used to evaluate `selection` (e.g., 'MolSysMT', 'MDTraj').
     engine : str, default='MolSysMT'
         Backend used to perform the calculation.
-    use_gpu : bool, default=None
-        Whether to perform computation using GPU acceleration.
+    use_gpu : bool or None, default=None
+        A GPU request warns and uses the native CPU solver.
     parallel : bool or None, default=None
         Whether to use CPU parallelism, or `None` to use the configured default.
     num_threads : int or None, default=None

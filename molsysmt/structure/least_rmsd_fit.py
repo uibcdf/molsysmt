@@ -45,13 +45,12 @@ def least_rmsd_fit(
     return_recorda=False,
 ):
     """
-    Superposing a molecular system using the Kabsch least-RMSD algorithm.
+    Superposing a molecular system by minimizing the RMSD of paired atoms.
 
-    The optimal rotation matrix and translation vector that minimise the RMSD
-    between ``selection_fit`` atoms and their counterparts in the reference are
-    computed via the Kabsch algorithm.  The resulting rigid-body transformation is
-    then applied to the broader ``selection`` (which may include more atoms than
-    ``selection_fit``).
+    The fit minimizes the unweighted sum of squared distances between
+    ``selection_fit`` atoms and their reference partners. The resulting proper
+    rotation and translation are applied to ``selection``, which can include
+    atoms outside the fit.
 
 
     Parameters
@@ -82,10 +81,10 @@ def least_rmsd_fit(
         Whether to use CPU parallelism, or `None` to use the configured default.
     num_threads : int or None, default=None
         Number of CPU worker threads, or `None` to use the configured default.
-    use_gpu : bool, default=None
-        Whether to perform computation using GPU acceleration.
+    use_gpu : bool or None, default=None
+        A GPU request warns and uses the native CPU solver.
     gpu_backend : str or None, default=None
-        GPU array backend, or `None` to use the configured backend.
+        Compatibility option. The supported solver runs on the CPU.
     precision : {'single', 'double'} or None, default=None
         Coordinate-publication precision, or ``None`` to inherit configuration.
         Native CPU fitting computes in float64 and diagnoses a single request.
@@ -122,6 +121,15 @@ def least_rmsd_fit(
 
     Notes
     -----
+    The Rust CPU kernel solves a symmetric 4 by 4 eigenproblem in float64.
+    The eigenvector for the largest eigenvalue gives the unit quaternion
+    of the optimal rotation. See `Horn (1987) <https://doi.org/10.1364/JOSAA.4.000629>`_
+    and `Kearsley (1989) <https://doi.org/10.1107/S0108767388010128>`_.
+    A single pair and multiple structures fitted to one reference use
+    the same solver. Threading distributes independent fits. Reporting,
+    coordinate publication precision and in-place updates preserve this
+    choice. Recorda identifies the solver in ``fit_method``.
+
     A unique three-dimensional rotation requires at least three non-collinear
     fit atoms in both systems. A fit based on one atom, two atoms, or collinear
     atoms is rejected instead of returning an arbitrary rotation. Repeated atom
@@ -302,6 +310,8 @@ def least_rmsd_fit(
             record_execution(
                 "fit_method",
                 engine=engine,
+                objective="unweighted_rigid_least_squares",
+                solver="horn_kearsley_unit_quaternion" if not _use_gpu else None,
                 device="gpu" if _use_gpu else "cpu",
                 in_place=in_place,
                 precision=config.precision,

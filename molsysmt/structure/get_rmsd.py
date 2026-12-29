@@ -76,7 +76,7 @@ def get_rmsd(
 
     The function measures the root-mean-square deviation of atomic positions
     relative to a reference frame.  No rotation or translation is applied; use
-    ``get_least_rmsd`` if you want the optimal superposition (Kabsch) RMSD, or
+    ``get_least_rmsd`` if you want the RMSD after optimal superposition, or
     ``least_rmsd_fit`` to align the coordinates first.
 
     For large trajectories a chunked execution path is activated automatically

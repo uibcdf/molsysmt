@@ -11,7 +11,7 @@ The canonical variable representing the input trajectory MUST be `molsys` and th
 2. **Cell 2 (Markdown - Introductory Header Block)**:
    - Anchor `(Tutorial_Least_rmsd_fit)=`
    - H1 Title `# Least RMSD fit`
-   - Italic gerund summary `*Superposing a molecular system onto a reference structure using the Kabsch algorithm.*`
+   - Italic gerund summary `*Superposing a molecular system by minimizing the RMSD of paired atoms.*`
    - Narrative intro paragraph explaining function role.
    - Version admonition `:::{versionadded} 1.0.0 :::`
    - Collapsible API documentation box `:::{admonition} API documentation \n :class: dropdown`.

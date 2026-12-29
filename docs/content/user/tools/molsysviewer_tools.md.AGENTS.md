@@ -603,7 +603,7 @@ restore an obsolete draft, confirmation or error. Preserve native validation,
 source ownership and synchronization-only retry without scientific replay.
 
 
-Preserve Superpose structures as native unweighted Kabsch fitting with explicit
+Preserve Superpose structures as native unweighted least-RMSD fitting with explicit
 moving/fitting populations and an initial current-system or external-file reference.
 Declare the qualified CPU route, fixed index-order correspondence and lack of
 sequence/name matching; validate geometry through the native owner, not a GUI
@@ -722,7 +722,7 @@ full results, expiring reviews and synchronization-only retry. External-system
 reference and sequence workflows remain separate accepted work.
 
 Preserve Structures > Transformations > Align components by sequence as native least_rmsd_align
-rather than positional Kabsch pairs. Keep independent query/reference anchor
+with sequence-derived atom pairs. Keep independent query/reference anchor
 populations, requested versus matched counts, full-component motion, gaps/name
 matching, fixed boxes, explicit Biopython/CPU ownership and no periodic/chain
 search. External reference snapshots retain original group axes, read one
