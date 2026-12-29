@@ -2,7 +2,7 @@
 
 ## Resume from here
 
-### Consolidation on 28 December 2026
+### Consolidation on 29 December 2026
 
 **Active phase.** [Architectural simplification and consolidation](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
 is in progress under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
@@ -19,17 +19,26 @@ verification. Some attributes make sense only on specific axes. Apply the
 form and revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches. The final pair remains on hold.
 
+#### In-memory projections on 29 December 2026
+
+[Six independent atom getters](archive/resolved_proposals/atom_parent_projections.md)
+on 314,568 HP35 atoms took a median 184 ms in [9c8625639](https://git.uibcdf.org/MolI/molsysmt/commit/9c8625639843ccdc9ae5f2f5db2f957a5487ef1a)
+against 1,572 ms on the consumer baseline. The six lists matched in
+order, length, scalar types and content. These figures exclude loading
+the file and sending or displaying the result.
+
 #### H5MSM inventory and two distinct costs on 28 December 2026
 
 [Native label lookup](archive/resolved_proposals/native_label_queries.md)
 landed in [#811](https://git.uibcdf.org/MolI/molsysmt/pulls/811).
-The [file measurements](pending_proposals/h5msm_text_columns.md) compare
+The [file measurements](archive/resolved_proposals/h5msm_text_columns.md) compare
 the integrated revision with [ff676c255](https://git.uibcdf.org/MolI/molsysmt/commit/ff676c255bd9d6b2eff58ef0b8c594289e9c80a4).
 Reading the larger HP35 input twice took median times of 3.823 and
 2.374 seconds compared with 4.096 and 2.558 seconds before the change.
 MolSysViewer `8e67b59b` reported 12 successful recoveries with Movie,
 including the larger system where the two timing ranges overlapped.
-Link the independent receipt when available. Evaluate
+The [independent receipt](https://git.uibcdf.org/MolI/molsysviewer/src/commit/2e86cfac727fff219c62816549c58ae7a18b2fd3/devguide/performance/hp35_sender_20261229.md#session-recovery-and-movie)
+also records the separate sender timings. Evaluate
 [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765) separately, including
 the first scientific call after opening a view.
 

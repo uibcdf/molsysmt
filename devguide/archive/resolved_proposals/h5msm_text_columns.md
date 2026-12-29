@@ -1,9 +1,9 @@
 ---
 summary: Measure full-column H5MSM UTF-8 decoding separately from native identity queries.
 issue: MolI/molsysmt#806
-status: partial
+status: resolved
 opened: 2026-12-28
-closed:
+closed: 2026-12-29
 verification: measured
 area: [form, h5msm]
 guard: tests/form/file_h5msm/test_selected_atom_columns.py::test_full_text_columns_keep_labels_mask_order_and_storage
@@ -18,7 +18,7 @@ supersedes: []
 
 The [HP35 report](https://git.uibcdf.org/MolI/molsysmt/issues/806)
 identified a cost in the conversion of stored strings to the native
-topology. [Native label queries](../archive/resolved_proposals/native_label_queries.md)
+topology. [Native label queries](native_label_queries.md)
 run later on the in-memory system. Keep the two measurements separate.
 
 ## How
@@ -104,4 +104,14 @@ Each process verified 1,992 files.
 
 These are medians. Observed times overlapped on the larger system.
 Keep the consumer's measurement separate from the isolated reader test.
-The durable MolSysViewer receipt is pending.
+
+## Resolution on 29 December 2026
+
+The [MolSysViewer report](https://git.uibcdf.org/MolI/molsysviewer/src/commit/2e86cfac727fff219c62816549c58ae7a18b2fd3/devguide/performance/hp35_sender_20261229.md#session-recovery-and-movie)
+confirms all twelve recoveries. The shared receipt in
+`molsysviewer/local_data/qualification/pre-1.0/2026-12-29-p2-sender/`
+passed the file checks against `SHA256SUMS` with manifest SHA-256
+`85de5c4c27890edb77a417c74df8119f0659df09c3d8795c56cb0a8c44983c7e`.
+The comparison includes iterator changes. The isolated reader measurement
+above changes only the text decoder. See [atom projections](atom_parent_projections.md)
+for the subsequent in-memory work.

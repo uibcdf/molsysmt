@@ -57,6 +57,15 @@ the structures iterator can retain integer trajectory steps for export.
 A partial edit must preserve untouched labels and allow longer text
 without truncation. See the [187L regression](../tests/form/molsysmt_Structures/test_selected_structure_ids.py).
 
+## Atom memberships
+
+Read group, chain, molecule and entity positions from the stable inventory.
+Read component positions and names from the selected chemical state.
+Preserve missing parents as `None`, the original order and repetitions
+in a selection, and the Python scalar types of list entries. Bulk reads
+and individual attributes must agree. The [projection tests](../tests/basic/get/test_atom_projections.py)
+exercise both the native and universal interfaces, including a change of state.
+
 ## Incident and internal bonds
 
 Read parent membership from the native owner and pairs from the selected
