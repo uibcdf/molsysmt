@@ -533,6 +533,23 @@ missing observations. A mixed series retains numeric zero and NaN on the
 same site axis. Use H5MSM when a selected observation array contains
 missing values that native PDB writing refuses to serialize.
 
+### PDB cell fields
+
+Read CRYST1 lengths and angles as one tuple. All six fields blank means
+missing, even with a space group or Z. Keep the original record in the
+handler. Partial, nonnumeric and physically invalid tuples have distinct
+`FileContentError` diagnostics. Keep explicit numeric cells, including
+legacy numeric placeholders. Check `has_attribute` with `include_none=False`
+for the presence of cell data. A blank cell and identity SCALE give no
+periodic lattice for crystal images.
+
+Skip a validated blank CRYST1 record in the private input to OpenMM and
+PDBFixer, including optional connectivity inference. Keep the source
+unchanged. The [1I6C control](archive/resolved_bugs/blank_cryst1_cell.md)
+compares both native readers with the deposited model and atom axes.
+The `pdb_cell` entry on the native structure conversion leg in Recorda
+distinguishes blank and declared CRYST1 fields before model selection.
+
 ### CIF primary observations
 
 The shared mmCIF DataContainer converter supplies primary dimensionless occupancy

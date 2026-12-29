@@ -19,6 +19,13 @@ verification. Some attributes make sense only on specific axes. Apply the
 form and revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches. The final pair remains on hold.
 
+#### PDB cells and traversal on 29 December 2026
+
+The [1I6C correction](archive/resolved_bugs/blank_cryst1_cell.md)
+retains all ten structures and their connectivity with no periodic box.
+The [PDB traversal control](SCALABILITY.md#local-pdb-iteration) covers
+local files, compressed files and borrowed handlers on both axes.
+
 #### In-memory projections on 29 December 2026
 
 [Six independent atom getters](archive/resolved_proposals/atom_parent_projections.md)

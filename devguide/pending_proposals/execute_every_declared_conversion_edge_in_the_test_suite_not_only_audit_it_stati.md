@@ -2008,3 +2008,17 @@ exercise both inventory and structure traversal. The partial label
 getter shares the native missing-ID convention. The profile remains
 at 584 assigned directions out of 602. Review the native builder and
 topology partial element declarations next.
+
+## Local PDB traversal on 29 December 2026
+
+The [blank CRYST1 fix](../archive/resolved_bugs/blank_cryst1_cell.md)
+exposed a separate traversal gap. PDB paths passed an unsupported
+`step` argument and gzip paths and handlers lacked an iterator.
+[3e7b5be11](https://git.uibcdf.org/MolI/molsysmt/commit/3e7b5be114819a75ec2d681b798892cf46c0c846)
+routes public cursors through the existing native snapshot. The
+[tests](../../tests/form/file_pdb/test_iterator_snapshots.py)
+check order, repeated rows, replacement after opening, absence of
+unrequested inference and the borrowed handler's lifetime. Across
+plain, compressed, text and handler inputs, 1I6C produced the same
+39 groups and the requested atom positions `[611, 1, 611]` for models
+`[9, 0, 9]`. Each file cursor holds the whole ensemble in memory.
