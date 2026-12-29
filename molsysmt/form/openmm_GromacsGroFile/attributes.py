@@ -12,6 +12,7 @@ attributes["group_type"] = True
 attributes["n_atoms"] = True
 attributes["n_groups"] = True
 attributes["n_structures"] = True
+attributes["structure_index"] = True
 attributes["coordinates"] = True
 attributes["box"] = True
 

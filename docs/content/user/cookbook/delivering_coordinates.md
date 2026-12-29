@@ -238,6 +238,8 @@ np.testing.assert_array_equal(
 assert "particle_mass" in {issue.attribute for issue in report.issues}
 
 card = msm.convert(paths["popc.crd"], to_form="openmm.CharmmCrdFile")
+members = msm.Iterator(card, element="group", selection=[0, 0], atom_index=True)
+assert list(members) == [[list(range(134))], [list(range(134))]]
 only_card, omissions = msm.convert(card, return_report=True)
 assert msm.get(only_card, n_atoms=True, n_structures=True) == [134, 1]
 np.testing.assert_array_equal(

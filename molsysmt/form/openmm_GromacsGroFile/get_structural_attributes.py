@@ -20,6 +20,9 @@ def _get_positions_array(item, indices, structure_indices):
         list(range(n_frames)) if is_all(structure_indices) else list(structure_indices)
     )
 
+    if not frame_list:
+        n_atoms = len(item.atomNames) if is_all(indices) else len(indices)
+        return np.empty((0, n_atoms, 3))
     frames_data = []
     for frame in frame_list:
         pos = item.getPositions(asNumpy=True, frame=frame)
@@ -121,6 +124,8 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
         list(range(n_frames)) if is_all(structure_indices) else list(structure_indices)
     )
 
+    if not frame_list:
+        return np.empty((0, 3, 3)) * puw.unit("nanometer")
     frames_data = []
     for frame in frame_list:
         vecs = item.getPeriodicBoxVectors(frame=frame)

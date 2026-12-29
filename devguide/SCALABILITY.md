@@ -229,6 +229,13 @@ cursors use positions in node and edge order. A repeated edge position
 repeats its endpoint pair even when the node keys have different types.
 See the [graph controls](../tests/form/networkx_Graph/test_resident_access.py).
 
+Requests for `atom_index` or `n_atoms` alone or together on a group,
+component, molecule, chain or entity describe membership. Use the
+inventory cursor even on forms with structures. The
+[OpenMM coordinate readers](forms_and_conversions.md#gro-bridge-ownership-and-selected-axes)
+exercise this distinction on group rows. For GRO structure requests,
+chunk size bounds the block returned from the resident OpenMM reader.
+
 This is resident metadata iteration: queried arrays and the traversal plan stay
 in memory. It does not stream a coordinate trajectory from Topology. Shared
 index/count fields use the existing inventory route when the owning forms have

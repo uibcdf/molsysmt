@@ -121,6 +121,37 @@ def test_legacy_direct_reads_do_not_advertise_missing_metadata(card, attribute):
     assert attribute not in msm.get_attributes(card)
 
 
+def test_segment_distinguishes_repeated_group_labels_in_selected_counts(source):
+    assert msm.get(
+        source, element="atom", selection=[1, 0, 1], n_atoms=True, n_groups=True
+    ) == [3, 1]
+    assert msm.get(source, element="atom", selection=[2, 0, 2], n_groups=True) == 2
+    assert msm.get(
+        source,
+        element="group",
+        selection=[1, 0, 1],
+        n_atoms=True,
+        n_groups=True,
+        atom_index=True,
+        atom_id=True,
+        atom_name=True,
+        atom_type=True,
+        output_type="dictionary",
+    ) == {
+        "n_atoms": [1, 2, 1],
+        "n_groups": 3,
+        "atom_index": [[2], [0, 1], [2]],
+        "atom_id": [["77"], ["23", "41"], ["77"]],
+        "atom_name": [["CA"], ["CA", "N"], ["CA"]],
+        "atom_type": [["C"], ["C", "N"], ["C"]],
+    }
+    assert list(
+        msm.Iterator(
+            source, element="group", selection=[1, 0, 1], atom_index=True, chunk=2
+        )
+    ) == [[[2], [0, 1]], [[2]]]
+
+
 def test_read_only_cards_and_independent_inventory_and_coordinate_blocks(source, card):
     with pytest.raises(NotWithThisFormError):
         msm.set(source, atom_name=["x", "y", "z"])

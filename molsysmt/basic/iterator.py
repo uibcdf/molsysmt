@@ -99,6 +99,12 @@ class Iterator:
     - A GRO file or native GRO handler supplies a resident snapshot of
       the first entry. Repeating structure zero repeats that entry.
       Inventory and coordinate rows selected by index require no bonds.
+    - An OpenMM GromacsGroFile can hold multiple structures. Coordinate
+      blocks retain each requested structure position and its matching
+      box. On this reader and on an OpenMM CharmmCrdFile, request
+      ``element="group", atom_index=True`` for source atom positions
+      per group. Group membership is an inventory query even on a
+      system with coordinates.
     - A local PDB file, gzip PDB file or native PDB handler supplies
       one in-memory snapshot of all aligned models per cursor. Chunking
       limits the returned rows. Index-based inventory and coordinate
@@ -385,13 +391,21 @@ class Iterator:
         if all([is_structural_attribute(ii) for ii in self.arguments]):
             runs_in_structures = True
 
-        # Indices/counts can describe either axis. A coordinate-free form must
-        # use inventory traversal even when every requested field is shared.
-        if runs_in_structures and not any(
-            _dict_modules[form].attributes.get("n_structures", False)
-            for _, form in aux_items_forms.values()
-        ):
-            runs_in_structures = False
+        # On a parent axis, atom positions and counts describe membership
+        # even when the same form also supplies a coordinate trajectory.
+        if runs_in_structures:
+            parent_rows = self.element in {
+                "group",
+                "component",
+                "molecule",
+                "chain",
+                "entity",
+            } and all(name in {"atom_index", "n_atoms"} for name in self.arguments)
+            if parent_rows or not any(
+                _dict_modules[form].attributes.get("n_structures", False)
+                for _, form in aux_items_forms.values()
+            ):
+                runs_in_structures = False
 
         # No structure-axis check belongs here: `where_is_attribute` resolves a structural
         # attribute only to items spanning the structure axis of the system, so every

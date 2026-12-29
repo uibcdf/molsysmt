@@ -35,24 +35,11 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     )
     from molsysmt.native import MolSys
 
+    from .get_topological_attributes import _build_group_info
+
     n_atoms = len(item.atomNames)
-
-    # Build group mapping from consecutive (residueId, residueName) changes
-    group_index_of_atoms = []
-    group_ids = []
-    group_names = []
-    prev = None
-    g_idx = -1
-    for resid, resname in zip(item.residueIds, item.residueNames):
-        curr = (resid, resname)
-        if curr != prev:
-            g_idx += 1
-            group_ids.append(str(resid))
-            group_names.append(resname)
-            prev = curr
-        group_index_of_atoms.append(g_idx)
-
-    n_groups = g_idx + 1
+    group_index_of_atoms, group_ids, group_names = _build_group_info(item)
+    n_groups = len(group_names)
     group_types = [get_group_type_from_group_name(name) for name in group_names]
 
     native = MolSys(n_atoms=n_atoms, n_groups=n_groups)

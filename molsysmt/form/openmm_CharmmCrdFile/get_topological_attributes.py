@@ -8,6 +8,7 @@ import numpy as np
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._query_delegation import group_atom_rows as _group_atom_rows
 
 form = "openmm.CharmmCrdFile"
 
@@ -368,6 +369,71 @@ def get_group_type_from_group(item, indices="all", skip_digestion=False):
         get_group_type_from_group_name(record[1]) for record in _group_records(item)
     ]
     return _select(values, indices)
+
+
+@arg_digest(form=form)
+def get_n_atoms_from_atom(item, indices="all", skip_digestion=False):
+    """Counting selected atom positions including repetitions."""
+    if indices is None:
+        return None
+    return (
+        get_n_atoms_from_system(item, skip_digestion=True)
+        if is_all(indices)
+        else len(indices)
+    )
+
+
+@arg_digest(form=form)
+def get_n_groups_from_atom(item, indices="all", skip_digestion=False):
+    """Counting distinct group positions represented by the selected atoms."""
+    if indices is None:
+        return None
+    if is_all(indices):
+        return get_n_groups_from_system(item, skip_digestion=True)
+    parents = get_group_index_from_atom(item, indices=indices, skip_digestion=True)
+    return len(set(parents))
+
+
+@arg_digest(form=form)
+def get_n_groups_from_group(item, indices="all", skip_digestion=False):
+    """Counting selected group positions including repetitions."""
+    if indices is None:
+        return None
+    return (
+        get_n_groups_from_system(item, skip_digestion=True)
+        if is_all(indices)
+        else len(indices)
+    )
+
+
+@arg_digest(form=form)
+def get_n_atoms_from_group(item, indices="all", skip_digestion=False):
+    """Counting atom rows in each selected group."""
+    return _group_atom_rows(form, item, indices, "n_atoms")
+
+
+@arg_digest(form=form)
+def get_atom_index_from_group(item, indices="all", skip_digestion=False):
+    """Reading original atom positions for each selected group."""
+    return _group_atom_rows(form, item, indices, "atom_index")
+
+
+@arg_digest(form=form)
+def get_atom_name_from_group(item, indices="all", skip_digestion=False):
+    """Reading atom names in source order within each selected group."""
+    return _group_atom_rows(form, item, indices, "atom_name")
+
+
+@arg_digest(form=form)
+def get_atom_id_from_group(item, indices="all", skip_digestion=False):
+    """Reading atom serial labels within each selected group."""
+    return _group_atom_rows(form, item, indices, "atom_id")
+
+
+@arg_digest(form=form)
+def get_atom_type_from_group(item, indices="all", skip_digestion=False):
+    """Reading name-derived atom types within each selected group."""
+    return _group_atom_rows(form, item, indices, "atom_type")
 
 
 @arg_digest(form=form)

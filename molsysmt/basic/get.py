@@ -121,6 +121,10 @@ def get(
     with ``has_attribute`` distinguishes assigned values from nullable fields.
 
     An OpenMM PDBFile supplies atom, group and chain counts from its topology.
+    On OpenMM CHARMM CRD and GRO readers, ``element="group", atom_index=True``
+    returns the source atom positions in each selected group. Consecutive
+    records define groups by segment and number in CRD and by number and
+    name in GRO. Counts of groups selected through atoms use these positions.
 
     ``particle_parameters=True`` reads a complete detached mechanical table
     in particle order. It includes ``atom_to_particle`` and ``particle_to_atom``

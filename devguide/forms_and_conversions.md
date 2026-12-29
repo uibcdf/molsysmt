@@ -2526,6 +2526,23 @@ file-to-OpenMM bridges reuse native first-entry connectivity and extraction,
 keeping labels, coordinates and box correspondence together. These bounds
 are distinct from provider readers that expose concatenated structures.
 
+On the OpenMM GRO and CHARMM CRD readers, use group positions to obtain
+the source atom lists or counts. GRO uses consecutive residue number
+and name pairs. CRD uses segment and residue number pairs. Repeated
+positions repeat rows. Selecting atoms counts distinct group positions,
+including groups that share a label. Both readers expose a read-only
+snapshot of the requested inventory fields. See the
+[CRD membership controls](../tests/form/file_crd/test_card_access.py).
+
+The OpenMM GRO coordinate cursor reads the requested positions and
+boxes in the same structure order. It can traverse multiple entries
+already held by the provider. It supplies source positions through
+`structure_index`. Time and source structure IDs remain unavailable.
+An empty structure selection retains both trailing dimensions in
+coordinate and box queries. The
+[GRO controls](../tests/form/file_gro/test_provider_selection_contract.py)
+compare literal positions and triclinic boxes under two unit policies.
+
 OpenMM GRO-to-MolSys conversion assembles topology and geometry before one
 native atom extraction, so selected coordinates follow native sorted source
 atom order. Structure ordering/repetitions retain matching periodic boxes.

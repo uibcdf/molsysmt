@@ -189,18 +189,6 @@ ROUTES = [
         "openmm.Context",
     ),
     (
-        "molsysmt.form.openmm_GromacsGroFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "openmm.GromacsGroFile",
-    ),
-    (
-        "molsysmt.form.openmm_GromacsGroFile.iterators",
-        "TopologyIterator",
-        "__next__",
-        "openmm.GromacsGroFile",
-    ),
-    (
         "molsysmt.form.openmm_Modeller.iterators",
         "StructuresIterator",
         "__next__",

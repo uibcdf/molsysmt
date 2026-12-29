@@ -22,6 +22,142 @@ XYZ = np.stack([FIRST, FIRST + [0.3, 0.3, 0.3]])
 BOX = np.stack([FIRST_BOX, [[5, 0, 0], [0.2, 6, 0], [0.4, 0.7, 7]]])
 
 
+@pytest.fixture
+def reader(tmp_path):
+    app = pytest.importorskip("openmm.app")
+    path = tmp_path / "two_groups.gro"
+    path.write_text((GRO_TEXT + SECOND).replace("7HOH     H2", "8HOH     H2"))
+    return app.GromacsGroFile(str(path))
+
+
+def test_openmm_group_rows_use_source_positions_without_fetching_coordinates(
+    reader, monkeypatch
+):
+    from molsysmt.form.openmm_GromacsGroFile import TopologyIterator
+
+    def unexpected_read(*args, **kwargs):
+        pytest.fail("Reading labels must not request a structure")
+
+    monkeypatch.setattr(reader, "getPositions", unexpected_read)
+    assert msm.get(
+        reader, element="atom", selection=[1, 0, 1], n_atoms=True, n_groups=True
+    ) == [3, 1]
+    assert msm.get(reader, element="atom", selection=[0, 2], n_groups=True) == 2
+    assert msm.get(
+        reader,
+        element="group",
+        selection=[1, 0, 1],
+        n_atoms=True,
+        n_groups=True,
+        group_index=True,
+        group_id=True,
+        atom_index=True,
+        atom_name=True,
+        output_type="dictionary",
+    ) == {
+        "n_atoms": [1, 2, 1],
+        "n_groups": 3,
+        "group_index": [1, 0, 1],
+        "group_id": ["8", "7", "8"],
+        "atom_index": [[2], [0, 1], [2]],
+        "atom_name": [["H2"], ["O", "H1"], ["H2"]],
+    }
+    assert list(
+        TopologyIterator(reader, element="group", indices=[1, 0, 1], chunk=2)
+    ) == [[1, 0], [1]]
+    cursor = msm.Iterator(
+        reader, element="group", selection=[1, 0, 1], atom_name=True, chunk=2
+    )
+    reader.atomNames[2] = "other"
+    assert list(cursor) == [[["H2"], ["O", "H1"]], [["H2"]]]
+
+
+@pytest.mark.parametrize("unit", ["nm", "pm"])
+def test_openmm_blocks_align_repeated_positions_and_boxes(reader, unit):
+    from molsysmt.form.openmm_GromacsGroFile import StructuresIterator
+
+    with puw.context(standard_units=[unit, "ps", "radians"]):
+        rows = [1, 0, 1]
+        atoms = [2, 0, 2]
+        options = dict(
+            coordinates=True,
+            box=True,
+            structure_index=True,
+            structure_indices=rows,
+            chunk=2,
+            output_type="dictionary",
+        )
+        for cursor in (
+            StructuresIterator(reader, atom_indices=atoms, **options),
+            msm.Iterator(reader, selection=atoms, **options),
+        ):
+            blocks = list(cursor)
+            assert [block["structure_index"] for block in blocks] == [[1, 0], [1]]
+            for block, indices in zip(blocks, [rows[:2], rows[2:]], strict=True):
+                np.testing.assert_allclose(
+                    puw.get_value(block["coordinates"], to_unit="nm"),
+                    XYZ[indices][:, atoms],
+                    atol=1e-7,
+                )
+                np.testing.assert_allclose(
+                    puw.get_value(block["box"], to_unit="nm"), BOX[indices], atol=1e-7
+                )
+        assert msm.get(reader, structure_indices=rows, structure_index=True) == rows
+        assert list(msm.Iterator(reader, coordinates=True, structure_indices=[])) == []
+        assert msm.get(reader, coordinates=True, structure_indices=[]).shape == (
+            0,
+            3,
+            3,
+        )
+        assert msm.get(reader, box=True, structure_indices=[]).shape == (0, 3, 3)
+        assert msm.get(
+            reader,
+            element="atom",
+            selection=[1],
+            coordinates=True,
+            structure_indices=[],
+        ).shape == (0, 1, 3)
+
+
+def test_openmm_read_only_reader_and_whole_blocks(reader):
+    from molsysmt._private.smonitor import NotWithThisFormError
+
+    with pytest.raises(NotWithThisFormError):
+        msm.set(reader, atom_name=["X", "Y", "Z"])
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(reader, time=True)
+    chunks = list(msm.Iterator(reader, structure_indices=[1, 0, 1], chunk=2))
+    assert [msm.get(chunk, n_structures=True) for chunk in chunks] == [2, 1]
+    for chunk, rows in zip(chunks, [[1, 0], [1]], strict=True):
+        np.testing.assert_allclose(
+            puw.get_value(msm.get(chunk, coordinates=True), to_unit="nm"),
+            XYZ[rows],
+            atol=1e-7,
+        )
+    assert reader.atomNames == ["O", "H1", "H2"]
+
+
+def test_group_membership_is_an_inventory_query_even_with_structures(reader):
+    native = msm.convert(reader)
+    for source in (reader, native):
+        cursor = msm.Iterator(
+            source,
+            element="group",
+            selection=[1, 0, 1],
+            atom_index=True,
+            n_atoms=True,
+            chunk=2,
+            output_type="dictionary",
+        )
+        assert list(cursor) == [
+            {"atom_index": [[2], [0, 1]], "n_atoms": [1, 2]},
+            {"atom_index": [[2]], "n_atoms": [1]},
+        ]
+        assert list(
+            msm.Iterator(source, element="group", selection=[1, 0], n_atoms=True)
+        ) == [[1], [2]]
+
+
 @pytest.mark.parametrize("route", ["direct", "public"])
 @pytest.mark.parametrize("form", ["openmm.GromacsGroFile", "mdtraj.GroTrajectoryFile"])
 @pytest.mark.parametrize("target", ["molsysmt.MolSys", "molsysmt.Structures"])

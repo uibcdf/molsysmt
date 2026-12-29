@@ -5,6 +5,33 @@ import inspect
 from molsysmt._private.argdigest import arg_digest
 
 
+def group_atom_rows(form, item, indices, field):
+    """Project reader atom fields by position in its consecutive group inventory."""
+    import numpy as np
+
+    from molsysmt._private.variables import is_all
+    from molsysmt.form import _dict_modules
+    from molsysmt.native._membership import lookup, pack
+
+    if indices is None:
+        return None
+    adapter = _dict_modules[form]
+    parents = np.asarray(
+        adapter.get_group_index_from_atom(item, skip_digestion=True), dtype=np.intp
+    )
+    count = int(parents[-1]) + 1 if parents.size else 0
+    selected = range(count) if is_all(indices) else indices
+    if field == "n_atoms":
+        counts = np.bincount(parents, minlength=count)
+        return [int(counts[i]) for i in selected]
+    packed = pack(parents, count)
+    if field == "atom_index":
+        return [lookup(i, packed).tolist() for i in selected]
+    read = getattr(adapter, f"get_{field}_from_atom")
+    values = read(item, skip_digestion=True)
+    return [[values[j] for j in lookup(i, packed)] for i in selected]
+
+
 def make_native_getter(name, target, form, read_source, *, module=None):
     """Preserve a known getter signature and validate once at the source boundary."""
     parameters = inspect.signature(target).parameters
