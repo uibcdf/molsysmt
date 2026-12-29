@@ -13,10 +13,10 @@ def digest_rigid_water(rigid_water, caller=None):
         return digest_query_flag("rigid_water", rigid_water, caller=caller)
     if caller == "molsysmt.basic.convert.convert" and isinstance(rigid_water, bool):
         return rigid_water
-    if (
-        caller
-        == "molsysmt.third_party.openmm.build_parameterized_system.build_parameterized_system"
-    ):
+    if caller in {
+        "molsysmt.third_party.openmm.build_parameterized_system.build_parameterized_system",
+        "molsysmt.third_party.openmm.get_water_constraints.get_water_constraints",
+    }:
         if rigid_water is None or isinstance(rigid_water, bool):
             return rigid_water
 

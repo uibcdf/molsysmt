@@ -2,6 +2,63 @@
 
 MolSysMT provides zero-friction interoperability bridges, custom simulation forces, hardware platform diagnostics, and specialized trajectory reporters for the OpenMM molecular dynamics engine.
 
+(Tutorial_Get_water_constraints)=
+## Inspecting water constraints in a supplied System
+
+Use {func}`molsysmt.third_party.openmm.get_water_constraints` to check which
+O–H and H–H distances the model constrains and whether an explicit harmonic
+H–O–H term remains. Pass the topology used to create the System, with the
+same particle order and all virtual sites. The caller supplies this
+correspondence. The function checks the particle count, which cannot
+establish identity on its own. No Context, coordinates or dynamics are needed.
+
+```python
+report, view = msm.third_party.openmm.get_water_constraints(
+    system, reader.topology, constraints="hbonds", rigid_water=True,
+    return_recorda=True,
+)
+print(report["requested"])
+print(report["effective"]["distance_counts"])
+print(report["effective"]["angle_counts"])
+```
+
+Here `reader` is the OpenMM reader that produced `system` with
+`constraints=app.HBonds` and `rigidWater=True`. Omit those two keywords
+when the request is unknown. The string `"none"` declares an explicit
+request to disable the general constraint policy. Neither keyword modifies
+the model. See the {ref}`worked comparison <cookbook-water-constraints>`.
+
+The report keeps each candidate in `groups` on the original zero-based
+group and particle axes. Water names come from MolSysMT's water inventory.
+An unrecognized OHH group or a named water with an unsupported composition
+gets an explicit reason. The two real hydrogens are ordered by particle
+index. Virtual extra sites stay in `particle_indices` and are excluded from
+the three distances. Inspect `ohh_particle_indices`, `oh_nm`, `hh_nm` and
+`harmonic_angles` for the individual targets. A missing constraint has
+distance `None`. The angles use radians and kJ/(mol rad²).
+
+| Field | Interpretation |
+| --- | --- |
+| `distance_class` | `three_distances`, `two_oh`, `none`, `other` or `unknown` |
+| `angle_class` | `harmonic` for a positive harmonic constant, `zero_strength`, `absent` or `unknown` |
+| `effective` | Counts for each class. A heterogeneous population has the summary class `mixed`. |
+| `status` | `evaluated`, `partial` for incomplete coverage, or `unevaluated` when no OHH triplet could be assessed |
+
+Angle inspection covers direct OpenMM `HarmonicAngleForce` terms.
+Custom angle, compound bond and collective variable forces are reported
+as unassessed. Other interactions may affect the angle. Use the diagnosis
+to inspect the model. It does not choose a time step or change stored
+preparation history. Recorda captures the request, counts, a bounded
+example per observed combination and hashes for the System and group rows.
+
+```python
+import recorda
+
+operation = recorda.inspect_operation(view.journal_path, view.operation_id)
+saved = operation.operations[0]["outputs"]["water_constraints"]
+assert saved["groups_sha256"] == report["groups_sha256"]
+```
+
 ## Working with mapped AMBER models
 
 If you have a dry AMBER topology and a particle map, start with

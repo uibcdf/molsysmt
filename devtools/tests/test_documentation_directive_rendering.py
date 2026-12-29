@@ -230,6 +230,7 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
         "content/user/tools/third_party/openmm/index": (
             "Tutorial_Verify_parameterized_system",
             "Tutorial_OpenMM_particle_transfer",
+            "Tutorial_Get_water_constraints",
         ),
     }
     extras = {
@@ -284,6 +285,7 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
                 "build_parameterized_system",
                 "verify_parameterized_system",
                 "get_particle_parameters",
+                "get_water_constraints",
                 "build_system_from_particle_parameters",
             )
         ),

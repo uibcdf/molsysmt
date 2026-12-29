@@ -9,6 +9,7 @@ OpenMM
    build_parameterized_system
    verify_parameterized_system
    get_particle_parameters
+   get_water_constraints
    build_system_from_particle_parameters
 
 Mapped AMBER models

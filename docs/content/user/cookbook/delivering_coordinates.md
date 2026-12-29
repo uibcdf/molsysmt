@@ -1747,6 +1747,41 @@ with the original labels. `False` disables the water override. Other
 constraint policies can still apply. This check verifies the target
 distances in the model. It leaves the supplied geometry untouched.
 
+(cookbook-water-constraints)=
+### Comparing two effective water models
+
+Keep the topology used for parameterization. This single TIP3P group
+shows the difference between constraining two distances and constraining
+all three. Inspect the actual terms again for each AMBER input.
+
+```python
+import molsysmt as msm
+from openmm import app
+
+topology = app.Topology()
+group = topology.addResidue("HOH", topology.addChain())
+oxygen = topology.addAtom("O", app.element.oxygen, group)
+for name in ("H1", "H2"):
+    hydrogen = topology.addAtom(name, app.element.hydrogen, group)
+    topology.addBond(oxygen, hydrogen)
+
+ff = app.ForceField("amber14/tip3p.xml")
+for rigid in (False, True):
+    system = ff.createSystem(topology, constraints=app.HBonds, rigidWater=rigid)
+    report = msm.third_party.openmm.get_water_constraints(
+        system, topology, constraints="hbonds", rigid_water=rigid,
+    )
+    row, = report["groups"]
+    assert row["distance_class"] == ("three_distances" if rigid else "two_oh")
+    assert row["angle_class"] == ("absent" if rigid else "harmonic")
+```
+
+The AMBER topology reader and the XML force field can give different
+effective constraints for the same request. For a pre-solvated file use
+the reader's own topology and System. Inspect the
+{ref}`per-group results and Recorda evidence <Tutorial_Get_water_constraints>`
+before interpreting any count.
+
 (Cookbook_OpenMM_virtual_sites)=
 ## Evaluating a water pair with virtual sites
 

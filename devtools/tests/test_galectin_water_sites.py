@@ -130,6 +130,61 @@ def _ligand(source, pdb, sdf):
     )
 
 
+def test_original_amber_water_constraints_and_recorda(tmp_path, monkeypatch):
+    """Reproduce #814 without coordinates, simulation or an engine Context."""
+    root = os.getenv("MOLSYS_GALECTIN_INPUTS")
+    if not root:
+        pytest.skip(
+            "Set MOLSYS_GALECTIN_INPUTS to the original galectin-3 input directory."
+        )
+    mm = pytest.importorskip("openmm")
+    app = pytest.importorskip("openmm.app")
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    path = Path(root) / "solvated_system.prmtop"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == FILES[path.name]
+    reader = app.AmberPrmtopFile(str(path))
+    measurements = []
+    for rigid in (True, False):
+        system = reader.createSystem(
+            nonbondedMethod=app.PME,
+            nonbondedCutoff=1 * mm.unit.nanometer,
+            constraints=app.HBonds,
+            rigidWater=rigid,
+            ewaldErrorTolerance=0.0005,
+        )
+        report, view = msm.third_party.openmm.get_water_constraints(
+            system,
+            reader.topology,
+            constraints="hbonds",
+            rigid_water=rigid,
+            return_recorda=True,
+        )
+        result = report["effective"]
+        assert report["status"] == "evaluated"
+        assert result["n_constraints"] == 15472
+        assert result["n_particles"] == 23767
+        assert result["n_water_constraints"] == 14328
+        assert result["distance_counts"] == {"two_oh": 7164}
+        assert result["angle_counts"] == {"harmonic": 7164}
+        assert report["groups"][0]["ohh_particle_indices"] == [2275, 2276, 2277]
+        for row in report["groups"]:
+            assert row["oh_nm"] == pytest.approx([0.09572, 0.09572])
+            assert row["hh_nm"] is None
+            (term,) = row["harmonic_angles"]
+            assert term["angle_rad"] == pytest.approx(1.82421813)
+            assert term["k_kj_mol_rad2"] == pytest.approx(836.8)
+        saved = recorda.inspect_operation(
+            view.journal_path, view.operation_id
+        ).operations[0]["outputs"]["water_constraints"]
+        assert saved["requested"] == {"constraints": "hbonds", "rigid_water": rigid}
+        assert saved["effective"] == result
+        assert saved["groups_sha256"] == report["groups_sha256"]
+        assert len(saved["examples"]) == 1 and "groups" not in saved
+        measurements.append(report["groups_sha256"])
+    assert measurements[0] == measurements[1]
+
+
 def test_mapped_explicit_waters_across_ten_structures(tmp_path):
     root = os.getenv("MOLSYS_GALECTIN_INPUTS")
     if not root:
