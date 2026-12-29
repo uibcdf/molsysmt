@@ -63,6 +63,13 @@ cutoff until conversion to the unit of the comparison. Other backends, foreign
 Pint registries, active contexts and other unit definitions use their established
 conversion paths. This behavior is tracked in `uibcdf/pyunitwizard#143`.
 
+The [integer array extension](https://git.uibcdf.org/MolI/pyunitwizard/issues/95)
+in development applies the same rule to signed and unsigned arrays when every
+integer is exactly representable in binary64. For example, `[249, 250, 251]` pm
+becomes `[0.249, 0.25, 0.251]` nm. An integer that would lose precision keeps
+the whole array on Pint's native path. Keep existing consumer checks until
+the adopted provider passes the boundary cases in the consumer's environment.
+
 Baseline support is Python `>=3.11,<3.15` on Linux and macOS arm64. Optional
 provider profiles can have narrower limits; use the provider's maintained
 [compatibility matrix](https://github.com/uibcdf/pyunitwizard/blob/main/devguide/compatibility_matrix.md)
