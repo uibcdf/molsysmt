@@ -1,13 +1,20 @@
 """Resolve resident documents to their native owners for traversal."""
 
+_COORDINATE_FILES = (
+    "file:gro",
+    "molsysmt.GROFileHandler",
+    "file:pdb",
+    "file:pdb.gz",
+    "molsysmt.PDBFileHandler",
+)
+
 ITERATION_TARGETS = {
+    **dict.fromkeys(_COORDINATE_FILES, "molsysmt.MolSys"),
     "string:pdb_id": "molsysmt.MolSys",
     "string:alphafold_id": "molsysmt.MolSys",
     "string:uniprot_id": "molsysmt.Topology",
-    "file:gro": "molsysmt.MolSys",
     "file:prmtop": "molsysmt.MolSys",
     "openmm.AmberPrmtopFile": "molsysmt.MolSys",
-    "molsysmt.GROFileHandler": "molsysmt.MolSys",
     "molsysmt.ViewerJSON": "molsysmt.MolSys",
     "molsysviewer.View": "molsysmt.MolSys",
     "biopython.PDBStructure": "molsysmt.MolSys",
@@ -37,7 +44,7 @@ def iteration_source(
     target = ITERATION_TARGETS.get(source)
     if target is None:
         return molecular_system
-    if source in {"file:gro", "molsysmt.GROFileHandler"} and attributes:
+    if source in _COORDINATE_FILES and attributes:
         from molsysmt._private.variables import is_all
         from molsysmt.attribute import bonds_are_required_to_get_attribute
 

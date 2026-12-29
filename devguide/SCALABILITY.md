@@ -188,6 +188,16 @@ dictionary need separate accounting. This contract concerns attribute
 iteration. It does not extend the set of operations admitted by
 `ChunkedExecutor`. See the [file-backed and in-memory checks](../tests/form/MDAnalysis_Universe/test_structural_contract.py).
 
+## Local PDB iteration
+
+Opening a public iterator on a PDB path, gzip PDB path or native handler
+materializes all aligned models once for that cursor. Inventory and
+structure blocks use native traversal. Chunk size bounds the returned rows,
+while storage for the snapshot grows with the entire ensemble. Explicit
+index selections of coordinates and labels avoid optional bond inference.
+The caller owns an existing handler throughout. See the
+[snapshot controls](../tests/form/file_pdb/test_iterator_snapshots.py).
+
 ## Native inventory iteration
 
 The native Topology inventory iterator, also used by MolSys inventory queries,

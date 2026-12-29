@@ -88,6 +88,10 @@ class Iterator:
     - A GRO file or native GRO handler supplies a resident snapshot of
       the first entry. Repeating structure zero repeats that entry.
       Inventory and coordinate rows selected by index require no bonds.
+    - A local PDB file, gzip PDB file or native PDB handler supplies
+      one in-memory snapshot of all aligned models per cursor. Chunking
+      limits the returned rows. Index-based inventory and coordinate
+      queries need no bond inference. Caller-owned handlers stay open.
     - Native YAML files and their dictionaries are decoded into a private
       in-memory snapshot when the cursor opens. Later source edits apply to
       the next cursor. The complete YAML document resides in memory even
