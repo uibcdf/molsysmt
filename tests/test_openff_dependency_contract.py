@@ -1,6 +1,8 @@
 """Testing the optional OpenFF provider contracts."""
 
+import sys
 import tomllib
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,18 @@ from devtools.scripts.validate_dependencies import SOFT_DEPENDENCIES
 from molsysmt._depdigest import LIBRARIES
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+@contextmanager
+def _absent_provider(monkeypatch, capability):
+    """Exercise discovery and guarded calls with one optional module unavailable."""
+    with monkeypatch.context() as patch:
+        patch.setitem(sys.modules, capability, None)
+        checker.is_installed.cache_clear()
+        try:
+            yield
+        finally:
+            checker.is_installed.cache_clear()
 
 
 def test_openff_runtime_bounds_are_in_ci_and_development_environments():
@@ -84,15 +98,17 @@ def test_absent_openff_provider_reports_its_supported_conda_route(
         "conda": package,
         "channel": "conda-forge",
     }
-    monkeypatch.setattr(checker, "is_installed", lambda name: False)
 
     def operation():
         raise AssertionError("an absent provider must not execute its consumer")
 
     operation.__module__ = "openff_acquisition_probe.consumer"
     guarded = dep_digest(capability)(operation)
-    with temporary_package_config(
-        "openff_acquisition_probe", DepConfig(libraries={capability: metadata})
+    with (
+        _absent_provider(monkeypatch, capability),
+        temporary_package_config(
+            "openff_acquisition_probe", DepConfig(libraries={capability: metadata})
+        ),
     ):
         info = get_info("openff_acquisition_probe", format="dict")["dependencies"][0]
         with pytest.raises(ImportError) as missing:
@@ -109,15 +125,12 @@ def test_interchange_transfer_checks_its_optional_provider_before_reading(monkey
     import molsysmt as msm
     from molsysmt._private.smonitor import LibraryNotFoundError
 
-    available = checker.is_installed
-    monkeypatch.setattr(
-        checker,
-        "is_installed",
-        lambda name: False if name == "openff.interchange" else available(name),
-    )
-    with pytest.raises(
-        LibraryNotFoundError,
-        match="conda install -c conda-forge openff-interchange-base",
+    with (
+        _absent_provider(monkeypatch, "openff.interchange"),
+        pytest.raises(
+            LibraryNotFoundError,
+            match="conda install -c conda-forge openff-interchange-base",
+        ),
     ):
         msm.third_party.openff.get_particle_parameters(
             None, None, atom_to_particle=None
