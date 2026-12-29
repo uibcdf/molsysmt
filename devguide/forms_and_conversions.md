@@ -1140,13 +1140,19 @@ On modular files, an explicit atom selection and a single ID, name or
 type column need only the selected values and their null mask. Availability
 comes from the stored inventory axis after axis and column validation.
 Other fields and expression selections can require the resident topology.
-Selected atom IDs use `None` for a missing label while retaining literal
+Selected atom IDs, names and types use `None` for a missing label while retaining literal
 strings, including `"<NA>"`, `"None"` and `"NaN"`. The
 [row checks](../tests/form/file_h5msm/test_selected_atom_columns.py)
 reject an unrequested full read and distinguish an existing cursor from a
 new one after a file edit. The [group checks](../tests/form/file_h5msm/test_selected_hierarchy.py)
 include legacy input, a borrowed handler and the two traversal axes.
 These read-only queries produce no new scientific assignment.
+
+For `element="system"`, every stored bond is internal to the full atom
+set. The [state selection checks](../tests/form/file_h5msm/test_scoped_state_queries.py)
+compare explicit, structure-linked and reference-state positions on
+paths. A borrowed legacy reader supplies its reference state and must
+stay open. Do not load coordinates to read the bond inventory.
 
 ### Whole H5MSM stable inventory
 

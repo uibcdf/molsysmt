@@ -16683,6 +16683,28 @@ def get_bond_index_from_system(item, skip_digestion=False):
 
 
 @arg_digest(form=form)
+def get_inner_bond_index_from_system(item, skip_digestion=False):
+    """Reading all internal bond positions in the reference chemical state.
+
+    Parameters
+    ----------
+    item : molsysmt.H5MSMFileHandler
+        Open legacy reader owned by the caller.
+    skip_digestion : bool, default=False
+        Skip validation for previously checked arguments.
+
+    Returns
+    -------
+    list of int
+        Stored bond positions. Both endpoints of every edge belong to the
+        whole system, so the internal and incident indices coincide.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_bond_index_from_system(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
 def get_inner_bonded_atoms_from_system(item, skip_digestion=False):
     """
     Getting inner bonded atoms from system in form molsysmt.H5MSMFileHandler.

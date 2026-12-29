@@ -63,6 +63,12 @@ For H5MSM 0.5, 0.6 and 1.0, a missing atom ID, name or type reads as
 rows and to a resident MolSys. The stored null mask distinguishes a
 missing value from an empty label or literal text such as `"NaN"`.
 
+With `msm.get(path, inner_bond_index=True)`, every stored bond is internal
+to the whole system. An explicit atom selection gives one list per selected
+atom. It includes a bond only if both endpoints are in the selection.
+Use the path and `chemical_state` to select another
+state. An open legacy handler reads its reference state.
+
 The {ref}`PDB and XTC round-trip recipe <cookbook-pdb-xtc-roundtrip>` saves a
 trajectory subset and checks its original atom positions, coordinates, steps,
 times and box vectors after reopening H5MSM.

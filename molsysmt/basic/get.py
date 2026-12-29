@@ -289,6 +289,11 @@ def get(
       MDTraj return their provider labels, including missing entries.
       Native bond types describe chemical relationships and conversion can
       reorder bonds. Match by endpoints when comparing different forms.
+    - For a whole H5MSM system, ``inner_bond_index`` returns all stored bond
+      positions in the selected chemical state. With an explicit atom selection,
+      each selected atom has its own list of incident bonds with both endpoints
+      selected. A borrowed legacy handler reads
+      the reference state.
     - Form-independent attributes such as box lengths, angles, shape, and volume
       are derived from the box matrix when the source form exposes that matrix
       but does not implement a dedicated getter.

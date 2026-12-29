@@ -2,6 +2,7 @@
 
 import os
 import warnings
+from contextlib import closing
 from pathlib import Path
 
 import h5py
@@ -11,7 +12,11 @@ import pytest
 import molsysmt as msm
 from molsysmt._private.smonitor import LegacyH5MSMWarning, StructuralInconsistencyError
 from molsysmt.form.molsysmt_MolSys.to_file_h5msm import to_file_h5msm as write_legacy
-from molsysmt.native import MolSys, Structures
+from molsysmt.native import H5MSMFileHandler, MolSys, Structures
+from tests.native import test_chemical_domain_separation as records
+
+states = records.states
+system = records.system
 
 
 @pytest.fixture(params=["0.4", "1.0"])
@@ -144,6 +149,43 @@ def test_catalog_reads_once_and_reports_only_available_fields(two_states, monkey
     assert msm.has_attribute(path, "box", include_none=True)
     assert not msm.has_attribute(path, "box")
     assert all(not file.id.valid for file in handles)
+
+
+@pytest.mark.parametrize("version", ["0.4", "0.5", "0.6", "1.0"])
+def test_system_inner_indices_belong_to_the_requested_state(
+    system, version, tmp_path, monkeypatch
+):
+    from molsysmt.form import file_h5msm
+
+    path = tmp_path / "edges.h5msm"
+    if version == "0.4":
+        write_legacy(system, output_filename=path)
+        with closing(H5MSMFileHandler(path)) as handler:
+            assert msm.get(handler, inner_bond_index=True) == [0, 1]
+            assert handler.file.id.valid
+    else:
+        msm.h5msm.write(system, path, format_version=version)
+    handles, reads = _watch(path, monkeypatch)
+    assert file_h5msm.get_inner_bond_index_from_system(str(path)) == [0, 1]
+    assert msm.get(path, chemical_state=1, inner_bond_index=True) == [0]
+    # A selection on the default system query projects onto the atom axis.
+    for state, expected in [(0, [[1], [1], [1]]), (1, [[], [], []])]:
+        query = dict(selection=[2, 1, 2], chemical_state=state, inner_bond_index=True)
+        assert msm.get(system, **query) == expected
+        assert msm.get(path, **query) == expected
+    for state, expected in [(1, [0]), ("structure", [0]), ("reference", [0, 1])]:
+        result = msm.get(
+            path,
+            element="system",
+            chemical_state=state,
+            structure_indices=[1],
+            inner_bond_index=True,
+            bond_index=True,
+            output_type="dictionary",
+        )
+        assert result == {"inner_bond_index": expected, "bond_index": expected}
+    assert handles and all(not handle.id.valid for handle in handles)
+    assert not any(name.startswith("/structures/coordinates") for name in reads)
 
 
 def test_bonds_and_structure_assignment_share_the_selected_state(two_states):

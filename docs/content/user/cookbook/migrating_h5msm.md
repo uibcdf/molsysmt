@@ -227,6 +227,8 @@ if states is not None and states.get(reference_chemical_state_index=True) is not
 For a different state, use `states.get(element="bond", chemical_state=1,
 bonded_atom_pairs=True)` if the collection has a second state. Check
 `connectivity_completeness` before interpreting an empty result.
+To retrieve only the bond indices of that state, use
+`msm.get("trajectory_05.h5msm", chemical_state=1, inner_bond_index=True)`.
 
 If a 0.5 file contains topology and chemical states without structures, load it
 as a native `MolSys` before selecting atoms:
