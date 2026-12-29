@@ -119,6 +119,23 @@ operation. It records either the resolved-index export or the final selection
 axis. Evaluations used as inputs to other operations still contribute facts to
 the owning operation unless the caller requests a separate receipt.
 
+### Inspecting AMBER molecule ownership
+
+Under `outputs.conversion_path`, the native PRMTOP leg includes
+`amber_molecule_partition`. Look for `ATOMS_PER_MOLECULE` or
+`native_group_inference`, the declared count when available, input
+particle count and retained atom and molecule counts. The
+[readback test](../tests/form/file_prmtop/test_molecule_partition.py)
+checks both sources of membership after a selection.
+
+### Inspecting hydrated PDBQT reads
+
+With the `molecular_conversion` profile and outputs enabled, the explicit
+reader records `input_structure_indices` and `hydrated_pdbqt`. Compare
+the input and physical text digests, atom count and generated site count
+against the returned report. Keep the text, site rows and maps with the
+caller. See the [readback control](../tests/form/file_pdbqt/test_hydrated_poses.py).
+
 ### Inspecting sequence file conversion
 
 For FASTA and PIR to Topology or MolSys, inspect `sequence_inventory` on
@@ -128,6 +145,11 @@ repeated IDs and omitted fields. The summary omits the sequence and titles.
 Use `sequence_preflight` for the requested loss policy and outcome.
 The [receipt test](../tests/form/test_sequence_file_inventory.py) reopens
 the journal and compares the operation with the returned report.
+
+For a rejected Biopython export, `outputs.rejection.reason` distinguishes
+`missing_sequence` from `undefined_sequence`. The
+[failure controls](../tests/form/biopython_Seq/test_sequence_publication.py)
+check both receipts without embedding the sequence or file payload.
 
 ### Checking UniProt and AlphaFold retrieval
 

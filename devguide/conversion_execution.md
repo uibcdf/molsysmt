@@ -63,6 +63,34 @@ and [first comparison](release_1_0_status.md#consolidation-on-28-december-2026)
 to turn a candidate into a tested decision. The inventory reads metadata
 and leaves runtime dispatch unchanged.
 
+## AMBER molecule ownership on 28 December 2026
+
+[File and in-memory controls](../tests/form/file_prmtop/test_molecule_partition.py)
+check the native projection, getter, edit refusal and inventory cursor.
+Use `file:prmtop → openmm.AmberPrmtopFile → molsysmt.MolSys` as the
+shared path. The native Topology projection uses the same construction.
+Going through the standalone OpenMM Topology first loses
+`ATOMS_PER_MOLECULE`. A generic chain or component grouping cannot
+recover every such partition. The [original input](pending_bugs/amber_molecule_partition.md)
+also checks a separate DCD on the unchanged atom axis.
+
+## Biopython sequences on 28 December 2026
+
+The [position controls](../tests/form/biopython_Seq/test_position_contract.py)
+exercise the three declared attributes on both forms. Case-sensitive
+name selection, position order, repeated positions, empty records and
+partially defined sequences use the same group axis. Keep in-memory
+record metadata and the direct sequence routes. A protein-only native
+projection would require an alphabet decision and does not preserve
+arbitrary letters or annotations. No converter pair was added or removed.
+The [publication tests](../tests/form/biopython_Seq/test_sequence_publication.py)
+also exercise failed writes after a header and check the original bytes.
+
+```bash
+python -B -m pytest --receptor=llm -q tests/form/biopython_Seq \
+    tests/conversion_truth/test_declared_sequence_edges.py tests/form/file_prmtop
+```
+
 ## FASTA and PIR files on 28 December 2026
 
 [Profile v54](https://git.uibcdf.org/MolI/molsysmt/commit/8d5aaaf1d3a57db299f110a1b88394382501f858)

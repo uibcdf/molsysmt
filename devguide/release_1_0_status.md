@@ -11,27 +11,47 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-apply the [four checks](forms_and_conversions.md#four-checks-per-form) to
-`biopython.Seq` and `biopython.SeqRecord`. Exercise empty, undefined and
-labelled sequences, atomic or structural refusals, iterator snapshots and
-edit ownership. Compare the direct record and native projection before
-sharing any new logic. Check [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
+**Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+with [#806](https://git.uibcdf.org/MolI/molsysmt/issues/806). Measure the
+H5MSM column reader on the two HP35 sizes separately from native label
+queries and from MolSysViewer startup. Check exact nullable values,
+ordering, ownership and dtypes before comparing timings. Apply the
+[four checks](forms_and_conversions.md#four-checks-per-form) to each
+form and revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches. The final pair remains on hold.
 
 #### Incoming requests on 28 December 2026
+
+[AMBER molecule boundaries](pending_bugs/amber_molecule_partition.md)
+took priority after PharmacophoreMT found all 45 ligand atoms in a
+protein selection. [99a04f7bb](https://git.uibcdf.org/MolI/molsysmt/commit/99a04f7bb16b9b2eecc7a5d77d2a683f0923dcc2)
+retains 7,166 molecules and 2,230 protein atoms with or without the DCD.
+The [water example](pending_proposals/galectin_water_sites.md) uses
+two complete waters and explicit reference chemistry on the same axis.
+The raw formal-charge guard remains active. Consumer checks are pending.
+The AMBER, mixed-input and iterator selection passed 1,723 cases with
+one PyTraj skip. The chemical template and water selection passed 133.
 
 [ID membership](pending_bugs/identifier_membership.md) took priority
 because an empty selection could silently skip a coordinate edit.
 On 4W59 both spellings now recover the same eight or 59 atoms. The
 provider checks include exact labels and Recorda readback. The upstream
 alternate-coordinate check remains with PharmacophoreMT.
-[PDBQT generated sites](pending_proposals/pdbqt_generated_sites.md)
+[PDBQT generated sites](archive/resolved_proposals/pdbqt_generated_sites.md)
 now have an explicit reader. Both 1UW6 controls kept serial 14 and
 returned W sites 13 and 15 separately. Ordinary chemical conversion
-stays strict. BindingMT reception is pending.
+stays strict. [BindingMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/807#issuecomment-20922)
+both inputs, a byte-identical physical control and the two Recorda receipts.
 
 #### SMILES and sequence inventories on 28 December 2026
+
+[bed70ed6c](https://git.uibcdf.org/MolI/molsysmt/commit/bed70ed6ca82a46285ce7591c1994c81ad113cb2)
+aligns Biopython group reads, selections and iteration. The
+[sequence controls](conversion_execution.md#biopython-sequences-on-28-december-2026)
+include failed FASTA and PIR publication and Recorda readback. On
+Linux and Python 3.14.10 the selection passed 1,509 cases with one
+PyTraj skip. A separate run passed 138 doctest and form documentation
+controls. These are overlapping focused selections, not a full suite run.
 
 [Sabueso #23](https://git.uibcdf.org/MolI/sabueso/issues/23) reported
 [MolSysMT #805](archive/resolved_proposals/smiles_multiplicity_evidence.md).

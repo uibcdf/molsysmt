@@ -1,9 +1,9 @@
 ---
 summary: Keep generated AutoDock W rows separate from the physical PDBQT atom axis.
 issue: MolI/molsysmt#807
-status: partial
+status: resolved
 opened: 2026-12-28
-closed:
+closed: 2026-12-28
 verification: measured
 area: [form, pdbqt]
 guard: tests/form/file_pdbqt/test_hydrated_poses.py::test_interleaved_sites_keep_physical_atom_serials_and_branches
@@ -25,7 +25,7 @@ identifies the original 1UW6 input and two-pose control.
 
 ## How
 
-Use the [public reader](../../docs/content/user/tools/form/read_pdbqt_poses.md)
+Use the [public reader](../../../docs/content/user/tools/form/read_pdbqt_poses.md)
 on the original UTF-8 payload. The BindingMT shared data directory
 `water-docking-20261228` supplies both controls.
 
@@ -45,8 +45,14 @@ serials, invalid records and changes outside the selected models.
 
 ## Why
 
-The [form contract](../forms_and_conversions.md#native-autodock4-pdbqt-subset)
+The [form contract](../../forms_and_conversions.md#native-autodock4-pdbqt-subset)
 requires an explicit opt-in. Projected text retains serials for ordinary
 getters. Only a separate source map can justify coordinates on an earlier
-chemical axis. Water decisions remain with BindingMT. Its independent
-receipt of the prepared ligand and raw poses is pending.
+chemical axis. Water decisions remain with BindingMT.
+[BindingMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/807#issuecomment-20922)
+the prepared ligand and fresh raw poses at `bad67eb7` with MolSysMT
+`1e838a157`. The physical preparation matched the dry control byte for
+byte and Recorda retained both input digests. All 91 consumer checks
+passed. The guard detects removal of HD 14 or loss of either branch
+when generated rows are interleaved. Processed derivatives with blank
+charges remain outside this contract.

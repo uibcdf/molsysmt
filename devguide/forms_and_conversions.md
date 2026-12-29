@@ -925,6 +925,17 @@ source order. A subset, permutation or duplicate particle selection for
 `openmm.AmberPrmtopFile` raises `NotImplementedMethodError`. The original
 AMBER parameters would need a separate remapping contract for such exports.
 
+For a native target use the [AMBER inventory reader](../molsysmt/form/openmm_AmberPrmtopFile/_inventory.py)
+before projecting particles. The OpenMM reader retains the parsed
+`ATOMS_PER_MOLECULE` blocks outside its public Topology. Check positive
+counts, agreement with the declared molecule count when available, exact
+particle coverage and whole groups. Reject an invalid partition even when
+the requested selection would hide the discrepancy. With no table the
+generic hierarchy applies. Keep the original chain assignment independent
+of membership and rebuild chemical components from the graph separately.
+Use the same projection for file and in-memory queries and one native
+snapshot per inventory iterator. See [#812](pending_bugs/amber_molecule_partition.md).
+
 A molecular system may be given as several complementary items. Two consistency
 contracts govern which item may deliver what, and neither depends on the order the
 caller listed them in.
@@ -2031,6 +2042,15 @@ Report incompatible input separately from the replacement of a selected
 name by its parent or unknown code. A known Biopython sequence length
 remains meaningful when the letters are undefined. A record with no
 sequence has no length. Sequence inputs have no coordinate structures.
+
+Biopython group queries preserve case and positions. Inventory cursors
+snapshot selected rows, including repeated indices and a last partial
+chunk. Restrict a partially defined Seq to known positions before writing
+FASTA or PIR. The [writer](../molsysmt/_private/sequence_writer.py)
+validates every selected letter, stages in the target directory and
+replaces the requested path only after serialization and close. Keep
+in-memory undefined regions on a Seq projection. SeqRecord subsets and
+in-place changes to sequence inputs remain unsupported.
 
 Read FASTA and PIR records in occurrence order. Share decoded records
 only during one public read or conversion. Each mutable SeqRecord output

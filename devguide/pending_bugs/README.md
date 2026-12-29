@@ -25,8 +25,9 @@ that front matter -- edit the entries, not this list.
 - [`collantes_eci_charge_semantics.md`](collantes_eci_charge_semantics.md) — [#475](https://github.com/uibcdf/molsysmt/issues/475) — Review the Collantes ECI electric-charge and aggregation contract. *(medium, reproduced)*
 - [`macos_py312_environment_download_failure.md`](macos_py312_environment_download_failure.md) — [#671](https://github.com/uibcdf/molsysmt/issues/671) — Track the macOS Python 3.12 Conda download failure separately from tests. *(medium, upstream)*
 
-### Partially resolved (6)
+### Partially resolved (7)
 
+- [`amber_molecule_partition.md`](amber_molecule_partition.md) — [#812](https://git.uibcdf.org/MolI/molsysmt/issues/812) — Preserve declared AMBER molecule boundaries on the original atom axis. *(high, measured)*
 - [`charmm_psf_crd_composition.md`](charmm_psf_crd_composition.md) — [#783](https://git.uibcdf.org/MolI/molsysmt/issues/783) — Preserve the PSF inventory and CRD coordinates in both orders after checking the full atom axis. *(high, reproduced)*
 - [`concatenated_structure_observables.md`](concatenated_structure_observables.md) — [#780](https://git.uibcdf.org/MolI/molsysmt/issues/780) — Preserve native temperature and energy series when joining selected structures. *(high, reproduced)*
 - [`identifier_membership.md`](identifier_membership.md) — [#808](https://git.uibcdf.org/MolI/molsysmt/issues/808) — Match integer ID operands consistently in native equality and membership. *(high, measured)*

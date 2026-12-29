@@ -170,6 +170,13 @@ The same molecule count can hide different group assignments or bonds.
 (cookbook-mdcrd-layout)=
 ## Reading an AMBER trajectory in blocks
 
+When the deposited files include a PRMTOP, keep that file alongside the
+trajectory. Check `msm.get([prmtop, dcd], n_molecules=True)` and inspect
+`msm.Iterator(prmtop, element="atom", molecule_index=True, chunk=256)`
+before selecting a receptor. A ligand can share a chain with a protein.
+The PRMTOP molecule table can distinguish them even when the ligand
+name is unfamiliar. Passing only the OpenMM topology drops that table.
+
 Choose the atom count from the matching topology. In this small example,
 one particle has two positions and the simulation has no box. Interpreting
 the second line of numbers as three box lengths would give a different

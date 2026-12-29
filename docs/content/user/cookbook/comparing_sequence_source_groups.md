@@ -127,6 +127,18 @@ Use `msm.Iterator(path, element="chain", group_index=True, chunk=2)`
 to read the same mapping in batches. Keep the original
 {ref}`PIR records <Tutorial_Form_file_pir>` when you need their type tags.
 
+## Reading sequence positions before export
+
+For a Biopython `Seq` or `SeqRecord` with a known length, use
+`msm.Iterator(item, element="group", group_index=True, chunk=32)`
+to retain original positions. Add `group_name=True` when all letters
+are defined. Matching a letter is case sensitive. On a partially defined
+`Seq`, select known positions by index and check
+`msm.get_conversion_report(item, selection=indices, to_form="out.fasta")`
+before writing. If any selected position is undefined, the export fails
+and the previous file remains intact. A `SeqRecord` requires the complete
+record for conversion.
+
 ## Keeping the experimental construct during extraction
 
 Read `reference = msm.topology.get_deposited_sequence(source)` before extracting

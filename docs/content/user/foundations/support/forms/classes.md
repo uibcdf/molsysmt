@@ -105,8 +105,16 @@ form produce independent objects. `SeqRecord` copies also detach nested
 annotations and features. Full extraction or identity conversion can explicitly
 reuse the source with `copy_if_all=False`. Converting a `Seq` to its own form
 with a group-position selection preserves selection order and repetitions.
-Selecting `SeqRecord` positions is unsupported because its annotations and
-features would require an explicit remapping policy.
+Use `msm.select(item, 'group_name == "G"', element="group")` to find
+uppercase G in either form. For a read-only traversal use
+`msm.Iterator(item, element="group", group_index=True, group_name=True)`.
+Extracting a subset of a `SeqRecord` would require remapping annotations
+and features, so extraction and conversion require the complete record.
+Export to FASTA or PIR requires defined letters throughout the output.
+
+An `openmm.AmberPrmtopFile` can carry a molecule partition beyond the
+chain labels in `reader.topology`. Pass the reader itself to
+{func}`molsysmt.basic.convert` to retain this information.
 
 An `openmm.Topology` has an inventory and an optional periodic box.
 Iterate over its selected inventory with {class}`molsysmt.basic.Iterator`.

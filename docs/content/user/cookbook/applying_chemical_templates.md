@@ -1024,6 +1024,44 @@ for chemical transfer and pose preservation, not biological acceptance of the
 consumer's complete ERalpha workflow.
 
 (cookbook-prepared-interface)=
+## Checking indexed waters in a solvated AMBER trajectory
+
+The [galectin-3 example](https://git.uibcdf.org/MolI/molsysmt/src/commit/e44d684d29a89726baec0cca3b2579a654128d00/devtools/tests/test_galectin_water_sites.py)
+uses the [J. Choutka deposit, version 2](https://zenodo.org/records/20086271).
+It checks ten structures, one complete protein, thiolactose and two
+nonconsecutive waters. The test pins the input hashes and runs offline.
+
+1. Read the PRMTOP and DCD together. Confirm the source molecule
+   boundaries and inspect `msm.physchem.get_chemical_readiness` for one
+   structure. Complete connectivity alone leaves formal charges unknown.
+   Keep mechanical partial charges separate.
+2. Extract intact components and keep an array of original atom indices
+   in extraction order. Declare terminal and histidine states explicitly
+   with `msm.physchem.get_peptide_chemical_template` and
+   `hydrogen_policy="explicit_atoms"`. Match indexed H as well as heavy
+   atoms by group position, name and element. The example records a
+   single terminal hydrogen name difference.
+3. Match the ligand SDF to the **initial PDB** within its rounding
+   precision. Reject missing or ambiguous matches and check atom labels
+   against the PRMTOP. The SDF in this example contains all hydrogens
+   and only single bonds. The example declares its remaining hydrogen
+   and aromaticity fields explicitly. These assumptions are specific to
+   this ligand.
+4. Use `msm.convert("smiles:O([H])[H]", to_form="molsysmt.MolSys")` for
+   each neutral three-site water reference. Apply the four references
+   separately with `msm.physchem.apply_chemical_template`,
+   `connectivity_policy="require_same_graph"` and pairs of template
+   indices and extracted-system indices. Each call returns an independent
+   system and report. Use that system in the next call.
+5. Call `msm.physchem.get_water_sites(prepared, chemical_state="structure")`.
+   Map each oxygen and both H atoms back through the extraction array.
+   The original triples are `[2275, 2276, 2277]` and
+   `[23764, 23765, 23766]`. Check bonds, state associations, positions
+   and boxes again after H5MSM readback.
+
+This check establishes indexed sites for the declared chemical state.
+It leaves bridge geometry, sampling and thermodynamic interpretation open.
+
 ## Composing a prepared interface
 
 You can compose the separately prepared receptor fragment and ligand with

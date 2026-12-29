@@ -7,7 +7,6 @@ import re
 import pytest
 
 from molsysmt._private.smonitor import (
-    NotImplementedIteratorError,
     NotImplementedMethodError,
 )
 from tests.documentation._form_reference_checks import (
@@ -43,7 +42,7 @@ def test_biopython_tutorial_declarations_match_the_adapter(name):
 
 @pytest.mark.parametrize("name", ["biopython_Seq", "biopython_SeqRecord"])
 @pytest.mark.parametrize("operation", ["add", "merge", "iterators"])
-def test_biopython_sequence_unavailable_hooks_are_explicit(name, operation):
+def test_biopython_sequence_hooks_match_their_documented_availability(name, operation):
     from Bio.Seq import Seq
     from Bio.SeqRecord import SeqRecord
 
@@ -51,8 +50,14 @@ def test_biopython_sequence_unavailable_hooks_are_explicit(name, operation):
     module = importlib.import_module(f"molsysmt.form.{name}")
     assert module.is_form(item)
     if operation == "iterators":
-        with pytest.raises(NotImplementedIteratorError):
-            module.TopologyIterator(item, skip_digestion=True)
+        rows = module.TopologyIterator(
+            item, indices=[2, 0, 2], chunk=2, group_index=True, group_name=True,
+            output_type="dictionary",
+        )
+        assert list(rows) == [
+            {"group_index": [2, 0], "group_name": ["X", "A"]},
+            {"group_index": [2], "group_name": ["X"]},
+        ]
     else:
         arguments = (item, item) if operation == "add" else ([item, item],)
         with pytest.raises(NotImplementedMethodError):
@@ -60,4 +65,7 @@ def test_biopython_sequence_unavailable_hooks_are_explicit(name, operation):
     page = ROOT / f"docs/content/user/tools/form/class/biopython/{name}.ipynb"
     operations = "".join(json.loads(page.read_text())["cells"][3]["source"])
     row = next(line for line in operations.splitlines() if f"/{operation}.py#L" in line)
-    assert "Unavailable" in row
+    if operation == "iterators":
+        assert "group" in row and "Unavailable" not in row
+    else:
+        assert "Unavailable" in row

@@ -68,6 +68,12 @@ structure indices refer to that block. Use `cif_block_index="all"` to address
 each coordinate block independently. Use `cif_split_models=True` when the
 selected models should keep separate atom axes.
 
+For `file:prmtop`, the `ATOMS_PER_MOLECULE` section assigns consecutive
+source atoms to molecules. A chain can contain a protein, a separate
+ligand and many waters. MolSysMT checks the partition before selection
+and preserves it in both native Topology and MolSys. If the section is
+absent, the usual native hierarchy rules apply.
+
 For local PDB conversion to `molsysmt.MolSys` or `molsysmt.Topology`, use
 `get_missing_bonds=False` to retain only connectivity declared in PDB records.
 The file and `PDBFileHandler` routes honor the same explicit choice without
