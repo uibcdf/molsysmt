@@ -71,6 +71,10 @@ def test_conversion_record_retains_actual_reader_axes_and_native_report(
     assert view.status == "succeeded"
     (operation,) = view.operations
     assert operation["name"] == "molsysmt.convert"
+    np.testing.assert_array_equal(
+        msm.pyunitwizard.get_value(converted.structures.coordinates, to_unit="nm"),
+        msm.pyunitwizard.get_value(native.structures.coordinates, to_unit="nm"),
+    )
     source = operation["inputs"]["molecular_system"]
     assert source["kind"] == "reference" and source["identifier"] == str(
         coordinate_file
@@ -136,6 +140,14 @@ def test_nested_requests_keep_the_same_session_and_exclude_sibling_calls(
     assert operations[1]["inputs"]["molecular_system"]["reason"] == "unsupported_type"
     assert len(session.record.operations) == 6
     assert not (tmp_path / "private").exists()
+    path = tmp_path / "notebook.jsonl"
+    parent_view = recorda.inspect_operation(path, parent.operation_id)
+    child_view = recorda.inspect_operation(path, extraction.operation_id)
+    assert [op["id"] for op in parent_view.operations] == [
+        op["id"] for op in operations
+    ]
+    assert child_view.operations == extraction.operations
+    assert child_view.operations[0]["parent_id"] == parent_view.operation_id
 
 
 def test_alignment_both_flags_use_one_alignment_and_retain_its_source_maps(
@@ -220,8 +232,11 @@ def test_policy_and_output_axis_limits_use_the_provider_record(
 def test_validation_failure_has_a_recoverable_journal(
     recorda, coordinate_file, tmp_path
 ):
+    with pytest.raises(msm.ArgumentError) as ordinary:
+        msm.extract(coordinate_file, structure_indices=[999])
     with pytest.raises(msm.ArgumentError) as caught:
         msm.extract(coordinate_file, structure_indices=[999], return_recorda=True)
+    assert type(caught.value) is type(ordinary.value)
     (journal,) = (tmp_path / "private").glob("*.jsonl")
     note = next(note for note in caught.value.__notes__ if str(journal) in note)
     operation_id = re.search(r"operation_id=([0-9a-f-]+)", note)[1]
