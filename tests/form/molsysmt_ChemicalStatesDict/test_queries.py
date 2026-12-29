@@ -213,6 +213,31 @@ def test_context_is_nested_and_thread_local_without_native_record_decoding(wire)
     assert wire.get(n_bonds=True) == 2
 
 
+def test_selected_state_filters_match_typed_rows_without_decoding(wire, monkeypatch):
+    from molsysmt.native import Topology
+    from molsysmt.native import chemical_states_dict as codec
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Filtering stored fields must preserve the typed source")
+
+    topology = Topology(n_atoms=3)
+    topology.atoms["atom_name"] = ["CA", "N", "CA"]
+    monkeypatch.setattr(codec, "_decode_chemical_states", forbidden)
+    monkeypatch.setattr(codec, "_decode_series", forbidden)
+    assert msm.select(wire, "formal_charge!=0", chemical_state=1) == [0, 1]
+    assert msm.select(wire, "component_index==1", chemical_state=1) == [2]
+    assert msm.select(wire, "bond_index>=0", element="bond", chemical_state=1) == [0]
+    assert msm.select(wire, "atom_index>=0", element="bond", chemical_state=1) == [0]
+    assert msm.select(
+        [topology, wire], 'atom_name=="CA" and formal_charge!=0', chemical_state=1
+    ) == [0]
+    assert msm.select(wire, "formal_charge!=0") == []
+    assert msm.select(wire, "atom_index>=0", element="bond") == [0, 1]
+    assert wire.data["reference_chemical_state_index"] == 0
+    with pytest.raises(StructuralInconsistencyError):
+        msm.select([Topology(n_atoms=2), wire], "component_index==1", chemical_state=1)
+
+
 def test_native_query_and_info_need_no_discovery_conversion_or_native_storage(
     wire, monkeypatch
 ):

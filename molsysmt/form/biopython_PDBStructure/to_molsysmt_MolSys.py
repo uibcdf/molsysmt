@@ -25,27 +25,30 @@ def to_molsysmt_MolSys(
     molsysmt.MolSys
         First-model inventory and selected models aligned by site identity.
         Insertion codes remain part of group IDs. Occupancy and B factors
-        follow the coordinate axes. Bio.PDB supplies no bond table.
+        follow the coordinate axes. Bio.PDB supplies no bond table, so
+        ``chemical_states`` is None. Bond counts and connected components
+        require a separate source of connectivity.
 
 
     .. versionadded:: 1.0.0
     """
 
     from molsysmt._private.variables import is_all
+    from molsysmt.native import MolSys
 
     # Match the canonical native topology order across every source domain.
     if not is_all(atom_indices):
         atom_indices = sorted(atom_indices)
 
-    from ._read_native import read_native
+    from ._read_native import read_topology
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = read_native(item, atom_indices=atom_indices, skip_digestion=True)
-    tmp_item.structures = to_molsysmt_Structures(
+    topology = read_topology(item, atom_indices=atom_indices)
+    structures = to_molsysmt_Structures(
         item,
         atom_indices=atom_indices,
         structure_indices=structure_indices,
         skip_digestion=True,
     )
 
-    return tmp_item
+    return MolSys._from_partial_domains(topology=topology, structures=structures)

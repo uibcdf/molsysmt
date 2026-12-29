@@ -6,7 +6,7 @@ piped_topological_attribute = "molsysmt.Topology"
 piped_structural_attribute = "molsysmt.Structures"
 piped_any_attribute = "molsysmt.MolSys"
 bonds_are_explicit = False
-bonds_can_be_computed = True
+bonds_can_be_computed = False
 
 _convert_to = {
     "molsysmt.MolSys": "to_molsysmt_MolSys",

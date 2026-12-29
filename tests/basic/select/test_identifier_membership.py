@@ -89,6 +89,48 @@ def test_atom_free_group_selection(tmp_path):
     assert msm.select(molsys, 'group_id in ["0106", "106A"]', element="group") == [1, 2]
 
 
+def test_labels_and_bound_variables_do_not_require_chemical_states(topology):
+    topology.atoms["atom_id"] = [
+        "component_index",
+        "formal_charge",
+        "bond_order",
+        "component_type",
+        "x",
+        "y",
+    ]
+    component_name = ["component_type", "x"]
+    assert msm.select(topology, 'atom_id in ["component_index", "formal_charge"]') == [
+        0,
+        1,
+    ]
+    assert msm.select(topology, "atom_id in @component_name") == [3, 4]
+    assert component_name == ["component_type", "x"]
+
+
+@pytest.mark.parametrize(
+    "form", ["molsysmt.ChemicalStates", "molsysmt.ChemicalStatesDict"]
+)
+def test_atom_matches_project_to_stored_bond_positions(form):
+    states = msm.ChemicalStates(n_atoms=5)
+    states.append_state()
+    states.add_bonds([[0, 4], [1, 2], [2, 3], [3, 4]])
+    msm.set(states, element="bond", bond_order=[1, 2, 1, 2])
+    source = msm.convert(states, to_form=form)
+    assert msm.select(source, "atom_index in [3, 1, 2, 1]", element="bond") == [1, 2]
+    assert msm.select(source, "atom_index in [1, 4]", element="bond") == []
+    assert msm.select(source, "atom_index == 8", element="bond") == []
+    assert msm.select(source, "bond_index > 1", element="bond") == [2, 3]
+    assert msm.select(source, "bond_order == 2", element="bond") == [1, 3]
+
+
+def test_present_graph_with_no_selected_bonds():
+    from molsysmt.native import MolSys
+
+    native = MolSys(n_atoms=3)
+    assert msm.select(native, "atom_index < 0", element="bond") == []
+    assert msm.select(native, "atom_index < 2", element="bond") == []
+
+
 def test_bond_selection_preserves_spelling():
     molsys = msm.convert(msm.systems["caffeine"]["caffeine.sdf"])
     bonds = molsys.chemical_states._get_chemical_state_bonds()

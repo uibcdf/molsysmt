@@ -1,12 +1,12 @@
 """Evaluate known native group hierarchy without manufacturing an atomic view."""
 
-import io
 import tokenize
 
 import numpy as np
 
 from molsysmt._private.smonitor import StructuralInconsistencyError
 
+from ._query_rows import column_names, query_tokens
 from ._query_rows import query_rows as filter_rows
 
 
@@ -69,17 +69,11 @@ def select_inventory(molecular_system, selection, element):
         topology = topologies[0]
     if not uses_declared_hierarchy(topology):
         return None
-    tokens = list(tokenize.generate_tokens(io.StringIO(selection).readline))
-    names = [
-        token.string
-        for index, token in enumerate(tokens)
-        if token.type == tokenize.NAME
-        and not (index and tokens[index - 1].string == "@")
-    ]
+    tokens = query_tokens(selection)
     atomic_query = any(
         name.startswith(("atom_", "component_", "bond_"))
         or name in ("within", "bonded")
-        for name in names
+        for name in column_names(tokens)
     )
     if atomic_query:
         if topology.n_atoms:

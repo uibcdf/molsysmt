@@ -7,7 +7,7 @@ from molsysmt._private.strings import get_parenthesis
 from molsysmt._private.variables import is_all
 from molsysmt.element import _element_index, _plural_elements_to_singular
 
-from ._query_rows import query_rows
+from ._query_rows import column_names, query_rows, query_tokens
 
 _INDEX_MEMBERSHIP = re.compile(
     r"([a-z]+_index)\s+in\s*\[\s*([0-9]+(?:\s*,\s*[0-9]+)*\s*)?\]"
@@ -79,6 +79,8 @@ def select_standard(item, selection):
         if key in selection:
             tmp_selection = tmp_selection.replace(key, shortcuts[key])
 
+    tokens = query_tokens(tmp_selection)
+    requested = column_names(tokens)
     form_in = get_form(item)
 
     # Standard expressions query inventory and chemistry. A companion trajectory
@@ -94,7 +96,7 @@ def select_standard(item, selection):
         if len(inventory) == 1:
             item, form_in = inventory[0]
 
-    from molsysmt.native import ChemicalStates, MolSys, Topology
+    from molsysmt.native import ChemicalStates, ChemicalStatesDict, MolSys, Topology
 
     chemical_states = None
     native_topologies = []
@@ -107,10 +109,14 @@ def select_standard(item, selection):
         elif isinstance(candidate, MolSys):
             native_topologies.append(candidate.topology)
             chemical_states = candidate.chemical_states
-        elif isinstance(candidate, ChemicalStates):
+        elif isinstance(candidate, (ChemicalStates, ChemicalStatesDict)):
             chemical_states = candidate
 
-    if file_context:
+    if isinstance(chemical_states, ChemicalStatesDict):
+        # Read just the named fields through the typed adapter. It can also
+        # share an atom axis with a separate stable inventory.
+        tmp_item = None
+    elif file_context:
         tmp_item = native_topologies[-1] if native_topologies else None
     elif len(native_topologies) == 1:
         tmp_item = native_topologies[0]
@@ -137,16 +143,10 @@ def select_standard(item, selection):
                 bond_dependent_attributes,
             )
 
-            bonds_required_by_selection = False
-            for attribute in bond_dependent_attributes:
-                if attribute in tmp_selection:
-                    bonds_required_by_selection = True
-                    break
-
             tmp_item = convert(
                 item,
                 to_form="molsysmt.MolSys",
-                get_missing_bonds=bonds_required_by_selection,
+                get_missing_bonds=not requested.isdisjoint(bond_dependent_attributes),
                 skip_digestion=True,
             )
 
@@ -170,7 +170,6 @@ def select_standard(item, selection):
         if is_all(tmp_selection):
             return positions
         table = pd.DataFrame({"atom_index": positions})
-        requested = set(re.findall(r"\b[A-Za-z_]\w*\b", tmp_selection))
         for name in sorted(requested.intersection(attributes) - {"atom_index"}):
             values = get(item, element="atom", **{name: True})
             if values is None:
@@ -181,7 +180,7 @@ def select_standard(item, selection):
                     caller="molsysmt.basic.selector.molsysmt.select",
                 )
             table[name] = values
-        return query_rows(table, tmp_selection).index.to_list()
+        return query_rows(table, tmp_selection, tokens=tokens).index.to_list()
 
     if is_all(tmp_selection):
         output = np.array(np.arange(tmp_item.atoms.shape[0]))
@@ -205,34 +204,34 @@ def select_standard(item, selection):
         requested_atom_state_columns = [
             public_name
             for public_name in atom_state_columns
-            if public_name in tmp_selection
+            if public_name in requested
         ]
 
-        if "component_index" in tmp_selection:
+        if "component_index" in requested:
             atom_columns.append("component_index")
 
         for column in tmp_item.atoms.keys():
-            if column in tmp_selection:
+            if column in requested:
                 atom_columns.append(column)
 
         for column in tmp_item.groups.keys():
-            if column in tmp_selection:
+            if column in requested:
                 group_columns.append(column)
 
         for column in ("component_id", "component_name", "component_type"):
-            if column in tmp_selection:
+            if column in requested:
                 component_columns.append(column)
 
         for column in tmp_item.molecules.keys():
-            if column in tmp_selection:
+            if column in requested:
                 molecule_columns.append(column)
 
         for column in tmp_item.entities.keys():
-            if column in tmp_selection:
+            if column in requested:
                 entity_columns.append(column)
 
         for column in tmp_item.chains.keys():
-            if column in tmp_selection:
+            if column in requested:
                 chain_columns.append(column)
 
         if len(entity_columns):
@@ -288,9 +287,9 @@ def select_standard(item, selection):
                 )
             aux_df[public_name] = values
 
-        if "atom_index" in tmp_selection:
+        if "atom_index" in requested:
             aux_df["atom_index"] = aux_df.index
-        output = query_rows(aux_df, tmp_selection).index.to_list()
+        output = query_rows(aux_df, tmp_selection, tokens=tokens).index.to_list()
 
         del aux_df
 
@@ -322,7 +321,10 @@ def selection_uses_bond_attributes(selection):
         Selection string or boolean/integer array specifying elements.
     """
 
-    return any(attribute in selection for attribute in _PUBLIC_BOND_QUERY_COLUMNS)
+    if not isinstance(selection, str):
+        return False
+    names = column_names(query_tokens(selection))
+    return "bond_index" in names or not names.isdisjoint(_PUBLIC_BOND_QUERY_COLUMNS)
 
 
 def select_bonds_standard(item, selection):
@@ -339,14 +341,14 @@ def select_bonds_standard(item, selection):
 
     from molsysmt._private.h5msm import query_inventory_candidates
     from molsysmt._private.smonitor import StructuralInconsistencyError
-    from molsysmt.basic import convert
-    from molsysmt.native import ChemicalStates, MolSys
+    from molsysmt.basic import convert, get
+    from molsysmt.native import ChemicalStates, ChemicalStatesDict, MolSys
 
     candidates, file_context = query_inventory_candidates(item)
     owners = [
         candidate.chemical_states if isinstance(candidate, MolSys) else candidate
         for candidate in candidates
-        if isinstance(candidate, (MolSys, ChemicalStates))
+        if isinstance(candidate, (MolSys, ChemicalStates, ChemicalStatesDict))
     ]
     states = (
         owners[0]
@@ -360,15 +362,25 @@ def select_bonds_standard(item, selection):
             reason="Bond selection requires a ChemicalStates domain.",
             caller="molsysmt.basic.select",
         )
-    bonds = states._get_chemical_state_bonds()
-    query = selection
-    query_frame = pd.DataFrame(index=range(len(bonds)))
-    query_frame["bond_index"] = np.arange(len(bonds), dtype=np.int64)
+    tokens = query_tokens(selection)
+    requested = column_names(tokens)
+    if isinstance(states, ChemicalStatesDict):
+        bonds = None
+        count = get(states, n_bonds=True)
+    else:
+        bonds = states._get_chemical_state_bonds()
+        count = len(bonds)
+    query_frame = pd.DataFrame({"bond_index": np.arange(count, dtype=np.int64)})
 
     for public_name, native_name in _PUBLIC_BOND_QUERY_COLUMNS.items():
-        if public_name not in query:
+        if public_name not in requested:
             continue
-        if native_name not in bonds:
+        values = (
+            get(states, element="bond", **{public_name: True})
+            if bonds is None
+            else bonds.get(native_name)
+        )
+        if values is None:
             raise StructuralInconsistencyError(
                 reason=(
                     f"Selection requires chemical-state attribute {public_name!r}, "
@@ -376,9 +388,9 @@ def select_bonds_standard(item, selection):
                 ),
                 caller="molsysmt.basic.selector.molsysmt.select_bonds_standard",
             )
-        query_frame[public_name] = bonds[native_name]
+        query_frame[public_name] = values
 
-    return query_rows(query_frame, query).index.to_list()
+    return query_rows(query_frame, selection, tokens=tokens).index.to_list()
 
 
 def select_within(molecular_system, selection, structure_indices):
@@ -434,7 +446,8 @@ def select_within(molecular_system, selection, structure_indices):
 
 def select_bonded_to(molecular_system, selection):
 
-    from molsysmt.basic import get
+    from molsysmt._private.smonitor import NotWithThisFormError
+    from molsysmt.basic import get, get_form
 
     not_bonded = False
 
@@ -451,6 +464,12 @@ def select_bonded_to(molecular_system, selection):
         selection=selection_2.strip(),
         bonded_atoms=True,
     )
+    if atom_indices_2 is None:
+        raise NotWithThisFormError(
+            form=get_form(molecular_system),
+            requested_attribute="bonded_atoms",
+            caller="molsysmt.select",
+        )
     atom_indices_2 = (
         np.unique(np.concatenate(atom_indices_2).ravel())
         if len(atom_indices_2)

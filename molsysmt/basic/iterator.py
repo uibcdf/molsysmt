@@ -109,6 +109,9 @@ class Iterator:
       one in-memory snapshot of all aligned models per cursor. Chunking
       limits the returned rows. Index-based inventory and coordinate
       queries need no bond inference. Caller-owned handlers stay open.
+    - A parsed Bio.PDB structure or a CHARMM coordinate card alone
+      supplies inventory and coordinates. A cursor over bond or
+      component rows needs an additional source of connectivity.
     - Native YAML files and their dictionaries are decoded into a private
       in-memory snapshot when the cursor opens. Later source edits apply to
       the next cursor. The complete YAML document resides in memory even

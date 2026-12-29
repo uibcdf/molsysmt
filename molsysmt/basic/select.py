@@ -29,6 +29,38 @@ def _is_expression_translation(args, kwargs):
     return (args[0] if args else kwargs.get("molecular_system")) is None
 
 
+def _project_atom_matches(molecular_system, element, indices):
+    """Require a represented relation even when the selection matches no atoms."""
+    from molsysmt.basic import get, get_form
+    from molsysmt.native._group_hierarchy import known_indices
+
+    field = "inner_bond_index" if element == "bond" else f"{element}_index"
+    values = get(
+        molecular_system,
+        element="atom",
+        selection=indices,
+        skip_digestion=True,
+        **{field: True},
+    )
+    if values is None and element == "bond":
+        # A standalone ChemicalStates supplies source pairs but no per-atom
+        # inner_bond_index. Keep its bond positions, including parallel edges.
+        from molsysmt.form._bond_projection import atom_bond_indices
+
+        pairs = get(molecular_system, element="bond", bonded_atom_pairs=True)
+        if pairs is not None:
+            values = atom_bond_indices(pairs, indices, internal=True)
+    if values is None:
+        raise NotWithThisFormError(
+            form=get_form(molecular_system),
+            requested_attribute=field,
+            caller="molsysmt.select",
+        )
+    if element == "bond":
+        return sorted({int(index) for row in values for index in row})
+    return known_indices(values)
+
+
 def _translate_expression(selection, syntax, to_syntax):
     from .selector._portable import parse_expression, render_expression
 
@@ -105,7 +137,8 @@ def select(
         syntax, the default uses the provider's active structure. An explicit
         list requires the same atom matches in every requested structure.
     element : str, default='atom'
-        Structural element level to query ('atom', 'group', 'component', 'molecule', 'chain', 'entity').
+        Element whose positions to return ('atom', 'group', 'bond', 'component',
+        'molecule', 'chain', 'entity').
     mask : str, list, tuple, numpy.ndarray, or None, default=None
         Boolean mask combined with `selection` when choosing elements.
     syntax : str, default='MolSysMT'
@@ -195,15 +228,19 @@ def select(
       to match those labels. Numeric ordering such as ``atom_id<10`` uses a
       separate numeric view when all present IDs are integer-like. Otherwise
       it warns and compares strings. Index fields keep positional semantics.
+    - Quoted labels and names of ``@variables`` do not request columns.
+      Projecting atom matches to bonds or components needs connectivity.
+      An available graph can yield an empty selection. A missing graph
+      raises an error.
     - Native chemical-state atom attributes, components, and connectivity are
       resolved through ``chemical_state``. Missing values and ambiguous
       multi-state systems raise explicit diagnostics instead of producing an
       empty selection.
     - With ``element='bond'``, MolSysMT predicates over canonical bond
       attributes are evaluated directly and return bond indices.
-    - Explicit integer state selection requires native ChemicalStates, MolSys,
-      an explicit native domain composition, or a compatible H5MSM 0.5 path,
-      and the MolSysMT selection syntax.
+    - Explicit integer state selection uses MolSysMT syntax with native
+      ChemicalStates, ChemicalStatesDict, MolSys, an explicit native domain
+      composition or a compatible H5MSM 0.5 path.
     - On H5MSM 0.5, numeric selections read axis metadata. MolSysMT expressions
       use the required static domains, and spatial expressions read only their
       requested structures. External selection backends retain their conversion
@@ -422,40 +459,16 @@ def select(
         elif element == "atom":
             output_indices = atom_indices
 
-        elif element in ["group", "component", "chain", "molecule", "entity"]:
-            from molsysmt.native._group_hierarchy import known_indices
-
-            if is_iterable_of_iterables(atom_indices):
-                output_indices = []
-
-                for aux_atom_indices in atom_indices:
-                    temp_output_indices = get(
-                        molecular_system,
-                        element="atom",
-                        selection=aux_atom_indices,
-                        skip_digestion=True,
-                        **{element + "_index": True},
-                    )
-                    output_indices.append(known_indices(temp_output_indices))
-
+        elif element in {"group", "component", "chain", "molecule", "entity", "bond"}:
+            if len(atom_indices) and is_iterable_of_iterables(atom_indices):
+                output_indices = [
+                    _project_atom_matches(molecular_system, element, row)
+                    for row in atom_indices
+                ]
             else:
-                output_indices = get(
-                    molecular_system,
-                    element="atom",
-                    selection=atom_indices,
-                    skip_digestion=True,
-                    **{element + "_index": True},
+                output_indices = _project_atom_matches(
+                    molecular_system, element, atom_indices
                 )
-                output_indices = known_indices(output_indices)
-
-        elif element == "bond":
-            aux_item, aux_form = where_is_attribute(
-                molecular_system, "inner_bond_index", skip_digestion=True
-            )
-            output_indices = _dict_modules[aux_form].get_inner_bond_index_from_atom(
-                aux_item, indices=atom_indices
-            )
-            output_indices = np.unique(np.concatenate(output_indices)).tolist()
 
         else:
             raise NotImplementedMethodError(caller="molsysmt.basic.select")

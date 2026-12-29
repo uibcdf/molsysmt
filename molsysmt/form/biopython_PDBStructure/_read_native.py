@@ -5,10 +5,10 @@ from molsysmt._private.name_resolution import (
 )
 
 
-def read_native(item, atom_indices="all", skip_digestion=False):
+def read_topology(item, atom_indices="all"):
     """Read the first Bio.PDB model as the stable inventory."""
     from molsysmt._private.variables import is_all
-    from molsysmt.native import MolSys
+    from molsysmt.native import Topology
 
     from ._models import first_model
 
@@ -22,8 +22,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     n_groups = len(residues)
     n_chains = len(chains)
 
-    native = MolSys(n_atoms=n_atoms, n_groups=n_groups, n_chains=n_chains)
-    tmp_item = native.topology
+    tmp_item = Topology(n_atoms=n_atoms, n_groups=n_groups, n_chains=n_chains)
 
     atom_id = []
     atom_name = []
@@ -71,12 +70,10 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     tmp_item.chains["chain_id"] = chain_id
     tmp_item.chains["chain_name"] = chain_name
 
-    # Rebuild hierarchy
-    native.rebuild_components()
-    native.rebuild_molecules()
+    tmp_item.rebuild_molecules()
     tmp_item.rebuild_entities()
 
     if not is_all(atom_indices):
-        native = native.extract(atom_indices=atom_indices, skip_digestion=True)
+        return tmp_item.extract(atom_indices=atom_indices, skip_digestion=True)
 
-    return native
+    return tmp_item

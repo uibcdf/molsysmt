@@ -8,6 +8,20 @@ import numpy as np
 import pandas as pd
 
 
+def query_tokens(expression):
+    return list(tokenize.generate_tokens(io.StringIO(expression).readline))
+
+
+def column_names(tokens):
+    """Find possible columns without treating literals or @variables as fields."""
+    return {
+        token.string
+        for index, token in enumerate(tokens)
+        if token.type == tokenize.NAME
+        and not (index and tokens[index - 1].string == "@")
+    }
+
+
 def _variables(expression, tokens):
     names = {
         tokens[i + 1].string for i, token in enumerate(tokens) if token.string == "@"
@@ -72,12 +86,13 @@ def _range_column(series):
     return None
 
 
-def query_rows(table, expression):
+def query_rows(table, expression, *, tokens=None):
     """Match IDs by spelling. Use an independent numeric view only for ordering."""
     if "_id" not in expression and "@" not in expression:
         return table.query(expression, engine="python")
 
-    tokens = list(tokenize.generate_tokens(io.StringIO(expression).readline))
+    if tokens is None:
+        tokens = query_tokens(expression)
     local = _variables(expression, tokens)
     parts = [(t.type, t.string) for t in tokens]
     ranges = {}

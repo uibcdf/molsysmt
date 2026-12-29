@@ -25,6 +25,6 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from ._read_native import read_native
+    from ._read_native import read_topology
 
-    return read_native(item, atom_indices=atom_indices, skip_digestion=True).topology
+    return read_topology(item, atom_indices=atom_indices)
