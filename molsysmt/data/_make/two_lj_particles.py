@@ -13,9 +13,13 @@ from tqdm import tqdm
 
 import molsysmt as msm
 
-destination = Path(__file__).resolve().parents[1] / "h5msm" / "traj_two_lj_particles.h5msm"
+destination = (
+    Path(__file__).resolve().parents[1] / "h5msm" / "traj_two_lj_particles.h5msm"
+)
 if destination.exists():
-    raise FileExistsError(f"Move the existing trajectory before regenerating {destination}")
+    raise FileExistsError(
+        f"Move the existing trajectory before regenerating {destination}"
+    )
 
 # simulation
 

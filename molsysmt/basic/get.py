@@ -457,16 +457,25 @@ def _get(
     # before field grouping, including for a single derived field.
     if _native is None and len(molecular_system) == 1:
         resolve = getattr(_dict_modules[form[0]], "_native_for_get", None)
-        if resolve is not None and all(attributes_filter[name] for name in in_attributes):
+        if resolve is not None and all(
+            attributes_filter[name] for name in in_attributes
+        ):
             native = resolve(
                 molecular_system[0], in_attributes, get_missing_bonds=get_missing_bonds
             )
             if native is not None:
                 return query(
-                    native, element=element, selection=selection,
-                    structure_indices=structure_indices, mask=mask, syntax=syntax,
-                    chemical_state=chemical_state, get_missing_bonds=get_missing_bonds,
-                    output_type=output_type, skip_digestion=True, **kwargs,
+                    native,
+                    element=element,
+                    selection=selection,
+                    structure_indices=structure_indices,
+                    mask=mask,
+                    syntax=syntax,
+                    chemical_state=chemical_state,
+                    get_missing_bonds=get_missing_bonds,
+                    output_type=output_type,
+                    skip_digestion=True,
+                    **kwargs,
                 )
 
     # A file provider can gather a whole request before element grouping

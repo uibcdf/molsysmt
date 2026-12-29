@@ -280,15 +280,24 @@ def test_third_party_trees_keep_distinct_targets_and_navigation(build, legacy):
     assert {tuple(tree["includefiles"]) for tree in child_tree} == {
         tuple(
             f"{autosummary}molsysmt.third_party.openmm.{name}"
-            for name in ("build_parameterized_system", "verify_parameterized_system",
-                         "get_particle_parameters", "build_system_from_particle_parameters")
+            for name in (
+                "build_parameterized_system",
+                "verify_parameterized_system",
+                "get_particle_parameters",
+                "build_system_from_particle_parameters",
+            )
         ),
         tuple(
             f"{autosummary}molsysmt.third_party.openmm.amber.{name}"
-            for name in ("import_amber_model", "compare_amber_parameter_inheritance",
-                         "derive_amber_partner_models", "get_amber_polar_model",
-                         "export_amber_coordinates", "build_solvated_amber_model",
-                         "verify_solvated_amber_model")
+            for name in (
+                "import_amber_model",
+                "compare_amber_parameter_inheritance",
+                "derive_amber_partner_models",
+                "get_amber_polar_model",
+                "export_amber_coordinates",
+                "build_solvated_amber_model",
+                "verify_solvated_amber_model",
+            )
         ),
         tuple(
             f"api/third_party/openmm/{part}/api_{part}"

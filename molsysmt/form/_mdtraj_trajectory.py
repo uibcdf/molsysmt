@@ -57,7 +57,9 @@ def selected_box_coverage(reader, structure_indices, *, format_name):
         for start, count in runs:
             for offset in range(0, count, 1024):
                 n_rows = min(1024, count - offset)
-                cells = _read_block(reader, start + offset, n_rows, slice(0, 0))[cell_column]
+                cells = _read_block(reader, start + offset, n_rows, slice(0, 0))[
+                    cell_column
+                ]
                 missing += _missing_box_count(cells, n_rows)
                 total += n_rows
     return total - missing, missing

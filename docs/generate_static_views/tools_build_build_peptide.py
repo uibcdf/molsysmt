@@ -13,7 +13,10 @@ molsys2 = msm.build.add_missing_terminal_cappings(
 )
 molsys2 = msm.structure.center(molsys2)
 molsys2 = msm.build.solvate(
-    molsys2, box_shape="truncated octahedral", clearance="14.0 angstroms", random_seed=732
+    molsys2,
+    box_shape="truncated octahedral",
+    clearance="14.0 angstroms",
+    random_seed=732,
 )
 molsys2 = msm.pbc.wrap_to_mic(molsys2)
 export_scene(msm.view(molsys2), "tools_build_build_peptide_2.html")

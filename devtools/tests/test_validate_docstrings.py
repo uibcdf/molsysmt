@@ -177,7 +177,10 @@ def test_missing_example_outside_legacy_module_scan_fails(monkeypatch, capsys):
     assert heading
     monkeypatch.setattr(function, "__doc__", doc)
     assert validate() == 1
-    assert "molsysmt.h5msm.read_structure_column: No runnable example" in capsys.readouterr().out
+    assert (
+        "molsysmt.h5msm.read_structure_column: No runnable example"
+        in capsys.readouterr().out
+    )
 
 
 @pytest.mark.parametrize(

@@ -225,7 +225,9 @@ class Iterator:
             form = get_form(molecular_system)
             if isinstance(form, str) and form in SEQUENCES:
                 raise NotWithThisFormError(
-                    form=form, requested_attribute="structure_indices", caller="molsysmt.Iterator"
+                    form=form,
+                    requested_attribute="structure_indices",
+                    caller="molsysmt.Iterator",
                 )
         self.start = start
         self.stop = stop

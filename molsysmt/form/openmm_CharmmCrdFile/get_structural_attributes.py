@@ -15,7 +15,9 @@ form = "openmm.CharmmCrdFile"
 
 def _coordinates(item):
     values = np.asarray(puw.get_value(item.positions, to_unit="angstroms"))
-    return puw.quantity(values.reshape(1, item.natom, 3), "angstroms", standardized=True)
+    return puw.quantity(
+        values.reshape(1, item.natom, 3), "angstroms", standardized=True
+    )
 
 
 @arg_digest(form=form)

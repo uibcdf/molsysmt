@@ -51,7 +51,11 @@ def test_biopython_sequence_hooks_match_their_documented_availability(name, oper
     assert module.is_form(item)
     if operation == "iterators":
         rows = module.TopologyIterator(
-            item, indices=[2, 0, 2], chunk=2, group_index=True, group_name=True,
+            item,
+            indices=[2, 0, 2],
+            chunk=2,
+            group_index=True,
+            group_name=True,
             output_type="dictionary",
         )
         assert list(rows) == [

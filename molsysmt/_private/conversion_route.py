@@ -42,8 +42,13 @@ def missing_psf_assignments(source, target):
 
 def missing_conversion_inputs(source, target, options):
     """Identify unmet requirements shared by preflight and single-source execution."""
-    if source == "file:mdcrd" and target in {"molsysmt.MDCRDFileHandler", "molsysmt.Structures"}:
-        missing = tuple(name for name in ("n_atoms", "box_shape") if options.get(name) is None)
+    if source == "file:mdcrd" and target in {
+        "molsysmt.MDCRDFileHandler",
+        "molsysmt.Structures",
+    }:
+        missing = tuple(
+            name for name in ("n_atoms", "box_shape") if options.get(name) is None
+        )
         if missing:
             return (
                 "structures",

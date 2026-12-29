@@ -53,7 +53,9 @@ def read_native(item, atom_indices="all", skip_digestion=False):
             match_occurrences,
         )
 
-        assign_occurrences(native.topology, match_occurrences(item), source="parmed_template_match")
+        assign_occurrences(
+            native.topology, match_occurrences(item), source="parmed_template_match"
+        )
     else:
         native.rebuild_molecules()
         native.topology.rebuild_entities()

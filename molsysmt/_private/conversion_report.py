@@ -266,13 +266,21 @@ _H5MSM_TO_STRUCTURES_PROFILE = {
 
 _CONVERSION_AUDIT_PROFILES = {
     ("file:mdcrd", "molsysmt.MDCRDFileHandler"): {"mode": "mdcrd_binding"},
-    ("molsysmt.MDCRDFileHandler", "molsysmt.MDCRDFileHandler"): {"mode": "mdcrd_binding"},
+    ("molsysmt.MDCRDFileHandler", "molsysmt.MDCRDFileHandler"): {
+        "mode": "mdcrd_binding"
+    },
     ("file:mdcrd", "molsysmt.Structures"): {"mode": "mdcrd_values"},
     ("molsysmt.MDCRDFileHandler", "molsysmt.Structures"): {"mode": "mdcrd_values"},
     ("openmm.CharmmCrdFile", "molsysmt.MolSys"): {"mode": "charmm_crd_reader"},
-    ("molsysmt.MolSys", "molsysmt.StructuresDict"): _DECLARED_CAPABILITY_PROJECTION_PROFILE,
+    (
+        "molsysmt.MolSys",
+        "molsysmt.StructuresDict",
+    ): _DECLARED_CAPABILITY_PROJECTION_PROFILE,
     # Each writer uses the same selected payload as its dictionary adapter.
-    ("molsysmt.Structures", "file:structures_yaml"): _STRUCTURES_TO_STRUCTURES_DICT_PROFILE,
+    (
+        "molsysmt.Structures",
+        "file:structures_yaml",
+    ): _STRUCTURES_TO_STRUCTURES_DICT_PROFILE,
     ("molsysmt.Topology", "file:topology_yaml"): _TOPOLOGY_TO_TOPOLOGY_DICT_PROFILE,
     ("molsysmt.MolSys", "file:molsys_yaml"): _MOLSYS_TO_MOLSYS_DICT_PROFILE,
     ("molsysmt.MolSys", "file:xtc"): _XTC_WRITE_PROFILE,
@@ -643,7 +651,9 @@ def _audit_declared_capability_projection(item, source_form, target_form):
     return issues
 
 
-def _native_observations(item, source_form, selection, structure_indices, syntax, *, xyz=False):
+def _native_observations(
+    item, source_form, selection, structure_indices, syntax, *, xyz=False
+):
     """List selected atom labels and stored sampling metadata before projection."""
     from molsysmt._private.variables import is_all
     from molsysmt.basic import select
@@ -697,10 +707,15 @@ def _native_observations(item, source_form, selection, structure_indices, syntax
             )
             if xyz and stored["alternate_location"] is not None:
                 alternates = stored["alternate_location"]
-                rows = range(len(alternates)) if is_all(structure_indices) else structure_indices
+                rows = (
+                    range(len(alternates))
+                    if is_all(structure_indices)
+                    else structure_indices
+                )
                 atoms = None if selected_atoms is None else set(selected_atoms)
                 if any(
-                    alternates[row] and (atoms is None or not atoms.isdisjoint(alternates[row]))
+                    alternates[row]
+                    and (atoms is None or not atoms.isdisjoint(alternates[row]))
                     for row in rows
                 ):
                     fields.append(("alternate_location", "structures"))
@@ -926,7 +941,9 @@ def _audit_mdanalysis(
     }
     from_group = source_form == "MDAnalysis.AtomGroup"
     universe = item.universe if from_group else item
-    atoms = _retained_atoms(item, selection, syntax, structure_indices=structure_indices)
+    atoms = _retained_atoms(
+        item, selection, syntax, structure_indices=structure_indices
+    )
     if from_group:
         atoms = (
             set(item.indices)
@@ -1492,7 +1509,9 @@ def _audit_mdtraj_hdf5_trajectory(item, structure_indices):
     )
 
     with _reader(item) as reader:
-        runs, _, _ = structure_runs(reader, structure_indices, _audit_mdtraj_hdf5_trajectory)
+        runs, _, _ = structure_runs(
+            reader, structure_indices, _audit_mdtraj_hdf5_trajectory
+        )
         omitted, time_source = trajectory_field_projection(reader, bool(runs))
     issues = [
         _schema_limitation(name, "mdtraj.Trajectory", scope="structures")
@@ -1642,11 +1661,13 @@ def _audit_registered_profile(
         else:
             title = item.title
         if title.strip():
-            return [ConversionIssue(
-                attribute="title",
-                scope="source_metadata",
-                reason="Structures omits the MDCRD title. Keep the reader or original file.",
-            )]
+            return [
+                ConversionIssue(
+                    attribute="title",
+                    scope="source_metadata",
+                    reason="Structures omits the MDCRD title. Keep the reader or original file.",
+                )
+            ]
         return []
     if profile is not None and profile.get("mode") == "charmm_crd_reader":
         from molsysmt.form.openmm_CharmmCrdFile._projection import omitted_fields
@@ -1824,7 +1845,10 @@ def _supplied_cif_chemistry(item, source, target, structure_indices, state_index
     return {
         key
         for key in candidates
-        if any(_instance_has(_dict_modules[form], model, key, form, state_index) for model in models)
+        if any(
+            _instance_has(_dict_modules[form], model, key, form, state_index)
+            for model in models
+        )
     }
 
 
@@ -1836,8 +1860,11 @@ def _retained_atoms(item, selection, syntax, *, structure_indices="all"):
         return None
     return set(
         select(
-            item, selection=selection, syntax=syntax,
-            structure_indices=structure_indices, skip_digestion=True,
+            item,
+            selection=selection,
+            syntax=syntax,
+            structure_indices=structure_indices,
+            skip_digestion=True,
         )
     )
 
@@ -2173,10 +2200,14 @@ def _audit_rdkit_to_openff(item, selection, structure_indices, syntax, source):
         from molsysmt.form._smiles import has_isotope, parse
 
         if is_all(selection) and has_isotope(item):
-            return [ConversionIssue(
-                attribute="isotope", kind="unsupported", scope="chemical_state",
-                reason="OpenFF cannot preserve the selected SMILES isotope labels.",
-            )], True
+            return [
+                ConversionIssue(
+                    attribute="isotope",
+                    kind="unsupported",
+                    scope="chemical_state",
+                    reason="OpenFF cannot preserve the selected SMILES isotope labels.",
+                )
+            ], True
         # A full SMILES read can use a different OpenFF toolkit backend.
         if find_spec("rdkit") is None:
             return None, False
@@ -2201,15 +2232,23 @@ def _audit_rdkit_to_openff(item, selection, structure_indices, syntax, source):
     # Cutting a bond can change H counts. Inspect the same sanitized graph
     # used in delivery without creating an OpenFF object.
     positions = "all" if retained is None else sorted(retained)
-    graph = item if retained is None else extract(
-        item, atom_indices=positions, structure_indices=[], skip_digestion=True
+    graph = (
+        item
+        if retained is None
+        else extract(
+            item, atom_indices=positions, structure_indices=[], skip_digestion=True
+        )
     )
     _, _, problem = _openff_charges(item, graph, positions)
     if problem:
-        return [ConversionIssue(
-            attribute="partial_charge", kind="unsupported", scope="molecular_mechanics",
-            reason=problem,
-        )], True
+        return [
+            ConversionIssue(
+                attribute="partial_charge",
+                kind="unsupported",
+                scope="molecular_mechanics",
+                reason=problem,
+            )
+        ], True
     atoms = list(graph.GetAtoms())
     issues = []
     n_hydrogens = sum(
@@ -2251,8 +2290,11 @@ def _audit_openff_molecule_subset(item, selection, structure_indices, syntax, ta
         atoms = range(item.n_atoms)
     else:
         atoms = select(
-            item, selection=selection, structure_indices=structure_indices,
-            syntax=syntax, skip_digestion=True,
+            item,
+            selection=selection,
+            structure_indices=structure_indices,
+            syntax=syntax,
+            skip_digestion=True,
         )
     if target == "openff.Molecule" and has_full_atom_axis(atoms, item.n_atoms):
         return None
@@ -2363,12 +2405,24 @@ def build_conversion_report(
 
     from molsysmt.form._structure_entry import unsupported_entry_axis
 
-    if problem := unsupported_axis(
-        source_form, selection, structure_indices, converter_options or {}
-    ) or unsupported_smiles_axis(
-        source_form, target_form, selection, structure_indices, converter_options or {}
-    ) or unsupported_entry_axis(
-        source_form, target_form, selection, structure_indices, converter_options or {}
+    if (
+        problem := unsupported_axis(
+            source_form, selection, structure_indices, converter_options or {}
+        )
+        or unsupported_smiles_axis(
+            source_form,
+            target_form,
+            selection,
+            structure_indices,
+            converter_options or {},
+        )
+        or unsupported_entry_axis(
+            source_form,
+            target_form,
+            selection,
+            structure_indices,
+            converter_options or {},
+        )
     ):
         field, scope, reason = problem
         return ConversionReport(
@@ -2390,31 +2444,55 @@ def build_conversion_report(
         from molsysmt.form._gromacs_inventory import unsupported_projection
 
         problem = unsupported_projection(
-            source_item, source_form, target_form, atom_selection, structure_indices, syntax
+            source_item,
+            source_form,
+            target_form,
+            atom_selection,
+            structure_indices,
+            syntax,
         )
         if problem:
             field, scope, reason = problem
             return ConversionReport(
-                from_form=source_form, to_form=target_form, outcome="rejected",
+                from_form=source_form,
+                to_form=target_form,
+                outcome="rejected",
                 audited_scopes=(scope,),
-                issues=(ConversionIssue(
-                    attribute=field, scope=scope, kind="unsupported_selection", reason=reason
-                ),),
+                issues=(
+                    ConversionIssue(
+                        attribute=field,
+                        scope=scope,
+                        kind="unsupported_selection",
+                        reason=reason,
+                    ),
+                ),
             )
-    if target_form == "molsysmt.MDCRDFileHandler" and source_form in {
-        "file:mdcrd", "molsysmt.MDCRDFileHandler",
-    } and not (is_all(atom_selection) and is_all(structure_indices)):
+    if (
+        target_form == "molsysmt.MDCRDFileHandler"
+        and source_form
+        in {
+            "file:mdcrd",
+            "molsysmt.MDCRDFileHandler",
+        }
+        and not (is_all(atom_selection) and is_all(structure_indices))
+    ):
         return ConversionReport(
-            from_form=source_form, to_form=target_form, outcome="rejected",
+            from_form=source_form,
+            to_form=target_form,
+            outcome="rejected",
             audited_scopes=("structures",),
             issues=tuple(
                 ConversionIssue(
-                    attribute=field, scope="structures", kind="unsupported_selection",
+                    attribute=field,
+                    scope="structures",
+                    kind="unsupported_selection",
                     reason="Bind the complete MDCRD. Select atoms or structures when reading it.",
                 )
                 for field, positions in (
-                    ("atom_indices", atom_selection), ("structure_indices", structure_indices)
-                ) if not is_all(positions)
+                    ("atom_indices", atom_selection),
+                    ("structure_indices", structure_indices),
+                )
+                if not is_all(positions)
             ),
         )
     if required := missing_conversion_inputs(
@@ -2491,7 +2569,12 @@ def build_conversion_report(
         route = conversion_targets(source_form, target_form)
         if route:
             graph_issues, graph_scopes = audit_smiles(
-                source_item, source_form, route[0], atom_selection, syntax, converter_options or {}
+                source_item,
+                source_form,
+                route[0],
+                atom_selection,
+                syntax,
+                converter_options or {},
             )
             issues.extend(graph_issues)
     rdkit_openff = (
@@ -2506,12 +2589,16 @@ def build_conversion_report(
         )
         if bridge_issues is not None:
             issues.extend(bridge_issues)
-            graph_scopes = ("topology",) if source_form == "string:smiles" else (
-                "topology", "structures", "molecular_mechanics"
+            graph_scopes = (
+                ("topology",)
+                if source_form == "string:smiles"
+                else ("topology", "structures", "molecular_mechanics")
             )
         if rejected:
             return ConversionReport(
-                from_form=source_form, to_form=target_form, outcome="rejected",
+                from_form=source_form,
+                to_form=target_form,
+                outcome="rejected",
                 audited_scopes=tuple(dict.fromkeys(i.scope for i in issues)),
                 issues=tuple(issues),
             )
@@ -2520,9 +2607,15 @@ def build_conversion_report(
         or (source_form == "openff.Molecule" and target_form == "string:smiles")
     )
     openff_subset = None
-    if source_item is not None and source_form == "openff.Molecule" and (
-        target_form == "openff.Molecule" or (
-            target_form == "rdkit.Mol" and conversion_targets(source_form, target_form) == (target_form,)
+    if (
+        source_item is not None
+        and source_form == "openff.Molecule"
+        and (
+            target_form == "openff.Molecule"
+            or (
+                target_form == "rdkit.Mol"
+                and conversion_targets(source_form, target_form) == (target_form,)
+            )
         )
     ):
         openff_subset = _audit_openff_molecule_subset(
@@ -2538,14 +2631,22 @@ def build_conversion_report(
     if hdf5_trajectory:
         issues.extend(_audit_mdtraj_hdf5_trajectory(source_item, structure_indices))
     box_projection = source_item is not None and (
-        source_form in {"file:xtc", "file:dcd", "mdtraj.XTCTrajectoryFile", "mdtraj.DCDTrajectoryFile"}
+        source_form
+        in {
+            "file:xtc",
+            "file:dcd",
+            "mdtraj.XTCTrajectoryFile",
+            "mdtraj.DCDTrajectoryFile",
+        }
         and (
             target_form in {"molsysmt.Structures", "molsysmt.MolSys", "file:h5msm"}
             or (source_form == "file:xtc" and target_form == "mdtraj.Trajectory")
         )
     )
     if box_projection:
-        issues.extend(_audit_trajectory_box(source_item, source_form, structure_indices))
+        issues.extend(
+            _audit_trajectory_box(source_item, source_form, structure_indices)
+        )
     if source_item is not None and source_form == target_form == "file:trr":
         issues.extend(
             _audit_trr_selection(
@@ -2572,15 +2673,23 @@ def build_conversion_report(
     if native_xyz:
         from molsysmt.form.molsysmt_Structures.to_XYZ import _missing_coordinates
 
-        structures = source_item.structures if source_form == "molsysmt.MolSys" else source_item
+        structures = (
+            source_item.structures if source_form == "molsysmt.MolSys" else source_item
+        )
         if _missing_coordinates(structures, atom_selection, structure_indices):
             return ConversionReport(
-                from_form=source_form, to_form=target_form, outcome="rejected",
+                from_form=source_form,
+                to_form=target_form,
+                outcome="rejected",
                 audited_scopes=("structures",),
-                issues=(ConversionIssue(
-                    attribute="coordinates", scope="structures", kind="missing_input",
-                    reason="XYZ requires stored coordinates and both atom and structure axes.",
-                ),),
+                issues=(
+                    ConversionIssue(
+                        attribute="coordinates",
+                        scope="structures",
+                        kind="missing_input",
+                        reason="XYZ requires stored coordinates and both atom and structure axes.",
+                    ),
+                ),
             )
         issues.extend(
             _audit_native_xyz(
@@ -2636,7 +2745,13 @@ def build_conversion_report(
         )
     openmm_inventory = (
         source_item is not None
-        and source_form in {"openmm.Topology", "openmm.Modeller", "openmm.Simulation", "openmm.GromacsTopFile"}
+        and source_form
+        in {
+            "openmm.Topology",
+            "openmm.Modeller",
+            "openmm.Simulation",
+            "openmm.GromacsTopFile",
+        }
         and target_form in {"molsysmt.MolSys", "molsysmt.Topology"}
     )
     if openmm_inventory:
@@ -2697,7 +2812,6 @@ def build_conversion_report(
     pdbqt_identity = False
 
     if source_item is not None and source_form == target_form == "file:sdf":
-
         if (
             is_all(selection)
             and is_all(structure_indices)
@@ -2863,8 +2977,11 @@ def build_conversion_report(
             supplied_cif = None
             if source_form == "mmcif.PdbxContainers.DataContainer":
                 supplied_cif = _supplied_cif_chemistry(
-                    source_item, source_module.attributes, target_attributes,
-                    structure_indices, chemical_state_index,
+                    source_item,
+                    source_module.attributes,
+                    target_attributes,
+                    structure_indices,
+                    chemical_state_index,
                 )
             for attribute in _CHEMICAL_ATTRIBUTES:
                 if pdbqt_identity:
@@ -2933,7 +3050,6 @@ def build_conversion_report(
                 states.n_chemical_states == 1
                 or states.reference_chemical_state_index is not None
             ):
-
                 source_bonds = states._get_chemical_state_bonds()
                 if not is_all(selection):
                     from molsysmt.basic import select
@@ -3049,9 +3165,8 @@ def build_conversion_report(
     if (
         source_item is not None
         and source_form in SEQUENCE_FILES
-        and target_form in {
-            "molsysmt.Topology", "molsysmt.MolSys", "string:amino_acids_1"
-        }
+        and target_form
+        in {"molsysmt.Topology", "molsysmt.MolSys", "string:amino_acids_1"}
     ):
         from .sequence_conversion import audit_protein_input
 
@@ -3068,7 +3183,12 @@ def build_conversion_report(
         from .sequence_conversion import audit_sequence_export
 
         rejection = audit_sequence_export(
-            source_item, source_form, target_form, selection, syntax, converter_options or {}
+            source_item,
+            source_form,
+            target_form,
+            selection,
+            syntax,
+            converter_options or {},
         )
         if rejection is not None:
             return rejection
@@ -3094,9 +3214,13 @@ def build_conversion_report(
     if openmm_inventory:
         audited_scopes = (*audited_scopes, "source_metadata")
     if pdb_pose:
-        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "structures", "source_metadata")))
+        audited_scopes = tuple(
+            dict.fromkeys((*audited_scopes, "structures", "source_metadata"))
+        )
     if openmm_construction:
-        audited_scopes = tuple(dict.fromkeys((*audited_scopes, "topology", "structures")))
+        audited_scopes = tuple(
+            dict.fromkeys((*audited_scopes, "topology", "structures"))
+        )
     if source_item is not None and {source_form, target_form} == {
         "openff.Molecule",
         "openff.Topology",
@@ -3116,7 +3240,9 @@ def build_conversion_report(
             )
         topology_source = source_form == "openff.Topology"
         invalid_molecule = topology_source and single_molecule(source_item) is None
-        if invalid_molecule or not has_full_atom_axis(atom_indices, source_item.n_atoms):
+        if invalid_molecule or not has_full_atom_axis(
+            atom_indices, source_item.n_atoms
+        ):
             issue = ConversionIssue(
                 attribute="molecules" if invalid_molecule else "atom_indices",
                 scope="topology",
@@ -3140,7 +3266,10 @@ def build_conversion_report(
                 )
             )
     if (
-        (source_form in {"file:psf", "openmm.CharmmPsfFile"} or is_psf_crd_pair(source_form))
+        (
+            source_form in {"file:psf", "openmm.CharmmPsfFile"}
+            or is_psf_crd_pair(source_form)
+        )
         and not same_form
         and target_form
         in {
@@ -3201,31 +3330,51 @@ def build_conversion_report(
             )
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
-    if source_item is not None and source_form == "molsysmt.MDCRDFileHandler" and target_form in {
-        "molsysmt.MolSys", "file:h5msm",
-    }:
-        issues.extend(_audit_registered_profile(
-            source_item, source_form, "molsysmt.Structures", selection=selection,
-            structure_indices=structure_indices, syntax=syntax,
-        ))
+    if (
+        source_item is not None
+        and source_form == "molsysmt.MDCRDFileHandler"
+        and target_form
+        in {
+            "molsysmt.MolSys",
+            "file:h5msm",
+        }
+    ):
+        issues.extend(
+            _audit_registered_profile(
+                source_item,
+                source_form,
+                "molsysmt.Structures",
+                selection=selection,
+                structure_indices=structure_indices,
+                syntax=syntax,
+            )
+        )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
     if (
-        source_form == "parmed.GromacsTopologyFile" and target_form == "parmed.Structure"
+        source_form == "parmed.GromacsTopologyFile"
+        and target_form == "parmed.Structure"
         and getattr(source_item, "molecules", None)
     ):
-        issues.append(ConversionIssue(
-            attribute="molecule_templates", scope="source_metadata",
-            reason="A plain ParmEd Structure keeps the expanded graph but omits GROMACS templates. Reimporting it can change inferred molecule membership.",
-        ))
+        issues.append(
+            ConversionIssue(
+                attribute="molecule_templates",
+                scope="source_metadata",
+                reason="A plain ParmEd Structure keeps the expanded graph but omits GROMACS templates. Reimporting it can change inferred molecule membership.",
+            )
+        )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
     if (
-        source_form == "openmm.GromacsTopFile" and target_form != source_form
+        source_form == "openmm.GromacsTopFile"
+        and target_form != source_form
         and conversion_targets(source_form, target_form)
     ):
-        issues.append(ConversionIssue(
-            attribute="force_field_parameters", scope="molecular_mechanics",
-            reason="This projection reads the OpenMM topology. Keep the GromacsTopFile to construct a parameterized System.",
-        ))
+        issues.append(
+            ConversionIssue(
+                attribute="force_field_parameters",
+                scope="molecular_mechanics",
+                reason="This projection reads the OpenMM topology. Keep the GromacsTopFile to construct a parameterized System.",
+            )
+        )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
         if target_form == "molsysmt.Topology" and source_item is not None:
             retained = _retained_atoms(source_item, atom_selection, syntax)
@@ -3233,15 +3382,24 @@ def build_conversion_report(
                 retained is None or (a.index in retained and b.index in retained)
                 for a, b in source_item.topology.bonds()
             ):
-                issues.append(ConversionIssue(
-                    attribute="bonded_atom_pairs", scope="chemical_state",
-                    reason="A stable inventory cannot carry the OpenMM graph. Convert to molsysmt.MolSys for connectivity.",
-                ))
-    if source_form == "file:top" and target_form in {"molsysmt.MolSys", "molsysmt.Topology"}:
-        issues.append(ConversionIssue(
-            attribute="force_field_parameters", scope="molecular_mechanics",
-            reason="Native TOP import reads the occurrence inventory without resolving the force field. Keep the TOP and its includes to reproduce the parameters.",
-        ))
+                issues.append(
+                    ConversionIssue(
+                        attribute="bonded_atom_pairs",
+                        scope="chemical_state",
+                        reason="A stable inventory cannot carry the OpenMM graph. Convert to molsysmt.MolSys for connectivity.",
+                    )
+                )
+    if source_form == "file:top" and target_form in {
+        "molsysmt.MolSys",
+        "molsysmt.Topology",
+    }:
+        issues.append(
+            ConversionIssue(
+                attribute="force_field_parameters",
+                scope="molecular_mechanics",
+                reason="Native TOP import reads the occurrence inventory without resolving the force field. Keep the TOP and its includes to reproduce the parameters.",
+            )
+        )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, "molecular_mechanics")))
         if target_form == "molsysmt.Topology" and source_item is not None:
             from molsysmt.form.file_top._inventory import read_inventory
@@ -3255,10 +3413,13 @@ def build_conversion_report(
                 atoms = select(source_item, selection=atom_selection, syntax=syntax)
                 bonds = bonds[np.isin(bonds, atoms).all(axis=1)]
             if len(bonds):
-                issues.append(ConversionIssue(
-                    attribute="bonded_atom_pairs", scope="chemical_state",
-                    reason="A stable inventory cannot carry the explicit TOP graph. Convert to molsysmt.MolSys for connectivity and assignments.",
-                ))
+                issues.append(
+                    ConversionIssue(
+                        attribute="bonded_atom_pairs",
+                        scope="chemical_state",
+                        reason="A stable inventory cannot carry the explicit TOP graph. Convert to molsysmt.MolSys for connectivity and assignments.",
+                    )
+                )
     if (
         source_form
         in {

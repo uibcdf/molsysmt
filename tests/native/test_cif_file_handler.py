@@ -85,7 +85,10 @@ def test_cif_columns_keep_file_order_raw_values_and_empty_blocks(tmp_path):
         ("second", []),
     ]
     assert handler.read_document(tags=[]) == [("first", []), ("second", [])]
-    assert handler.read_document(tags=["_missing.tag"]) == [("first", []), ("second", [])]
+    assert handler.read_document(tags=["_missing.tag"]) == [
+        ("first", []),
+        ("second", []),
+    ]
 
 
 def test_unrequested_cif_loop_must_have_complete_rows(tmp_path):

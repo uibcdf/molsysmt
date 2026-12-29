@@ -70,9 +70,7 @@ def test_partial_assignment_keeps_untouched_implicit_state_and_coverage(
 ):
     molsys = MolSys(n_atoms=2)
     molsys.chemical_states.add_bonds([[0, 1]])
-    molsys.structures.coordinates = msm.pyunitwizard.quantity(
-        np.zeros((3, 2, 3)), "nm"
-    )
+    molsys.structures.coordinates = msm.pyunitwizard.quantity(np.zeros((3, 2, 3)), "nm")
     analysis = msm.Interactions.from_records(
         [],
         n_atoms=2,
@@ -88,14 +86,23 @@ def test_partial_assignment_keeps_untouched_implicit_state_and_coverage(
     msm.h5msm.write(molsys, path)
     for system in (molsys, msm.h5msm.read(path)):
         pd.testing.assert_extension_array_equal(
-            pd.array(msm.get(system, structure_chemical_state_index=True), dtype="Int64"),
+            pd.array(
+                msm.get(system, structure_chemical_state_index=True), dtype="Int64"
+            ),
             pd.array([0, selected_state, 0], dtype="Int64"),
         )
-        assert msm.get(
-            system, n_bonds=True, chemical_state="structure", structure_indices=[2, 0]
-        ) == 1
+        assert (
+            msm.get(
+                system,
+                n_bonds=True,
+                chemical_state="structure",
+                structure_indices=[2, 0],
+            )
+            == 1
+        )
         assert system.interactions["control"].evaluated_structure_indices.tolist() == [
-            0, 2
+            0,
+            2,
         ]
     assert analysis.evaluated_structure_indices.tolist() == [0, 1, 2]
 

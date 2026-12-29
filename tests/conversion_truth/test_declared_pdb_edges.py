@@ -166,7 +166,8 @@ def test_declared_pdb_edge_executes_directly_and_publicly(
                             msm.pyunitwizard.get_value(
                                 exported.structures.coordinates, to_unit="nm"
                             ),
-                            _water_coordinates()[[1]], atol=1e-7,
+                            _water_coordinates()[[1]],
+                            atol=1e-7,
                         )
             finally:
                 if target == "mdtraj.PDBTrajectoryFile" and result is not item:

@@ -17,7 +17,10 @@ export_scene(view1, "tools_build_solvate_1.html")
 
 # View 2: truncated octahedral box solvated 1VII
 molsys1_oct = msm.build.solvate(
-    molsys1, box_shape="truncated octahedral", clearance="14.0 angstroms", random_seed=732
+    molsys1,
+    box_shape="truncated octahedral",
+    clearance="14.0 angstroms",
+    random_seed=732,
 )
 molsys1_oct = msm.pbc.wrap_to_pbc(
     molsys1_oct, center_of_selection='molecule_type=="peptide"'

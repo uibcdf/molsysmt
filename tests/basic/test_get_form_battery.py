@@ -178,7 +178,9 @@ def origins(tmp_path_factory):
         metadata.attrs["version"] = [1, 0]
         metadata.create_group("creator").attrs["name"] = "MolSysMT form battery"
         position = handle.create_group("particles/system/position")
-        position.create_dataset("value", shape=(1, 1, 3), dtype="f8").attrs["unit"] = "nm"
+        position.create_dataset("value", shape=(1, 1, 3), dtype="f8").attrs["unit"] = (
+            "nm"
+        )
         position["step"] = [0]
         position.create_dataset("time", data=[0.0]).attrs["unit"] = "ps"
     return {

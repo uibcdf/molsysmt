@@ -67,18 +67,35 @@ def _conversion_rejection(error):
         source = error.extra.get("from_form")
         target = error.extra.get("to_form")
         fields = error.extra.get("missing_arguments")
-        if target == "XYZ" and source in ("molsysmt.MolSys", "molsysmt.Structures") and fields == {"coordinates"}:
+        if (
+            target == "XYZ"
+            and source in ("molsysmt.MolSys", "molsysmt.Structures")
+            and fields == {"coordinates"}
+        ):
             return dict(
-                source=source, target=target, reason="missing_conversion_inputs",
-                fields=["coordinates"], scope="structures",
+                source=source,
+                target=target,
+                reason="missing_conversion_inputs",
+                fields=["coordinates"],
+                scope="structures",
             )
         if source in ("string:smiles", "rdkit.Mol") and target == "openff.Molecule":
             if fields == {"isotope"}:
-                return dict(source=source, target=target, fields=["isotope"],
-                            reason="unsupported_isotope", scope="chemical_state")
+                return dict(
+                    source=source,
+                    target=target,
+                    fields=["isotope"],
+                    reason="unsupported_isotope",
+                    scope="chemical_state",
+                )
             if fields == {"partial_charge"}:
-                return dict(source=source, target=target, fields=["partial_charge"],
-                            reason="incompatible_charges", scope="molecular_mechanics")
+                return dict(
+                    source=source,
+                    target=target,
+                    fields=["partial_charge"],
+                    reason="incompatible_charges",
+                    scope="molecular_mechanics",
+                )
         if _uses_openmm_pdb_reader(source, target) and fields == {
             "connectivity_policy"
         }:
@@ -202,8 +219,13 @@ def _convert_one_to_one(
                     break
                 if not is_all(selection):
                     conversion_arguments[axis] = select_for_conversion(
-                        molecular_system, from_form, element, selection,
-                        structure_indices, syntax, options,
+                        molecular_system,
+                        from_form,
+                        element,
+                        selection,
+                        structure_indices,
+                        syntax,
+                        options,
                     )
                 else:
                     conversion_arguments[axis] = "all"
@@ -1779,9 +1801,14 @@ def convert(
             read_structures,
         )
 
-        if from_form not in ("file:cif", "file:cif.gz") or to_form != "molsysmt.Structures":
+        if (
+            from_form not in ("file:cif", "file:cif.gz")
+            or to_form != "molsysmt.Structures"
+        ):
             raise ArgumentError(
-                "cif_block_index" if cif_block_index is not None else "cif_split_models",
+                "cif_block_index"
+                if cif_block_index is not None
+                else "cif_split_models",
                 caller="molsysmt.convert",
                 message="CIF block and model selection requires one CIF or CIF.gz input and a Structures target.",
             )
@@ -1792,7 +1819,8 @@ def convert(
                 message="Use either selection or explicit element indices, not both.",
             )
         indexed_selection = isinstance(selection, (list, tuple, np.ndarray)) and all(
-            isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_))
+            isinstance(value, (int, np.integer))
+            and not isinstance(value, (bool, np.bool_))
             for value in selection
         )
         if (
@@ -1804,12 +1832,17 @@ def convert(
         ):
             atoms = kwargs.get("atom_indices", selection)
             record_conversion(
-                from_form, to_form, read_structures,
+                from_form,
+                to_form,
+                read_structures,
                 {"atom_indices": atoms, "structure_indices": structure_indices},
             )
             return read_structures(
-                molecular_system, atoms, structure_indices,
-                block_index=cif_block_index, split_models=cif_split_models,
+                molecular_system,
+                atoms,
+                structure_indices,
+                block_index=cif_block_index,
+                split_models=cif_split_models,
             )
 
         if cif_block_index == "all" or cif_split_models:
@@ -1818,9 +1851,18 @@ def convert(
             )
 
             return convert_cif_collection(
-                molecular_system, from_form, cif_block_index, cif_split_models,
-                selection, structure_indices, syntax, strict, return_report,
-                from_naming_scheme, indexed_selection, kwargs,
+                molecular_system,
+                from_form,
+                cif_block_index,
+                cif_split_models,
+                selection,
+                structure_indices,
+                syntax,
+                strict,
+                return_report,
+                from_naming_scheme,
+                indexed_selection,
+                kwargs,
             )
 
         cif_source_form = from_form
@@ -1848,10 +1890,15 @@ def convert(
 
         # The caller has identified the first conformers as one common pose.
         def count_getter(_element):
-            return describe_geometry(molecular_system, use_first_conformers=True).n_structures
+            return describe_geometry(
+                molecular_system, use_first_conformers=True
+            ).n_structures
 
     structure_indices = validate_structure_indices(
-        molecular_system, structure_indices, "molsysmt.convert", count_getter=count_getter
+        molecular_system,
+        structure_indices,
+        "molsysmt.convert",
+        count_getter=count_getter,
     )
 
     # If to_form is a list, convert is invoked iteratively
@@ -1969,7 +2016,8 @@ def convert(
         from molsysmt._private.smonitor import ArgumentError
 
         raise ArgumentError(
-            "n_atoms" if "n_atoms" in kwargs else "box_shape", caller="molsysmt.convert",
+            "n_atoms" if "n_atoms" in kwargs else "box_shape",
+            caller="molsysmt.convert",
             message="Supply the MDCRD layout only when opening the original file.",
         )
 
@@ -1979,7 +2027,9 @@ def convert(
 
     if isinstance(from_form, str) and from_form in SMILES:
         target = canonical_target_form(to_form)
-        if problem := unsupported_smiles_axis(from_form, target, selection, structure_indices, kwargs):
+        if problem := unsupported_smiles_axis(
+            from_form, target, selection, structure_indices, kwargs
+        ):
             reject_smiles_axis(from_form, target, problem)
 
     report = None
@@ -2006,7 +2056,10 @@ def convert(
                 domain = "sequence"
             elif from_form in (*SMILES, "rdkit.Mol", "openff.Molecule"):
                 domain = "graph"
-            elif from_form in {"molsysmt.MolSys", "molsysmt.Structures"} and to_form == "XYZ":
+            elif (
+                from_form in {"molsysmt.MolSys", "molsysmt.Structures"}
+                and to_form == "XYZ"
+            ):
                 domain = "xyz"
             elif from_form in (
                 "molsysmt.ViewerJSON",
@@ -2094,7 +2147,9 @@ def convert(
                 skip_digestion=True,
             )
         record_conversion(
-            from_form, to_form, project_block_structures,
+            from_form,
+            to_form,
+            project_block_structures,
             {"atom_indices": atoms, "structure_indices": structure_indices},
         )
         output = project_block_structures(molecular_system, atoms, structure_indices)

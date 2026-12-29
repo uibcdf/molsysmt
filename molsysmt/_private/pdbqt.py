@@ -85,7 +85,9 @@ def parse(payload, *, generated_sites=None):
                 fail(f"{context}: invalid atom name or residue serial.")
             if site:
                 if not root_seen or charge != 0:
-                    fail(f"{context}: generated W requires a ligand tree and zero charge.")
+                    fail(
+                        f"{context}: generated W requires a ligand tree and zero charge."
+                    )
                 # Reserve its serial for collision checks. A site can never be
                 # a physical fragment member or either endpoint of a branch.
                 serials[serial] = None

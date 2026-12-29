@@ -29,7 +29,9 @@ def with_query_readers(function):
             if isinstance(item, (str, PathLike))
             and (
                 str(item).endswith(_SUFFIXES)
-                or str(item).startswith(("smiles:", "uniprot_id:", "AF-", "alphafold_id:"))
+                or str(item).startswith(
+                    ("smiles:", "uniprot_id:", "AF-", "alphafold_id:")
+                )
                 # Scope possible PDB and UniProt accessions without importing a form or
                 # deciding whether a short literal is a molecular identifier.
                 or len(str(item)) in {4, 6, 10}
@@ -72,5 +74,8 @@ def reader_scope(documents):
 
 def trajectory_readers():
     """Keep coordinate file indexes for one iterator only."""
-    return {key: value for key, value in (_ACTIVE.get() or {}).items()
-            if key.endswith(_TRAJECTORIES)}
+    return {
+        key: value
+        for key, value in (_ACTIVE.get() or {}).items()
+        if key.endswith(_TRAJECTORIES)
+    }

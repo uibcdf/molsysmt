@@ -871,18 +871,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--pair", type=Path, metavar="MOLSYSVIEWER_CHECKOUT")
-    parser.add_argument("--molsysmt-minimum", help="Agreed floor required by MolSysViewer")
-    parser.add_argument("--molsysviewer-minimum", help="Agreed floor required by MolSysMT")
+    parser.add_argument(
+        "--molsysmt-minimum", help="Agreed floor required by MolSysViewer"
+    )
+    parser.add_argument(
+        "--molsysviewer-minimum", help="Agreed floor required by MolSysMT"
+    )
     args = parser.parse_args()
     pair = (args.pair, args.molsysmt_minimum, args.molsysviewer_minimum)
     if any(value is not None for value in pair) and not all(pair):
-        parser.error("--pair requires both --molsysmt-minimum and --molsysviewer-minimum")
+        parser.error(
+            "--pair requires both --molsysmt-minimum and --molsysviewer-minimum"
+        )
     try:
         findings = audit(args.root)
         if args.pair:
             findings.extend(
                 audit_pair(
-                    args.root, args.pair,
+                    args.root,
+                    args.pair,
                     molsysmt_minimum=args.molsysmt_minimum,
                     molsysviewer_minimum=args.molsysviewer_minimum,
                 )

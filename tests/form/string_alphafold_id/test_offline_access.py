@@ -402,7 +402,9 @@ def test_advertised_cif_without_binary_resource(replay, hp35_cif_file):
     )
 
 
-def test_recorded_sequence_is_from_the_matched_descriptor(replay, monkeypatch, tmp_path):
+def test_recorded_sequence_is_from_the_matched_descriptor(
+    replay, monkeypatch, tmp_path
+):
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
     calls, rows, _ = replay

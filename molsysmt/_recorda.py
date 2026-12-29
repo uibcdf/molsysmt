@@ -210,7 +210,9 @@ def record_structure_join(items, forms, *, attribute_policy, **facts):
         if form in ("molsysmt.MolSys", "molsysmt.Structures"):
             data = item.structures if form == "molsysmt.MolSys" else item
             target["n_structures"] = 0 if data is None else int(data.n_structures)
-            target["observables"] = [k for k in keys if getattr(data, k, None) is not None]
+            target["observables"] = [
+                k for k in keys if getattr(data, k, None) is not None
+            ]
         elif form == "molsysmt.StructuresDict":
             from molsysmt.form.molsysmt_StructuresDict._axes import dimensions
 

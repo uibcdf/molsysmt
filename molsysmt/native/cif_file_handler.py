@@ -54,8 +54,12 @@ class CifFileHandler:
         with atomic_new_file(self.path) as staged:
             if self.compressed:
                 with staged.open("wb") as raw:
-                    with gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as stream:
-                        with TextIOWrapper(stream, encoding="utf-8", newline="") as output:
+                    with gzip.GzipFile(
+                        filename="", fileobj=raw, mode="wb", mtime=0
+                    ) as stream:
+                        with TextIOWrapper(
+                            stream, encoding="utf-8", newline=""
+                        ) as output:
                             output.write(text)
             else:
                 staged.write_text(text, encoding="utf-8", newline="")

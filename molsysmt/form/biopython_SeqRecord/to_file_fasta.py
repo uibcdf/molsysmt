@@ -45,4 +45,6 @@ def to_file_fasta(item, output_filename=None, skip_digestion=False):
 
     records = item if isinstance(item, list) else (item,)
 
-    return write_records(records, output_filename, "fasta", source="biopython.SeqRecord")
+    return write_records(
+        records, output_filename, "fasta", source="biopython.SeqRecord"
+    )

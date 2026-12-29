@@ -1405,7 +1405,9 @@ class Structures(NativeQueries):
             if is_all(structure_indices):
                 sites = self.alternate_location
             elif isinstance(self.alternate_location, np.ndarray):
-                sites = self.alternate_location[np.asarray(structure_indices, dtype=int)]
+                sites = self.alternate_location[
+                    np.asarray(structure_indices, dtype=int)
+                ]
             else:
                 sites = [self.alternate_location[index] for index in structure_indices]
             tmp_item.alternate_location = _remap_alternate_atom_indices(

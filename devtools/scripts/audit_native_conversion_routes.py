@@ -694,18 +694,20 @@ def chemical_bridges(repetitions):
     for item, record in compare("smiles:" + mapped, "rdkit.Mol", {}):
         record["fixture"] = "mapped_hydrogens"
         record["atom_map"] = [a.GetAtomMapNum() for a in item.GetAtoms()]
-        record["isomeric_graph_matches"] = (
-            [(a.GetAtomicNum(), a.GetIsotope()) for a in item.GetAtoms()]
-            == [(1, 0), (8, 0), (1, 2)]
-            and sorted(tuple(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx()))) for b in item.GetBonds())
-            == [(0, 1), (1, 2)]
-        )
+        record["isomeric_graph_matches"] = [
+            (a.GetAtomicNum(), a.GetIsotope()) for a in item.GetAtoms()
+        ] == [(1, 0), (8, 0), (1, 2)] and sorted(
+            tuple(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx())))
+            for b in item.GetBonds()
+        ) == [(0, 1), (1, 2)]
     rows = [2, 0, 2]
     reference = Chem.MolToSmiles(molecule.to_rdkit())
     for mapped_atoms in (False, True):
         if mapped_atoms:
             molecule.properties["atom_map"] = {0: 8, 4: 37}
-        for item, record in compare(molecule, "rdkit.Mol", dict(structure_indices=rows)):
+        for item, record in compare(
+            molecule, "rdkit.Mol", dict(structure_indices=rows)
+        ):
             if mapped_atoms:
                 record["fixture"] = "mapped_conformers"
                 record["atom_map"] = [a.GetAtomMapNum() for a in item.GetAtoms()]
@@ -714,11 +716,15 @@ def chemical_bridges(repetitions):
             record["isomeric_graph_matches"] = Chem.MolToSmiles(item) == reference
             for conf, index in zip(item.GetConformers(), rows, strict=True):
                 np.testing.assert_allclose(
-                    conf.GetPositions(), molecule.conformers[index].m_as("angstrom"),
-                    atol=1e-12, rtol=0,
+                    conf.GetPositions(),
+                    molecule.conformers[index].m_as("angstrom"),
+                    atol=1e-12,
+                    rtol=0,
                 )
             roundtrip = msm.convert(item, to_form="openff.Molecule")
-            record["openff_graph_matches"] = roundtrip.to_smiles() == molecule.to_smiles()
+            record["openff_graph_matches"] = (
+                roundtrip.to_smiles() == molecule.to_smiles()
+            )
             np.testing.assert_allclose(
                 roundtrip.partial_charges.m_as("elementary_charge"),
                 molecule.partial_charges.m_as("elementary_charge"),

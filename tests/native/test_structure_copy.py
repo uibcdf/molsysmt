@@ -54,7 +54,9 @@ def _deferred(source):
 @pytest.mark.parametrize("as_array", [False, True])
 def test_repeated_observation_axes_isolate_alternate_locations(structures, as_array):
     if as_array:
-        structures.alternate_location = np.asarray(structures.alternate_location, dtype=object)
+        structures.alternate_location = np.asarray(
+            structures.alternate_location, dtype=object
+        )
     selected = structures.extract(atom_indices=[0, 3, 0], structure_indices=[1, 1])
     locations = selected.alternate_location
     assert [set(row) for row in locations] == [{0, 2}, {0, 2}]

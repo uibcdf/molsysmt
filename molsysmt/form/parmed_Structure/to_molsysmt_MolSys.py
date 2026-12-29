@@ -40,7 +40,6 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-
     from molsysmt._private.resident_inventory import retained_atoms
     from molsysmt._private.variables import is_all
 

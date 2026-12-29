@@ -52,6 +52,7 @@ def to_openmm_System(
         skip_digestion=True,
     )
     record_conversion_result(
-        "openmm_access", ownership="same_object" if result is item else "independent_copy"
+        "openmm_access",
+        ownership="same_object" if result is item else "independent_copy",
     )
     return result

@@ -20,7 +20,11 @@ from devtools.scripts.validate_docstrings import registered_functions
 def test_public_example(function, symbol, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     example = doctest.DocTestParser().get_doctest(
-        inspect.getdoc(function), {}, symbol, inspect.getfile(inspect.unwrap(function)), 0
+        inspect.getdoc(function),
+        {},
+        symbol,
+        inspect.getfile(inspect.unwrap(function)),
+        0,
     )
     # Some examples demonstrate rejection at the public validation boundary.
     # Decorators share code objects, so also identify the bound closure.

@@ -569,8 +569,10 @@ def test_lj_distances_survive_periodic_wrapping():
     molsys = msm.convert(item, to_form="molsysmt.StructuresDict")
     wrapped = msm.pbc.wrap_to_pbc(molsys)
     distances = [
-        puw.get_value(msm.structure.get_distances(system, selection=0, selection_2=1,
-                                                pbc=True), to_unit="nm")
+        puw.get_value(
+            msm.structure.get_distances(system, selection=0, selection_2=1, pbc=True),
+            to_unit="nm",
+        )
         for system in (molsys, wrapped)
     ]
     np.testing.assert_allclose(*distances, atol=1e-12)

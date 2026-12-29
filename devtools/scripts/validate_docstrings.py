@@ -198,8 +198,10 @@ def has_example_call(doc, name):
             continue
         for node in ast.walk(ast.parse(example.source)):
             if isinstance(node, ast.Call) and (
-                isinstance(node.func, ast.Name) and node.func.id == name
-                or isinstance(node.func, ast.Attribute) and node.func.attr == name
+                isinstance(node.func, ast.Name)
+                and node.func.id == name
+                or isinstance(node.func, ast.Attribute)
+                and node.func.attr == name
             ):
                 return True
     return False
@@ -335,7 +337,9 @@ def validate() -> int:
                 errors.append(f"{full_name}: {error}")
             try:
                 if not has_example_call(doc, obj.__name__):
-                    errors.append(f"{full_name}: No runnable example calls this function.")
+                    errors.append(
+                        f"{full_name}: No runnable example calls this function."
+                    )
             except (SyntaxError, ValueError) as exc:
                 errors.append(f"{full_name}: Invalid doctest input ({exc}).")
 
