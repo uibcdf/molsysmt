@@ -177,8 +177,11 @@ M 1
         msm.get(path, element="atom", partial_charge=True), [0.5, np.nan, 0, -0.5]
     )
     types = msm.get(path, element="atom", atom_type=True)
-    assert types[::2] == ["C", "C"]
-    assert np.isnan(types[1::2]).all()
+    assert types == ["C", None, "C", None]
+    assert list(msm.Iterator(path, atom_type=True, chunk=3)) == [
+        ["C", None, "C"],
+        [None],
+    ]
 
 
 @pytest.mark.parametrize(

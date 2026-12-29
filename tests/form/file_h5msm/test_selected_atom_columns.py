@@ -34,10 +34,10 @@ def test_full_text_columns_keep_labels_mask_order_and_storage(
     msm.h5msm.write(item, path, format_version=version)
     result = msm.convert(path, to_form="molsysmt.MolSys")
     assert msm.get(result, element="atom", atom_id=True) == labels
-    # Only the ID getter normalizes nulls to None. The native StringDtype
-    # name field keeps its original missing-value sentinel.
+    # Public labels use Python None. The stored nullable series keeps its mask.
     names = msm.get(result, element="atom", atom_name=True)
-    assert names[5] is pd.NA
+    assert names == labels[::-1]
+    assert result.topology.atoms["atom_name"].iloc[5] is pd.NA
     assert names == msm.get(item, element="atom", atom_name=True)
     pd.testing.assert_series_equal(
         result.topology.atoms["atom_name"],
@@ -56,21 +56,24 @@ def test_full_text_columns_keep_labels_mask_order_and_storage(
 
 
 @pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])
-def test_projected_atom_ids_match_native_nulls_and_literal_labels(tmp_path, version):
+@pytest.mark.parametrize("field", ["atom_id", "atom_name", "atom_type"])
+def test_projected_atom_labels_match_native_nulls_and_literal_text(
+    tmp_path, version, field
+):
     path = tmp_path / "ids.h5msm"
     labels = ["001", None, "<NA>", "é", "e\u0301", "None", "NaN"]
     native = MolSys(n_atoms=len(labels))
-    native.topology.atoms["atom_id"] = pd.array(labels, dtype="string")
+    native.topology.atoms[field] = pd.array(labels, dtype="string")
     msm.h5msm.write(native, path, format_version=version)
     rows = [4, 1, 3, 4, 2, 0, 5, 6, 1]
     expected = [labels[row] for row in rows]
-    query = dict(element="atom", selection=rows, atom_id=True)
+    query = dict(element="atom", selection=rows, **{field: True})
     assert msm.get(native, **query) == expected
     assert msm.get(path, **query) == expected
     query.update(atom_index=True, output_type="dictionary")
-    assert msm.get(path, **query) == {"atom_index": rows, "atom_id": expected}
+    assert msm.get(path, **query) == {"atom_index": rows, field: expected}
     assert list(msm.Iterator(path, chunk=4, **query)) == [
-        {"atom_index": rows[i : i + 4], "atom_id": expected[i : i + 4]}
+        {"atom_index": rows[i : i + 4], field: expected[i : i + 4]}
         for i in range(0, len(rows), 4)
     ]
 

@@ -230,10 +230,8 @@ def read_inventory_rows(root, source, fields, indices):
         series = _column(group, "atoms", name, sizes["atoms"], indices)
         if name == "atom_id":
             series = series.astype("string")
-        if name in ("atom_id", "isotope"):
-            result[name] = series.to_numpy(dtype=object, na_value=None).tolist()
-        else:
-            result[name] = series.to_numpy().tolist()
+        # Match resident label and isotope getters without converting literal text.
+        result[name] = series.to_numpy(dtype=object, na_value=None).tolist()
     return result
 
 

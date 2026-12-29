@@ -136,6 +136,22 @@ def _check_group_cursor(item):
     assert list(msm.Iterator(item, element="group", selection=[], group_id=True)) == []
 
 
+@pytest.mark.parametrize("borrow", [False, True], ids=["path", "handler"])
+def test_legacy_inventory_factory_reads_real_rows(tmp_path, borrow):
+    from molsysmt.form import _dict_modules
+
+    path = tmp_path / "inventory.h5msm"
+    write_legacy(_inventory(), output_filename=path)
+    with closing(H5MSMFileHandler(path)) as handler:
+        source = handler if borrow else path
+        factory = _dict_modules[msm.get_form(source)].TopologyIterator
+        cursor = factory(
+            source, indices=[4, 1, 4], chunk=2, atom_id=True, group_id=True
+        )
+        assert list(cursor) == [[["29", "14"], ["71", None]], [["29"], ["71"]]]
+        assert handler.file.id.valid
+
+
 def test_legacy_negative_sentinel_never_indexes_the_last_row(tmp_path):
     source = _inventory()
     path = tmp_path / "inventory.h5msm"

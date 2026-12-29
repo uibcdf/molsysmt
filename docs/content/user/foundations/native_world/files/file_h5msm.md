@@ -58,6 +58,11 @@ raw HDF5 indexing returns numbers in the stored unit.
 
 ## Read, Write, and Streaming Operations
 
+For H5MSM 0.5, 0.6 and 1.0, a missing atom ID, name or type reads as
+`None` through `msm.get` and `msm.Iterator`. This applies to selected
+rows and to a resident MolSys. The stored null mask distinguishes a
+missing value from an empty label or literal text such as `"NaN"`.
+
 The {ref}`PDB and XTC round-trip recipe <cookbook-pdb-xtc-roundtrip>` saves a
 trajectory subset and checks its original atom positions, coordinates, steps,
 times and box vectors after reopening H5MSM.

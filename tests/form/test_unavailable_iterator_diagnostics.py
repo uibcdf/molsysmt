@@ -25,12 +25,6 @@ ROUTES = [
     ("molsysmt.form.file_gro.iterators", "StructuresIterator", "__next__", "file:gro"),
     ("molsysmt.form.file_gro.iterators", "TopologyIterator", "__next__", "file:gro"),
     (
-        "molsysmt.form.file_h5msm.iterators",
-        "TopologyIterator",
-        "__next__",
-        "file:h5msm",
-    ),
-    (
         "molsysmt.form.file_inpcrd.iterators",
         "StructuresIterator",
         "__next__",
@@ -115,12 +109,6 @@ ROUTES = [
         "TopologyIterator",
         "__next__",
         "molsysmt.GROFileHandler",
-    ),
-    (
-        "molsysmt.form.molsysmt_H5MSMFileHandler.iterators",
-        "TopologyIterator",
-        "__next__",
-        "molsysmt.H5MSMFileHandler",
     ),
     (
         "molsysmt.form.molsysmt_PDBFileHandler.iterators",
