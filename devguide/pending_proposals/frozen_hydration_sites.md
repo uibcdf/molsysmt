@@ -6,7 +6,7 @@ opened: 2026-12-28
 closed:
 verification: measured
 area: [structure, pbc, physchem]
-guard:
+guard: devtools/tests/test_replay_galectin_hydration_sites.py
 normative:
 blocked_by: []
 supersedes: []
@@ -134,6 +134,64 @@ assert totals["fit"] == {"unique": 8117, "empty": 3329, "ambiguous": 83}
 assert totals["reserved"] == {"unique": 4173, "empty": 6769, "ambiguous": 38}
 ```
 
+### Fit from the original trajectory
+
+The [source replay](../../devtools/scripts/replay_galectin_hydration_sites.py)
+fits the maps independently of the saved observations. It reads the two
+evidence files above only after freezing all eight maps. It never reads
+the contact labels. Use the [original input and sample](https://git.uibcdf.org/MolI/pharmacophoremt/src/commit/2e7115490f0f48be07db72682befb5e7f484596e/devguide/archive/galectin_hydration_sites.md#evidence-and-replay)
+and place the two fixed evidence files in `$evidence`. Run from the
+MolSysMT checkout in an environment with OpenMM and SciPy.
+
+```bash
+root=/fast_data_2/MolI/pharmacophoremt/local_data
+python -B -m devtools.scripts.replay_galectin_hydration_sites \
+    --inputs "$root/phmt-galectin-inputs-20261228.RYN6154E/input" \
+    --sample "$root/phmt-galectin-interval-20261228.BmIZ8Tl4/sample" \
+    --evidence "$evidence"
+```
+
+1. Check all five SHA-256 values. Match atom names, elements and group
+   indices between the PDB reference and the AMBER topology. This
+   PRMTOP lacks the explicit formal charges required by
+   `get_water_sites`. For this particular input only, verify the
+   declared water groups, O–H–H inventory and every incident bond.
+   This identifies 7,164 oxygen indices. It does not infer formal charges.
+2. Keep the original step, time and structure index. Wrap each oxygen
+   about the centroid of the 23 reference ligand heavy atoms with
+   `msm.pbc.wrap_to_mic(..., compact=False)`. Store integer row-vector
+   offsets so that `original + offset @ box` gives the imaged position
+   before fitting. Use the same offset for both H atoms if needed.
+   A separate translation of every oxygen by one box vector must change
+   the offsets by exactly the opposite vector and restore the positions.
+3. Use `msm.structure.least_rmsd_fit` on the eight declared local or
+   all 138 protein alpha carbons and move the imaged oxygens with them.
+   Keep the reference separate from the trajectory clock. Compare
+   aligned positions rounded to six decimal places in nm. At this stage
+   the distances are Cartesian. A second wrapping would change the map.
+4. Fit only structures 0–20. Keep positions within 0.45 nm of a reference
+   ligand heavy atom. For this comparison the two grids use 0.05 and
+   0.075 nm spacing with a Gaussian width of 0.06 nm. The two complete
+   linkage fits use `msm.structure.get_distance_clusters` with medoids
+   at diameters 0.20 and 0.24 nm. Retain candidates within the pocket
+   supported by at least five **distinct** structures within 0.12 nm,
+   separated by at least 0.20 nm. Preserve center order, support indices
+   and coordinates for each fit. These settings belong to the example.
+5. Use all imaged oxygen positions on structures 21–40. Compare
+   `msm.structure.get_distances` to each inclusive radius in nm.
+   A missing or incomplete observation matrix returns no assessment for
+   the structure. A complete matrix can yield an empty center, a single
+   occupant or competing candidates. Preserve every competing index and
+   every oxygen outside all spheres. The replay stops on missing evidence.
+   A consumer that continues must exclude unassessed rows from its
+   denominators.
+
+To inspect an individual rigid fit in Recorda, pass `return_recorda=True`
+to `least_rmsd_fit` and inspect the returned view with
+`recorda.inspect_operation(view.journal_path, view.operation_id)`. Keep
+the input hashes, offsets, support and assignments separately. The recipe
+has no single end-to-end Recorda operation.
+
 ## Why
 
 On Linux with Python 3.14, the two alignments, four maps and three radii
@@ -147,9 +205,18 @@ The separate cubic control verifies the minimum-image distance after a
 one-box translation. Swapping oxygen identities changes the occupants
 while both centers stay occupied.
 
-This replay checks assignment with fixed centers. Still to assess are
-the original trajectory, a declared image and alignment convention,
-the fit on a disjoint subset without contact labels, support per distinct
-structure, missing observations and provenance for the center set.
-Preserve source indices, times and image offsets across that work.
-The consumer owns the pharmacophore interpretation.
+On 29 December the original trajectory reproduced all 3,756 archived
+oxygen positions and image offsets, eight center sets and their support
+indices. All 480 held-out counts of unassigned pocket observations and
+all competing source lists agreed. Across the twelve alternatives per
+alignment, the held-out results were as follows.
+
+| Alignment | Single occupant | Empty | Ambiguous |
+| --- | ---: | ---: | ---: |
+| Local | 1,899 | 3,609 | 12 |
+| All protein alpha carbons | 2,274 | 3,160 | 26 |
+
+The [offline controls](../../devtools/tests/test_replay_galectin_hydration_sites.py)
+exercise missing data, distinct support, conflicts, identity exchange,
+image offsets and radius equality. Independent consumer reception remains
+open. The consumer owns the pharmacophore interpretation.

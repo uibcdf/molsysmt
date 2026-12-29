@@ -11,11 +11,7 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Return to the [water-site replay](pending_proposals/frozen_hydration_sites.md)
-for [#816](https://git.uibcdf.org/MolI/molsysmt/issues/816). Recover the
-image and alignment convention from the original trajectory and fit
-centers on a separate subset without contact labels. Keep unassessed
-observations separate from measured vacancies. Then review the
+**Next batch.** Review the
 [saved limits](pending_proposals/saved_interaction_limits.md) before
 [geometry replay](pending_proposals/stored_interaction_geometry.md).
 Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
@@ -94,9 +90,10 @@ It includes two rectangular selections that failed in an intermediate
 pandas implementation and now preserve their original shape.
 
 [The galectin replay](pending_proposals/frozen_hydration_sites.md)
-for [#816](https://git.uibcdf.org/MolI/molsysmt/issues/816) reproduces
-the 10,980 held-out center assignments from the supplied aligned
-positions. Fitting and imaging from the source trajectory remain open.
+for [#816](https://git.uibcdf.org/MolI/molsysmt/issues/816) now reproduces
+the 10,980 held-out center assignments from the original trajectory.
+Both fits recover the archived images, eight maps, support and conflicts.
+All 87 focused checks passed. The recipe awaits consumer reception.
 
 #### Recorda on 29 December 2026
 
