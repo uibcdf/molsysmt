@@ -149,9 +149,8 @@ def _topology_layout(group):
     return version, sizes
 
 
-def _column(group, table, column, size, rows=None):
-    from molsysmt._private.h5msm_storage.indexing import read_rows
-
+def _column_datasets(group, table, column, size):
+    """Check the selected column before inspecting or reading its datasets."""
     column_group = group[table][column]
     if set(column_group) != {"values", "null_mask"}:
         raise ValueError(f"Topology column {table}/{column} has an invalid schema.")
@@ -159,6 +158,13 @@ def _column(group, table, column, size, rows=None):
     mask = column_group["null_mask"]
     if values.shape != (size,) or mask.shape != (size,):
         raise ValueError(f"Topology column {table}/{column} has the wrong length.")
+    return column_group, values, mask
+
+
+def _column(group, table, column, size, rows=None):
+    from molsysmt._private.h5msm_storage.indexing import read_rows
+
+    column_group, values, mask = _column_datasets(group, table, column, size)
     # h5py can decode a complete column into NumPy's variable-width UTF-8
     # storage. Give pandas the usual Python strings and keep partial reads
     # on the ordered row path, including empty and repeated selections.
@@ -224,7 +230,7 @@ def read_inventory_rows(root, source, fields, indices):
         series = _column(group, "atoms", name, sizes["atoms"], indices)
         if name == "atom_id":
             series = series.astype("string")
-        if name == "isotope":
+        if name in ("atom_id", "isotope"):
             result[name] = series.to_numpy(dtype=object, na_value=None).tolist()
         else:
             result[name] = series.to_numpy().tolist()

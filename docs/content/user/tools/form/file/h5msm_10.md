@@ -14,6 +14,15 @@ For a collaborator using MolSysMT 0.23.0, use the
 {ref}`0.5 exchange recipe <cookbook-h5msm-023-exchange>` to check that
 their reader can recover the stored layers.
 
+## Reading inventory rows
+
+With a stored topology, `msm.Iterator(path, element="atom", atom_id=True)`
+walks atom labels. The cursor snapshots the selected values when it opens.
+`start`, `stop` and `step` apply to the ordered selection, including repetitions.
+Use a separate cursor for structure chunks. A missing atom ID gives `None`.
+The strings `"None"` and `"<NA>"` remain labels. See the
+{ref}`migration check <cookbook-h5msm-inventory-check>` for an example.
+
 ## Writing a system
 
 When selecting atoms from a MolSys with topology, `msm.convert` updates

@@ -480,6 +480,18 @@ class _ModularQuery(_FileQuery):
             )
         if attribute in {"n_atoms", "atom_index"}:
             return self.n_atoms is not None
+        if attribute in {"atom_id", "atom_name", "atom_type"}:
+            # Native label availability depends on the inventory axis. Avoid
+            # loading every row before a selected inventory cursor can open.
+            from .._h5msm05_topology import _column_datasets, _topology_layout
+
+            self._validate_axes()
+            if "topology" not in self.file:
+                return False
+            group = self.file["topology"]
+            _, sizes = _topology_layout(group)
+            _column_datasets(group, "atoms", attribute, sizes["atoms"])
+            return include_none or sizes["atoms"] > 0
         if attribute in {"n_structures", "structure_index"}:
             return self.n_structures is not None
         if attribute in _STRUCTURAL:

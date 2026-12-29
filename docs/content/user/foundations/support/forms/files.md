@@ -7,15 +7,17 @@ MolSysMT supports a comprehensive set of disk file forms spanning native binary 
 
 ## Native
 
-Use H5MSM for a multidomain archive or a large trajectory. The three
-native YAML forms hold small, human-readable declarations. A query or
+Use H5MSM for a multidomain archive or a large trajectory. A structure
+iterator can stream coordinates. An {ref}`inventory iterator <Tutorial_Iterator>`
+holds the selected labels in memory. The three native YAML forms hold
+small, human-readable declarations. A YAML query or
 iterator reads the whole document into memory. An iterator sees the
 snapshot taken when it opens. See {doc}`Native files </content/user/foundations/native_world/files/index>`
 for the format specifications.
 
 | Form Name | Extension | Description | Native Handler / Parser | Streaming Support |
 | :--- | :--- | :--- | :--- | :--- |
-| **`file:h5msm`** | `.h5msm` | Native HDF5 binary container | `H5MSMFileHandler` | Full Chunked & Iterative Streaming |
+| **`file:h5msm`** | `.h5msm` | Native HDF5 binary container | Modular reader or legacy `H5MSMFileHandler` | Structure chunks and selected inventory snapshots |
 
 ---
 

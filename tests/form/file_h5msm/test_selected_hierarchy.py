@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 import molsysmt as msm
+from molsysmt._private.smonitor import NotWithThisFormError
 from molsysmt.form.molsysmt_MolSys.to_file_h5msm import to_file_h5msm as write_legacy
 from molsysmt.native import H5MSMFileHandler, MolSys, Structures
 from molsysmt.native.topology import (
@@ -115,15 +116,38 @@ def _check_owners(item):
     ]
 
 
+def _check_group_cursor(item):
+    rows = msm.Iterator(
+        item,
+        element="group",
+        selection=[1, 3, 2, 0, 2, 3, 1],
+        start=1,
+        stop=6,
+        step=2,
+        chunk=2,
+        group_index=True,
+        group_id=True,
+        output_type="dictionary",
+    )
+    assert list(rows) == [
+        {"group_index": [3, 0], "group_id": ["71", "17"]},
+        {"group_index": [3], "group_id": ["71"]},
+    ]
+    assert list(msm.Iterator(item, element="group", selection=[], group_id=True)) == []
+
+
 def test_legacy_negative_sentinel_never_indexes_the_last_row(tmp_path):
     source = _inventory()
     path = tmp_path / "inventory.h5msm"
     write_legacy(source, output_filename=path)
     _check_owners(source)
     _check_owners(path)
+    _check_group_cursor(path)
     with closing(H5MSMFileHandler(path)) as handler:
         _check_owners(handler)
+        _check_group_cursor(handler)
         assert handler.file.id.valid
+        assert msm.get(handler, n_groups=True) == 4
 
 
 @pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])
@@ -133,6 +157,19 @@ def test_selected_owners_have_same_correspondence_as_resident_and_legacy(
     path = tmp_path / "inventory.h5msm"
     msm.h5msm.write(_inventory(), path, format_version=version)
     _check_owners(path)
+    _check_group_cursor(path)
+
+
+def test_inventory_and_structure_values_need_separate_cursors(tmp_path):
+    path = tmp_path / "inventory.h5msm"
+    msm.h5msm.write(_inventory(), path)
+    with pytest.raises(NotWithThisFormError, match="separate iterators"):
+        msm.Iterator(path, atom_id=True, coordinates=True)
+    assert next(msm.Iterator(path, selection=[3, 1], coordinates=True)).shape == (
+        1,
+        2,
+        3,
+    )
 
 
 @pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])

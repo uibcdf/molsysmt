@@ -55,6 +55,26 @@ def test_full_text_columns_keep_labels_mask_order_and_storage(
     assert msm.get(path, element="atom", selection=[0], atom_id=True) == ["001"]
 
 
+@pytest.mark.parametrize("version", ["0.5", "0.6", "1.0"])
+def test_projected_atom_ids_match_native_nulls_and_literal_labels(tmp_path, version):
+    path = tmp_path / "ids.h5msm"
+    labels = ["001", None, "<NA>", "é", "e\u0301", "None", "NaN"]
+    native = MolSys(n_atoms=len(labels))
+    native.topology.atoms["atom_id"] = pd.array(labels, dtype="string")
+    msm.h5msm.write(native, path, format_version=version)
+    rows = [4, 1, 3, 4, 2, 0, 5, 6, 1]
+    expected = [labels[row] for row in rows]
+    query = dict(element="atom", selection=rows, atom_id=True)
+    assert msm.get(native, **query) == expected
+    assert msm.get(path, **query) == expected
+    query.update(atom_index=True, output_type="dictionary")
+    assert msm.get(path, **query) == {"atom_index": rows, "atom_id": expected}
+    assert list(msm.Iterator(path, chunk=4, **query)) == [
+        {"atom_index": rows[i : i + 4], "atom_id": expected[i : i + 4]}
+        for i in range(0, len(rows), 4)
+    ]
+
+
 def test_invalid_utf8_is_not_replaced_or_hidden_by_the_null_mask(labels):
     from molsysmt.form._h5msm05_topology import read_independent_topology
 
@@ -86,6 +106,21 @@ def _observe(monkeypatch, rows, fields):
     monkeypatch.setattr(h5py.Dataset, "read_direct", forbidden)
     monkeypatch.setattr(h5py.Dataset, "__array__", forbidden)
     return calls
+
+
+def test_selected_label_cursor_keeps_one_detached_read(labels, monkeypatch):
+    rows = [4, 1, 4, 0]
+    calls = _observe(monkeypatch, rows, {"atom_id"})
+    cursor = msm.Iterator(labels, element="atom", selection=rows, atom_id=True, chunk=3)
+    assert sorted(calls) == [("atom_id", "null_mask", 3), ("atom_id", "values", 3)]
+    calls.clear()
+    with h5py.File(labels, "r+") as file:
+        file["topology/atoms/atom_id/values"][4] = "updated"
+    assert list(cursor) == [["27", "14", "27"], ["13"]]
+    assert not calls
+    assert next(msm.Iterator(labels, selection=[4], atom_id=True, chunk=3)) == [
+        "updated"
+    ]
 
 
 def test_sparse_labels_read_selected_values_and_null_masks(labels, monkeypatch):
@@ -132,6 +167,8 @@ def test_malformed_mask_fails_even_if_selected_positions_exist(labels):
         field.create_dataset("null_mask", data=np.zeros(4, dtype=bool))
     with pytest.raises(ValueError, match="wrong length"):
         msm.get(labels, element="atom", selection=[1], atom_id=True)
+    with pytest.raises(ValueError, match="wrong length"):
+        msm.Iterator(labels, selection=[1], atom_id=True)
 
 
 @pytest.mark.parametrize(

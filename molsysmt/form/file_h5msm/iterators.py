@@ -1,4 +1,5 @@
-from molsysmt._private.smonitor import NotImplementedIteratorError
+from molsysmt._private.argdigest import arg_digest
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 
 
 class StructuresIterator:
@@ -81,12 +82,32 @@ class StructuresIterator:
             self._handler = None
 
 
-class TopologyIterator:
-    def __init__(self, molecular_system):
-        pass
+class TopologyIterator(_InventoryRows):
+    """Iterating a snapshot of selected H5MSM inventory fields."""
 
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedIteratorError(form="file:h5msm")
+    @arg_digest(form="file:h5msm", **_INVENTORY_DIGEST)
+    def __init__(
+        self,
+        molecular_system,
+        element="atom",
+        indices="all",
+        start=0,
+        stop=None,
+        step=1,
+        chunk=1,
+        output_type="values",
+        skip_digestion=False,
+        **kwargs,
+    ):
+        self._prepare_inventory(
+            "file:h5msm",
+            molecular_system,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs,
+        )

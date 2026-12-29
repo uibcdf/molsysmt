@@ -4,8 +4,8 @@ from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.h5msm_units import legacy_dataset_unit
 from molsysmt._private.indices import indices_iterator
-from molsysmt._private.smonitor import NotImplementedIteratorError
 from molsysmt._private.variables import is_all
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 
 
 class StructuresIterator:
@@ -175,12 +175,32 @@ class StructuresIterator:
         pass
 
 
-class TopologyIterator:
-    def __init__(self, molecular_system):
-        pass
+class TopologyIterator(_InventoryRows):
+    """Iterating selected inventory rows without closing a borrowed handler."""
 
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedIteratorError(form="molsysmt.H5MSMFileHandler")
+    @arg_digest(form="molsysmt.H5MSMFileHandler", **_INVENTORY_DIGEST)
+    def __init__(
+        self,
+        molecular_system,
+        element="atom",
+        indices="all",
+        start=0,
+        stop=None,
+        step=1,
+        chunk=1,
+        output_type="values",
+        skip_digestion=False,
+        **kwargs,
+    ):
+        self._prepare_inventory(
+            "molsysmt.H5MSMFileHandler",
+            molecular_system,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs,
+        )

@@ -55,6 +55,10 @@ class Iterator:
     - PRMTOP files and OpenMM AmberPrmtopFile objects supply one native
       inventory snapshot per cursor. A declared molecule partition applies
       before selection. Supply a matching trajectory for coordinates.
+    - On H5MSM input, inventory iteration keeps the selected fields in
+      memory and applies the traversal window to the selected rows. The
+      iterator leaves a borrowed legacy handler open. Use a separate
+      iterator to stream coordinates in structure chunks.
     - FASTA and PIR inventory iteration retains source labels and record
       positions. The cursor reads the file once at construction and slices
       the selected values in memory. Empty records have no group rows but

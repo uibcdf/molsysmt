@@ -26,7 +26,7 @@ _heavy_support = {
 from .is_form import is_form  # noqa: E402
 from .has_attribute import has_attribute  # noqa: E402
 from . import iterators  # noqa: E402
-from .iterators import StructuresIterator  # noqa: E402
+from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 
 from .attributes import attributes  # noqa: E402
 from .copy import copy  # noqa: E402

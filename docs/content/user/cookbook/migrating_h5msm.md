@@ -86,6 +86,24 @@ coordinate structures, other dense fields and named interaction observations
 are not loaded. Full conversion remains a resident operation. See
 {ref}`user-tools-form-h5msm-05` for expression-selection and static-domain limits.
 
+(cookbook-h5msm-inventory-check)=
+## Checking atom labels after migration
+
+For a file with a stored topology and at least two atoms, compare the
+selected IDs with two small batches. The last atom in this selection
+repeats the first. The iterator keeps the selected labels in memory.
+
+```python
+path = "trajectory_05.h5msm"
+selection = [1, 0, 1]
+ids = msm.get(path, element="atom", selection=selection, atom_id=True)
+rows = msm.Iterator(path, element="atom", selection=selection, atom_id=True, chunk=2)
+assert list(rows) == [ids[:2], ids[2:]]
+```
+
+Use the original path for the same check before migration. If you pass
+an open legacy handler, you retain responsibility for closing it.
+
 ## Choosing stored precision
 
 Modular H5MSM 0.5/0.6/1.0 uses field-specific stored types. Structural floating
