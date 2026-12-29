@@ -1,8 +1,6 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import ArgumentError
-from molsysmt._private.variables import is_all
 
 
 @arg_digest(form="file:fasta")
@@ -76,26 +74,6 @@ def to_molsysmt_Topology(
 
     .. versionadded:: 1.0.0
     """
-    from Bio import SeqIO
+    from .._sequence_topology import from_file
 
-    from molsysmt.form._sequence_topology import group_names, require_no_structures
-    from molsysmt.native._sequence_topology import from_group_records
-
-    require_no_structures(structure_indices, caller=__name__, form="file:fasta")
-    if not is_all(atom_indices):
-        raise ArgumentError(
-            "atom_indices",
-            value=atom_indices,
-            caller=__name__,
-            message="Sequence-only topology has no atomic selection axis.",
-        )
-    records = []
-    for record in SeqIO.parse(item, "fasta"):
-        records.append(
-            {
-                "groups": group_names(str(record.seq), 1, caller=__name__),
-                "id": record.id,
-                "description": record.description,
-            }
-        )
-    return from_group_records(records)
+    return from_file(item, "fasta", atom_indices, structure_indices, caller=__name__)

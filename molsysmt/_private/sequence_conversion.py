@@ -83,6 +83,38 @@ def _loses_annotations(annotations, target):
     return code is None or annotations.get("PIR-type", code) != code
 
 
+def audit_protein_input(item, source, target):
+    """Check the declared molecule class and the same codes used for construction."""
+    from molsysmt.basic.conversion_report import ConversionIssue, ConversionReport
+    from molsysmt.form._sequence_topology import file_letters
+
+    from .sequence_reader import require_protein, sequence_records
+    from .smonitor import ArgumentError, FormatError
+
+    fmt = source.split(":")[1]
+    try:
+        if target == "string:amino_acids_1":
+            require_protein(sequence_records(item, fmt))
+        else:
+            file_letters(item, fmt)
+    except (ArgumentError, FormatError) as error:
+        return ConversionReport(
+            from_form=source,
+            to_form=target,
+            outcome="rejected",
+            audited_scopes=("topology",),
+            issues=(
+                ConversionIssue(
+                    attribute="group_name",
+                    scope="topology",
+                    kind="invalid_input",
+                    reason=str(error),
+                ),
+            ),
+        )
+    return None
+
+
 def audit_record(item, source, target):
     """Report concrete fields absent from the destination record schema."""
     from molsysmt.basic.conversion_report import ConversionIssue
@@ -99,6 +131,17 @@ def audit_record(item, source, target):
             dropped.append("id")
         if item.name not in {item.id, "<unknown name>"}:
             dropped.append("name")
+    elif source in SEQUENCE_FILES and target in {
+        "molsysmt.Topology",
+        "molsysmt.MolSys",
+    }:
+        from .sequence_reader import sequence_records
+
+        dropped = (
+            ["annotations"]
+            if source == "file:pir" and sequence_records(item, "pir")
+            else []
+        )
     elif source == "file:pir" and target == "file:fasta":
         from .sequence_reader import sequence_records
 

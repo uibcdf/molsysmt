@@ -1,4 +1,6 @@
+from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.smonitor import NotImplementedIteratorError
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 
 
 class StructuresIterator:
@@ -22,12 +24,33 @@ class StructuresIterator:
         raise NotImplementedIteratorError(form="file:pir")
 
 
-class TopologyIterator:
-    def __init__(self, molecular_system):
-        pass
+class TopologyIterator(_InventoryRows):
+    """Iterating selected protein sequence rows from one source snapshot."""
 
-    def __iter__(self):
-        return self
+    @arg_digest(form="file:pir", **_INVENTORY_DIGEST)
+    def __init__(
+        self,
+        molecular_system,
+        element="group",
+        indices="all",
+        start=0,
+        stop=None,
+        step=1,
+        chunk=1,
+        output_type="values",
+        skip_digestion=False,
+        **kwargs,
+    ):
 
-    def __next__(self):
-        raise NotImplementedIteratorError(form="file:pir")
+        self._prepare_inventory(
+            "file:pir",
+            molecular_system,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs,
+        )

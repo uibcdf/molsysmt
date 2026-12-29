@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v53",
+  "profile": "resident-files-v54",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -818,6 +818,14 @@
     [
       "file:pir",
       "file:pir"
+    ],
+    [
+      "file:pir",
+      "molsysmt.MolSys"
+    ],
+    [
+      "file:pir",
+      "molsysmt.Topology"
     ],
     [
       "file:pir",

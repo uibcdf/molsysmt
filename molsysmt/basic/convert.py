@@ -1453,6 +1453,13 @@ def convert(
       structures. A file with multiple records produces one result per record
       for one-letter text, Seq and SeqRecord destinations. Projecting a native
       inventory to a single sequence concatenates its contributing groups.
+      FASTA and PIR protein files produce an atom-free Topology or MolSys
+      with a chain, molecule and entity for each record, even when empty.
+      The native hierarchy assigns local entity IDs and keeps PIR IDs as
+      chain labels. Keep SeqRecord output to retain PIR type annotations.
+      Native conversion rejects gaps, stops and explicit nucleotide records.
+      With Recorda output capture, the conversion leg includes record and
+      group counts and label conventions in ``sequence_inventory``.
     - Reports classify semantics only within their ``audited_scopes``. Inspect
       ``is_exhaustive`` before treating an ``equivalent`` outcome as a claim
       about the complete represented source state. Strict lossy conversions

@@ -21,6 +21,8 @@ RECORD_EDGES = {
     (RECORD, FASTA),
     (RECORD, PIR),
     (FASTA, "molsysmt.Topology"),
+    (PIR, "molsysmt.Topology"),
+    (PIR, "molsysmt.MolSys"),
     (PIR, FASTA),
     *((s, t) for s in (FASTA, PIR) for t in (SEQ, RECORD, ONE, s)),
 }
@@ -123,8 +125,12 @@ def test_copy_metadata_and_multi_record_deliveries(tmp_path, source, target, rou
                 "source",
                 "first",
             )
-    elif target == "molsysmt.Topology":
+    elif target in {"molsysmt.Topology", "molsysmt.MolSys"}:
         assert msm.get_form(result) == target
+        if target == "molsysmt.MolSys":
+            assert result.chemical_states is None
+            assert result.structures.n_structures == 0
+            result = result.topology
         assert result.n_atoms == 0
         assert result.groups["group_name"].tolist() == [
             "ALA",
@@ -134,8 +140,16 @@ def test_copy_metadata_and_multi_record_deliveries(tmp_path, source, target, rou
             "ASP",
         ]
         assert result.groups["molecule_index"].tolist() == [0, 0, 0, 1, 1]
-        assert result.chains["chain_id"].tolist() == ["A", "B"]
-        assert result.entities["entity_name"].tolist() == ["same first", "same second"]
+        assert result.chain_groups == ((0, 1, 2), (3, 4))
+        if source == FASTA:
+            assert result.chains["chain_id"].tolist() == ["A", "B"]
+            assert result.entities["entity_name"].tolist() == [
+                "same first",
+                "same second",
+            ]
+        else:
+            assert result.chains["chain_id"].tolist() == ["same", "same"]
+            assert result.entities["entity_name"].tolist() == ["first", "second"]
     else:
         assert isinstance(result, list)
         assert [str(getattr(v, "seq", v)) for v in result] == ["AGW", "LD"]

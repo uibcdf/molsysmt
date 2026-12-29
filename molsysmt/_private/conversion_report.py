@@ -4,6 +4,7 @@ from molsysmt.basic.conversion_report import ConversionIssue, ConversionReport
 
 from .charmm_composition import is_psf_crd_pair
 from .sequence_conversion import (
+    SEQUENCE_FILES,
     TEXT,
     TEXT_PROJECTIONS,
     audit_record,
@@ -3044,6 +3045,20 @@ def build_conversion_report(
                 ),
             )
         if audited_scopes != ("all",):
+            audited_scopes = (*audited_scopes, "topology")
+    if (
+        source_item is not None
+        and source_form in SEQUENCE_FILES
+        and target_form in {
+            "molsysmt.Topology", "molsysmt.MolSys", "string:amino_acids_1"
+        }
+    ):
+        from .sequence_conversion import audit_protein_input
+
+        rejection = audit_protein_input(source_item, source_form, target_form)
+        if rejection is not None:
+            return rejection
+        if target_form != "string:amino_acids_1":
             audited_scopes = (*audited_scopes, "topology")
     record_issues = audit_record(source_item, source_form, target_form)
     if record_issues is not None:

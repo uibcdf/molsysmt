@@ -48,6 +48,10 @@ class Iterator:
       structure chunks use this snapshot for the lifetime of the iterator.
       UniProt accessions supply a sequence topology for inventory iteration
       at group, molecule, chain and entity levels.
+    - FASTA and PIR inventory iteration retains source labels and record
+      positions. The cursor reads the file once at construction and slices
+      the selected values in memory. Empty records have no group rows but
+      remain on each record axis. Coordinate iteration is unavailable.
     - NetworkX atom inventory uses node iteration order. RDKit inventory
       follows atom positions. With RDKit conformers, select structures by
       position even when conformer IDs repeat. Request coordinates for

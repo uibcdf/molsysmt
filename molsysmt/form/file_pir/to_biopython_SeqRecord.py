@@ -7,32 +7,26 @@ from molsysmt._private.argdigest import arg_digest
 @dep_digest("Bio")
 def to_biopython_SeqRecord(item, skip_digestion=False):
     """
-    Converting from file:pir to biopython.SeqRecord.
+    Reading independent Biopython sequence records in PIR file order.
 
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
+    item : str or pathlib.Path
+        Source PIR sequence file.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    biopython.SeqRecord
-        Resulting object in biopython.SeqRecord form.
+    biopython.SeqRecord or list of biopython.SeqRecord
+        One mutable record for a single occurrence, otherwise a list in
+        source order. Repeated identifiers retain their separate records.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from Bio import SeqIO
+    from molsysmt._private.sequence_reader import detached_records
 
-    # Each mutable record belongs to one result, including repeated targets.
-    with open(item, encoding="utf-8") as stream:
-        records = list(SeqIO.parse(stream, "pir"))
-
-    if len(records) == 1:
-        return records[0]
-
-    return records
+    return detached_records(item, "pir")

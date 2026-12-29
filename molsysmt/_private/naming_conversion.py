@@ -205,7 +205,7 @@ def convert_with_source_scheme(
             return extract(source, 1, "all", positions, "all", caller=CALLER)
         if source_form == "string:amino_acids_3" and not letters:
             return "amino_acids_1:"
-        if source_form == "file:fasta":
+        if source_form in ("file:fasta", "file:pir"):
             # Record occurrences are separate molecules, including empty ones.
             # One native interpretation/credit batch serves the complete query.
             records = [[] for _ in range(topology.n_molecules)]

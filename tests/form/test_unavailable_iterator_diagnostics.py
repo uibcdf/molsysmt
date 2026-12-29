@@ -46,12 +46,6 @@ ROUTES = [
         "__next__",
         "file:fasta",
     ),
-    (
-        "molsysmt.form.file_fasta.iterators",
-        "TopologyIterator",
-        "__next__",
-        "file:fasta",
-    ),
     ("molsysmt.form.file_gro.iterators", "StructuresIterator", "__next__", "file:gro"),
     ("molsysmt.form.file_gro.iterators", "TopologyIterator", "__next__", "file:gro"),
     (
@@ -82,7 +76,6 @@ ROUTES = [
     ("molsysmt.form.file_pdb.iterators", "StructuresIterator", "__next__", "file:pdb"),
     ("molsysmt.form.file_pdb.iterators", "TopologyIterator", "__next__", "file:pdb"),
     ("molsysmt.form.file_pir.iterators", "StructuresIterator", "__next__", "file:pir"),
-    ("molsysmt.form.file_pir.iterators", "TopologyIterator", "__next__", "file:pir"),
     (
         "molsysmt.form.file_prmtop.iterators",
         "StructuresIterator",

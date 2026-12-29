@@ -14,9 +14,9 @@ def has_attribute(
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
     attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+        Canonical attribute name.
+    include_none : bool, default=False
+        Check declarations without reading the file.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,9 +31,8 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if include_none or not attributes.get(attribute):
+        return attributes.get(attribute, False)
+    from .._sequence_records import present
 
-    if not include_none:
-        pass
-
-    return output
+    return present(molecular_system, "pir", attribute)

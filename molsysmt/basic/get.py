@@ -100,7 +100,13 @@ def get(
     and in Biopython sequences. Terminal caps count as source groups. A record
     without a sequence returns None. A known length remains available when
     the sequence letters are undefined. FASTA and PIR queries share one read
-    within the call and preserve repeated record positions.
+    within the call and preserve repeated record positions. Each protein
+    record supplies one chain, molecule and entity. Direct entity IDs are
+    the record identifiers. FASTA chain IDs are alphabetic and PIR chain
+    IDs come from the records. Use positions to distinguish equal labels.
+    The native conversion assigns local entity IDs and classifies molecules
+    by their sequence. A short chain can have native type ``peptide`` even
+    when the file reports the source class ``protein``.
     NetworkX graph queries use zero-based positions in node and edge
     iteration order. Node keys may have arbitrary types. RDKit conformers
     use structure positions independently of their IDs. The instance check

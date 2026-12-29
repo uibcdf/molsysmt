@@ -25,13 +25,20 @@ def select_inventory(molecular_system, selection, element):
     if file_context and topologies:
         topology = topologies[-1]
     elif len(topologies) != 1:
-        from molsysmt.basic import convert, get, has_attribute
+        from molsysmt._private.sequence_conversion import SEQUENCE_FILES
+        from molsysmt.basic import convert, get, get_form, has_attribute
 
         if has_attribute(molecular_system, "n_atoms", include_none=True):
             count = get(molecular_system, n_atoms=True)
             if count is not None and count > 0:
                 return None
-        topology = convert(molecular_system, to_form="molsysmt.Topology")
+        form = get_form(molecular_system)
+        if isinstance(form, str) and form in SEQUENCE_FILES:
+            from molsysmt.form._sequence_records import source_hierarchy
+
+            topology = source_hierarchy(molecular_system, form.split(":")[1])
+        else:
+            topology = convert(molecular_system, to_form="molsysmt.Topology")
     else:
         topology = topologies[0]
     if not uses_declared_hierarchy(topology):

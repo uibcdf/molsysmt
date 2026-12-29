@@ -124,3 +124,21 @@ def entry_structure_getters(form, entry, module):
                 name, target, form, entry.native, module=module
             )
     return getters
+
+
+def sequence_file_getters(fmt, module):
+    """Expose the same inventory operations on FASTA and PIR files."""
+    from depdigest import dep_digest
+
+    from ._sequence_records import _doc, _read, record_queries
+
+    def route(target, item, **kwargs):
+        return _read(item, target, fmt, **kwargs)
+
+    getters = {}
+    for target, attribute, element in record_queries():
+        name = target.__name__
+        getter = make_routed_getter(name, target, f"file:{fmt}", route, module=module)
+        getter.__doc__ = _doc(fmt, name, attribute, element)
+        getters[name] = dep_digest("Bio")(getter)
+    return getters

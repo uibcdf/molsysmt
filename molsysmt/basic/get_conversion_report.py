@@ -62,6 +62,9 @@ def get_conversion_report(
     or unknown codes. FASTA and PIR projections to plain sequences can drop
     record headers. Selecting part of an annotated record or requesting
     coordinate structures on a sequence produces a rejected report.
+    Native sequence projection reports the loss of PIR type annotations.
+    The preflight rejects explicit nucleotide records for protein targets
+    and unsupported symbols for native group construction.
     A SMILES import reports omitted atom maps and record names. OpenFF
     rejects retained isotope labels and incompatible partial charges. This
     preview uses the default reader options. To inspect a conversion with

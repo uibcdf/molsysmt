@@ -1,10 +1,9 @@
 """Read the represented hierarchy without inventing atom membership."""
 
 from molsysmt.form._query_delegation import make_native_getter
-from molsysmt.form.molsysmt_Topology import get_topological_attributes as _native
+from molsysmt.form._sequence_records import record_queries
 
 from ._entry import native as _read_source
-from .attributes import attributes as _attributes
 
 _EXAMPLES = {
     "get_group_name_from_group": (", indices=[1, 0, 1]", "['CYS', 'ALA', 'CYS']"),
@@ -74,17 +73,10 @@ Returns
 
 
 __all__ = []
-for _name in _native.__all__:
-    _attribute, _element = _name[4:].rsplit("_from_", 1)
-    if _attributes.get(_attribute) and _element in {
-        "group",
-        "molecule",
-        "chain",
-        "entity",
-        "system",
-    }:
-        globals()[_name] = make_native_getter(
-            _name, getattr(_native, _name), "string:uniprot_id", _read_source
-        )
-        globals()[_name].__doc__ = _record_doc(_name, _attribute, _element)
-        __all__.append(_name)
+for _target, _attribute, _element in record_queries():
+    _name = _target.__name__
+    globals()[_name] = make_native_getter(
+        _name, _target, "string:uniprot_id", _read_source
+    )
+    globals()[_name].__doc__ = _record_doc(_name, _attribute, _element)
+    __all__.append(_name)
