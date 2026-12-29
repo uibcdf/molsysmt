@@ -21,6 +21,6 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.openmm_Topology._read_native import read_native
+    from ._inventory import read_inventory
 
-    return read_native(item.topology, atom_indices=atom_indices, skip_digestion=True)
+    return read_inventory(item, atom_indices)

@@ -52,6 +52,9 @@ class Iterator:
       positions and available letters. Original case, order and repetitions
       survive. A known length permits index traversal even if the letters
       are undefined. A record without a sequence has no group axis.
+    - PRMTOP files and OpenMM AmberPrmtopFile objects supply one native
+      inventory snapshot per cursor. A declared molecule partition applies
+      before selection. Supply a matching trajectory for coordinates.
     - FASTA and PIR inventory iteration retains source labels and record
       positions. The cursor reads the file once at construction and slices
       the selected values in memory. Empty records have no group rows but

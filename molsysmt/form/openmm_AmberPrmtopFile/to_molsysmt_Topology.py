@@ -25,13 +25,6 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.openmm_Topology.to_molsysmt_Topology import (
-        to_molsysmt_Topology as openmm_Topology_to_molsysmt_Topology,
-    )
+    from ._inventory import read_inventory
 
-    tmp_item = item.topology
-    tmp_item = openmm_Topology_to_molsysmt_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
-    )
-
-    return tmp_item
+    return read_inventory(item, atom_indices).topology

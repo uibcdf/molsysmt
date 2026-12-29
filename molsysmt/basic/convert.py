@@ -753,6 +753,10 @@ def _convert_multiple_to_one(
         )
 
         input_arguments = set(inspect.signature(conversion_function).parameters)
+        # A mixed query can request bond inference even when the inventory
+        # reader already supplies an explicit graph, as for PRMTOP plus DCD.
+        if "get_missing_bonds" not in input_arguments:
+            kwargs.pop("get_missing_bonds", None)
         if "structure_indices" in input_arguments:
             # A reference contributes inventory, not positions on the trajectory
             # axis. Read its one representative, never trajectory indices.
@@ -1447,6 +1451,11 @@ def convert(
       that projection and new group construction from sequence text. Existing
       group-only inventories retain the unique-index extraction contract. These
       indices cannot compete with a non-all selection; no atomic axis is invented.
+    - A PRMTOP file or OpenMM AmberPrmtopFile supplies molecule boundaries
+      through ``ATOMS_PER_MOLECULE`` when present. Native conversion checks
+      the full particle inventory and group boundaries before selection.
+      Without the table, the native hierarchy uses its usual inference.
+      A standalone OpenMM Topology lacks the PRMTOP molecule table.
     - Sequence text selections use original group positions. One-letter
       projection omits terminal caps after selection. FASTA, PIR and SeqRecord
       sources require complete records. Biopython Seq selections retain

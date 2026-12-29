@@ -29,14 +29,12 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.openmm_Topology._read_native import read_native
+    from molsysmt.form.openmm_AmberPrmtopFile._inventory import read_inventory
     from molsysmt.native import Structures
 
     from .to_openmm_AmberPrmtopFile import to_openmm_AmberPrmtopFile
 
     source = to_openmm_AmberPrmtopFile(item, skip_digestion=True)
-    output = read_native(
-        source.topology, atom_indices=atom_indices, skip_digestion=True
-    )
+    output = read_inventory(source, atom_indices)
     output.structures = Structures()
     return output

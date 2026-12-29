@@ -5,6 +5,8 @@ ITERATION_TARGETS = {
     "string:alphafold_id": "molsysmt.MolSys",
     "string:uniprot_id": "molsysmt.Topology",
     "file:gro": "molsysmt.MolSys",
+    "file:prmtop": "molsysmt.MolSys",
+    "openmm.AmberPrmtopFile": "molsysmt.MolSys",
     "molsysmt.GROFileHandler": "molsysmt.MolSys",
     "molsysmt.ViewerJSON": "molsysmt.MolSys",
     "molsysviewer.View": "molsysmt.MolSys",
