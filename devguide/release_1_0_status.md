@@ -22,15 +22,17 @@ between batches. The final pair remains on hold.
 #### SMILES and sequence inventories on 28 December 2026
 
 [Sabueso #23](https://git.uibcdf.org/MolI/sabueso/issues/23) reported
-[MolSysMT #805](pending_proposals/smiles_multiplicity_evidence.md).
+[MolSysMT #805](archive/resolved_proposals/smiles_multiplicity_evidence.md).
 [922550d1d](https://git.uibcdf.org/MolI/molsysmt/commit/922550d1d65ce7dd6dae3275733a16afd32ec760)
 distinguishes written orders, adjacency, aromatic notation and changes
 during perception. In the original ibuprofen control all 15 effective
 multiplicities now have a source basis. Six aromatic bonds lack an
 integer order as expected. Independent RDKit objects retain unknown
 origins. See [storage compatibility](h5msm_format.md#covalent-multiplicity-basis)
-and [Recorda evidence](recorda_provenance.md). Sabueso confirmation remains
-pending. Compound admission stays with the consumer.
+and [Recorda evidence](recorda_provenance.md).
+[Sabueso confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/805#issuecomment-20615)
+the result at `bb5b6b0c`, including H5MSM 1.0 readback and both negative
+controls. Compound admission stays with the consumer.
 
 [8d5aaaf1d](https://git.uibcdf.org/MolI/molsysmt/commit/8d5aaaf1d3a57db299f110a1b88394382501f858)
 unifies FASTA and PIR reads on 21 attributes with 89 getter entry points
