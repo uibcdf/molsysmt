@@ -1073,6 +1073,26 @@ Explicit reconstruction and foreign/dictionary conversion finalization retain
 their own contracts; the resident-read guarantee is not a direct serialized
 count shortcut. See [the native query contract](native_queries.md).
 
+### H5MSM inventory cursors
+
+For a path or a borrowed legacy handler, `msm.Iterator` uses the shared
+inventory reader. It snapshots row-valued fields once and then applies
+the traversal window to those selected positions. Keep the original order,
+repetitions, empty selections and short final batch. The caller owns any
+open handler. Request coordinates in a separate structure cursor.
+
+On modular files, an explicit atom selection and a single ID, name or
+type column need only the selected values and their null mask. Availability
+comes from the stored inventory axis after axis and column validation.
+Other fields and expression selections can require the resident topology.
+Selected atom IDs use `None` for a missing label while retaining literal
+strings, including `"<NA>"`, `"None"` and `"NaN"`. The
+[row checks](../tests/form/file_h5msm/test_selected_atom_columns.py)
+reject an unrequested full read and distinguish an existing cursor from a
+new one after a file edit. The [group checks](../tests/form/file_h5msm/test_selected_hierarchy.py)
+include legacy input, a borrowed handler and the two traversal axes.
+These read-only queries produce no new scientific assignment.
+
 ### Whole H5MSM stable inventory
 
 A default whole conversion from one H5MSM 0.5 path to `molsysmt.Topology`

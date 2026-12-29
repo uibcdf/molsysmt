@@ -1998,3 +1998,13 @@ The [shared controls](../../tests/form/test_sequence_file_inventory.py)
 check the getters and iterators on both files and reject edits to the file.
 Compare Biopython Seq and SeqRecord next. Keep the length of an undefined
 sequence separate from the availability of letters and labels.
+
+## Biopython sequences and H5MSM access on 28 December 2026
+
+The [Biopython checks](../conversion_execution.md#biopython-sequences-on-28-december-2026)
+preserve arbitrary letters and the sequence position axis. The
+[H5MSM checks](../forms_and_conversions.md#h5msm-inventory-cursors)
+exercise both inventory and structure traversal. The partial label
+getter shares the native missing-ID convention. The profile remains
+at 584 assigned directions out of 602. Review the native builder and
+topology partial element declarations next.

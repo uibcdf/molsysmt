@@ -93,7 +93,7 @@ Entries carrying front matter under
 - [`enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md`](enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md) — [#229](https://github.com/uibcdf/molsysmt/issues/229) — Enumerate ligand tautomers and stereoisomers as explicit chemical states *(inspected)*
   Blocked by uibcdf/molsysmt#220.
 
-### Partially resolved (26)
+### Partially resolved (27)
 
 - [`add_pdbqt_file_and_string_forms_with_molsys_conversion.md`](add_pdbqt_file_and_string_forms_with_molsys_conversion.md) — [#214](https://github.com/uibcdf/molsysmt/issues/214) — Add PDBQT file and string forms with MolSys conversion *(reproduced)*
 - [`add_sdf_file_form_with_molsys_conversion.md`](add_sdf_file_form_with_molsys_conversion.md) — [#215](https://github.com/uibcdf/molsysmt/issues/215) — Add SDF file form with MolSys conversion *(reproduced)*
@@ -107,6 +107,7 @@ Entries carrying front matter under
 - [`galectin_water_sites.md`](galectin_water_sites.md) — [#813](https://git.uibcdf.org/MolI/molsysmt/issues/813) — Qualify public template application and indexed waters on a mapped AMBER subset. *(measured)*
 - [`gro_lipid_molecule_membership.md`](gro_lipid_molecule_membership.md) — [#804](https://git.uibcdf.org/MolI/molsysmt/issues/804) — Preserve separate molecule indices for adjacent whole lipids in GRO. *(measured)*
 - [`group_contact_counts.md`](group_contact_counts.md) — [#790](https://git.uibcdf.org/MolI/molsysmt/issues/790) — Count distinct atomic contacts per group pair in sparse output. *(measured)*
+- [`h5msm_text_columns.md`](h5msm_text_columns.md) — [#806](https://git.uibcdf.org/MolI/molsysmt/issues/806) — Measure full-column H5MSM UTF-8 decoding separately from native identity queries. *(measured)*
 - [`local_molecule_names_and_external_enrichment.md`](local_molecule_names_and_external_enrichment.md) — [#25](https://github.com/uibcdf/molsysmt/issues/25) — Separate supported local molecule labels from future database enrichment. *(inspected)*
 - [`molsysviewer_tools_addon.md`](molsysviewer_tools_addon.md) — [#421](https://github.com/uibcdf/molsysmt/issues/421) — Implement a bound MolSysMT tools addon with a scientific API mirror. *(measured)*
   Blocked by uibcdf/molsysviewer#304, uibcdf/molsysviewer#314, uibcdf/molsysmt#666.

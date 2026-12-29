@@ -11,14 +11,49 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with [#806](https://git.uibcdf.org/MolI/molsysmt/issues/806). Measure the
-H5MSM column reader on the two HP35 sizes separately from native label
-queries and from MolSysViewer startup. Check exact nullable values,
-ordering, ownership and dtypes before comparing timings. Apply the
+**Next batch.** Follow up [#814](https://git.uibcdf.org/MolI/molsysmt/issues/814)
+with the two AMBER water controls. Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+with the 41 partial element declarations in `molsysmt.MolSysBuilder`
+and 37 in `molsysmt.Topology`. These counts identify candidates for
+verification. Some attributes make sense only on specific axes. Apply the
 [four checks](forms_and_conversions.md#four-checks-per-form) to each
 form and revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches. The final pair remains on hold.
+
+#### H5MSM inventory and two distinct costs on 28 December 2026
+
+[Native label lookup](archive/resolved_proposals/native_label_queries.md)
+landed in [#811](https://git.uibcdf.org/MolI/molsysmt/pulls/811).
+The [file measurements](pending_proposals/h5msm_text_columns.md) compare
+the integrated revision with [ff676c255](https://git.uibcdf.org/MolI/molsysmt/commit/ff676c255bd9d6b2eff58ef0b8c594289e9c80a4).
+Reading the larger HP35 input twice took median times of 3.823 and
+2.374 seconds compared with 4.096 and 2.558 seconds before the change.
+Leave session recovery and Movie verification to MolSysViewer. Evaluate
+[#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765) separately, including
+the first scientific call after opening a view.
+
+[70c0e4c66](https://git.uibcdf.org/MolI/molsysmt/commit/70c0e4c66b1201b341911d93def3c9f3f0cc2f76)
+repairs two failures exposed by the [inventory controls](forms_and_conversions.md#h5msm-inventory-cursors).
+Selected atom IDs now share the native null convention. The file and
+legacy handler both support the public inventory cursor. A focused run
+passed 1,235 tests after fixing the observers to forward h5py dtype
+arguments while checking the same dataset and row access. A separate
+selection passed 55 documentation and exchange tests. Sphinx built the
+HTML with warnings treated as errors. The migration example also ran
+against a new 0.5 file with leading zeros in its labels.
+
+[PR #809](https://git.uibcdf.org/MolI/molsysmt/pulls/809) synchronized
+the PyUnitWizard guide in `7737e9d89`. Both merged PR heads showed
+failed hosted Conda publication and suite policy checks. The matching
+local contract checks passed, including MolSysSuite policy v1.6.0.
+Hosted qualification remains outstanding.
+
+[The DepDigest compatibility report](https://git.uibcdf.org/MolI/molsysmt/issues/49#issuecomment-21076)
+reproduced on 0.16.0. [d2e6c88bb](https://git.uibcdf.org/MolI/molsysmt/commit/d2e6c88bb0b15baf1ba6baaa930cf7a1f44a8d83)
+simulates a single absent OpenFF module and exercises the real checker.
+Both 0.15.2 and 0.16.0 source tags passed seven isolated checks and a
+broader selection of 111 tests each. No shared installation or public
+floor changed. Installed-package qualification remains separate.
 
 #### Incoming requests on 28 December 2026
 
