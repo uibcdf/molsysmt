@@ -2048,6 +2048,82 @@ The focused offline selection passed 4,710 tests with 66 warnings under
 Python 3.14 and pytest-receptor. The inventory now counts 261 partial
 field declarations, down from 302, and 50 inventory and 55 structure
 cursor candidates. It still counts 541 setter candidates. Of 602
-conversion directions, 584 have an assigned execution plan. Review the
-ChemicalStates and ChemicalStatesDict entries next. Keep standalone
-state queries distinct from projections requiring explicit stable context.
+conversion directions, 584 had an assigned execution plan.
+
+## Chemical and sequence access on 29 December 2026
+
+Six failures reproduced on `97a0ada09` in an isolated source tree.
+Three affected the representation of unknown H5MSM labels, one expected
+a TOP label string for an absent value and two expected an obsolete
+iterator refusal. The [H5MSM change](https://git.uibcdf.org/MolI/molsysmt/commit/02a282020ad1549c838911fef12cf4aafc5d5b02)
+preserves literal text independently of the null mask. The
+[column controls](../../tests/form/file_h5msm/test_selected_atom_columns.py)
+cover versions 0.5, 0.6 and 1.0. The
+[state query controls](../../tests/form/file_h5msm/test_scoped_state_queries.py)
+also check [whole-system internal bond positions](https://git.uibcdf.org/MolI/molsysmt/commit/91ee2fc6a6bfc5035bf28fa5410e7c2a8522c67b)
+on a path and a borrowed handler. An explicit atom selection keeps
+one list per atom, including repeated positions.
+
+- [ChemicalStates and ChemicalStatesDict](https://git.uibcdf.org/MolI/molsysmt/commit/d6f1c6c4b830babd54873060983aca37c8f27595).
+  [Four conversion directions and state-scoped reads and writes](../../tests/form/molsysmt_ChemicalStates/test_inventory.py)
+  cover independent results, rejected edits, missing component members,
+  neighbors and incident bonds. The reference state supplies atom, bond
+  and component cursor rows. Use an explicit state in a query to override
+  it. Each form rejects 56 parent and field combinations requiring a
+  stable inventory. The [journal checks](../../tests/basic/test_recorda_call_provenance.py)
+  reopen conversion and edit evidence.
+- [FASTA, PIR and UniProt](https://git.uibcdf.org/MolI/molsysmt/commit/e5f65eab4c303d574efeaec095177c2467614054).
+  The [sequence controls](../../tests/form/test_sequence_file_inventory.py)
+  cover source positions and repeated group and record rows. The
+  [offline UniProt replay](../../tests/form/string_uniprot_id/test_offline_access.py)
+  counts retrievals. One valid cursor needs one record. Invalid atom,
+  component, bond and structure requests fail before retrieval. The
+  three forms expose no atomic inventory or trajectory.
+- [NetworkX](https://git.uibcdf.org/MolI/molsysmt/commit/d068795759a515ae5dc79226b04e3812fb675f2a).
+  [Graph controls](../../tests/form/networkx_Graph/test_resident_access.py)
+  cover conversion, label edits, stored formal charges, incident counts
+  and independent atom and bond snapshots. A subset containing only
+  missing labels keeps its rows when another row carries the field.
+  An edge loop counts once and parallel edges count separately.
+- [OpenMM coordinate readers](https://git.uibcdf.org/MolI/molsysmt/commit/a7431cdf8f44eecce8228acbdba0c19b0743e912).
+  The [CRD controls](../../tests/form/file_crd/test_card_access.py) distinguish
+  equal group numbers across segments. The [GRO controls](../../tests/form/file_gro/test_provider_selection_contract.py)
+  check literal positions, triclinic cells, empty shapes and two unit
+  policies. Inventory reads work without calling the position getter.
+  Both readers refuse edits. Atom-index and atom-count requests on
+  groups follow the membership axis, including after conversion.
+
+Linux, Python 3.14.10 and pytest-receptor ran offline with Recorda
+source `90017534c` isolated from local provider edits. An intermediate
+cross-form run passed 2,863 tests, skipped Vina because it was absent
+and found one remaining obsolete H5MSM refusal expectation in the
+[adapter validator tests](../../devtools/tests/test_validate_form_adapters.py).
+The revised test checks both H5MSM cursor implementations and retains
+an explicit refusal on OpenMM State. It passed in the final 905-test
+selection below. That selection had 51 legacy H5MSM warnings, eight
+structure-axis omission warnings and two pandas deprecation warnings.
+The broader run was not repeated. These selections overlap.
+
+```bash
+python -B -m pytest --receptor=llm -q -m "not network" \
+    tests/form/file_h5msm/test_scoped_state_queries.py \
+    tests/form/file_h5msm/test_modular_query_projection.py \
+    tests/form/file_h5msm/test_selected_atom_columns.py \
+    tests/form/file_h5msm/test_selected_hierarchy.py \
+    tests/form/test_unavailable_iterator_diagnostics.py tests/form/file_top/test_inventory.py \
+    tests/form/molsysmt_ChemicalStates tests/form/molsysmt_ChemicalStatesDict \
+    tests/form/test_sequence_file_inventory.py tests/form/string_uniprot_id \
+    tests/basic/test_recorda_call_provenance.py devtools/tests/test_validate_form_adapters.py \
+    devtools/tests/test_form_consolidation.py --doctest-modules molsysmt/basic/get.py \
+    molsysmt/basic/iterator.py molsysmt/native/queries.py molsysmt/native/chemical_states_dict.py \
+    tests/form/networkx_Graph tests/form/file_fasta tests/form/file_pir \
+    tests/form/test_sequence_only_topology.py tests/form/test_sequence_query_scope.py \
+    tests/basic/iterator tests/form/openmm_CharmmCrdFile tests/form/openmm_GromacsGroFile \
+    tests/form/file_gro tests/form/file_crd tests/conversion_truth/test_declared_gro_edges.py
+```
+
+The consolidation inventory counts 3,982 read declarations including
+153 derivations and 1,457 available only by conversion. All have a
+route on at least one axis. The 258 partial declarations include
+intentional refusals. Conversion assignments remain at 584 of 602.
+Keep runtime verification and source fidelity distinct from those counts.

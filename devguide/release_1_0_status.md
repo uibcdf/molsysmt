@@ -11,15 +11,41 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with `molsysmt.ChemicalStates` and its dictionary. Each has 14 partial
-declarations. Check atom neighbors and component bond incidence against
-the selected state. Stable parents require explicit Topology context.
-Then check the component-axis exclusions on FASTA, PIR and UniProt.
-Each of these sequence forms has 21 partial declarations. Apply the
-[four checks](forms_and_conversions.md#four-checks-per-form) to each
-form and revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
-between batches. The final pair remains on hold.
+**Next batch.** Return to the [water-site replay](pending_proposals/frozen_hydration_sites.md)
+for [#816](https://git.uibcdf.org/MolI/molsysmt/issues/816). Recover the
+image and alignment convention from the original trajectory and fit
+centers on a separate subset without contact labels. Keep unassessed
+observations separate from measured vacancies. Then review the
+[saved limits](pending_proposals/saved_interaction_limits.md) before
+[geometry replay](pending_proposals/stored_interaction_geometry.md).
+Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
+under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Check
+component-axis refusals on Biopython structures and CRD files and
+compare the remaining provider inventory cursors with their native
+counterparts. Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
+between batches.
+
+#### Chemical, sequence and coordinate access on 29 December 2026
+
+The [access report](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#chemical-and-sequence-access-on-29-december-2026)
+covers ChemicalStates, its dictionary, FASTA, PIR, UniProt, H5MSM,
+NetworkX and the two OpenMM coordinate readers. Group membership
+queries now traverse inventory rows even when a form has structures.
+The OpenMM GRO reader can traverse multiple structures with their
+original positions and boxes. The native GRO file route still uses
+the first entry.
+
+On [a7431cdf8](https://git.uibcdf.org/MolI/molsysmt/commit/a7431cdf8f44eecce8228acbdba0c19b0743e912)
+all 905 focused offline tests and doctests passed with 61 warnings.
+The inventory now counts 3,982 read declarations across 99 forms,
+258 with partial level coverage. Some axes require facts unavailable
+in the source. The audit still reports 541 setter candidates, with
+53 inventory and 56 structure cursor candidates. The 18 unassigned
+conversion directions remain open.
+
+The [PyUnitWizard 0.29.7 source check](https://git.uibcdf.org/MolI/molsysmt/issues/764#issuecomment-21941)
+verified current formal-charge input with alternating Pint registries.
+Historical mechanical assignments still require independent source evidence.
 
 #### Native access on 29 December 2026
 
@@ -29,7 +55,7 @@ builder declarations. All 98 builder declarations now have a direct
 read route on each advertised axis. The 37 partial Topology entries
 are all component queries. [Each is refused](../tests/form/molsysmt_Topology/test_chemical_state_attributes.py)
 even when the topology belongs to a MolSys. Keep that ownership boundary.
-The registry still shows 261 partial declarations across 99 forms.
+At that checkpoint the registry showed 261 partial declarations across 99 forms.
 An available route alone does not establish numerical correctness.
 
 The [staged copy](forms_and_conversions.md#preserving-staged-builder-data)
@@ -494,8 +520,8 @@ before and after integration. Both installed dependency baselines stay
 unchanged.
 
 **Next work.** For [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29),
-follow the [sequence inventory work](#consolidation-on-28-december-2026)
-after [the identifier checks](#uniprot-and-alphafold-entry-checks). Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
+follow the [current access checkpoint](#chemical-sequence-and-coordinate-access-on-29-december-2026).
+Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
 to each source. Recheck incoming client blockers at each checkpoint.
 For [MolSysSketcher](#provider-requests-on-27-december-2026), check
 [declared limits](pending_proposals/saved_interaction_limits.md) before
