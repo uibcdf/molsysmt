@@ -11,15 +11,26 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Review the
-[saved limits](pending_proposals/saved_interaction_limits.md) before
-[geometry replay](pending_proposals/stored_interaction_geometry.md).
-Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
+**Next batch.** Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
 under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Check
 component-axis refusals on Biopython structures and CRD files and
 compare the remaining provider inventory cursors with their native
 counterparts. Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### Saved observations on 29 December 2026
+
+The independent [limits check](pending_proposals/saved_interaction_limits.md)
+and [nonperiodic geometry replay](pending_proposals/stored_interaction_geometry.md)
+matched the shared 1BRS and 4G0C controls in nm and pm. Both detected
+their respective negative controls. The two operations are experimental.
+MolSysSketcher reception remains open.
+
+The interaction run passed 1,683 tests and skipped the two optional
+unyt and Astropy checks. Its two failures were the new doctests with
+incorrect continuation prompts. After correcting them the 54 focused
+checks passed, including both exact failing nodes, the mapped replay
+and the public documentation checks. The broad run was not repeated.
 
 #### Limiting pairs on 29 December 2026
 

@@ -379,6 +379,12 @@ source maps remain shared read-only data. Query indexes, structure metadata and 
 copies have distinct memory costs. See
 {ref}`Inspecting bounded pages <user-tools-interactions-pages>`.
 
+A saved page can still meet its detector's distance limit after the
+linked coordinates change. {ref}`Check the declaration and the geometry
+separately <user-tools-saved-observations>`. Keep the analysis-to-source
+maps and supply the explicit source-to-model correspondence and assigned
+chemical state when replaying the measured rows.
+
 Atom queries distinguish observations involving a selection, entirely within it,
 or across its boundary. The public names are `involving_selection`,
 `within_selection` and `across_selection_boundary`; `between_selections` connects

@@ -262,6 +262,65 @@ imported package has no matching build-version information. This differs from
 predate edits to an editable checkout. Record exact source identity separately;
 see {ref}`Inspecting the running version <user-foundations-runtime-version>`.
 
+(user-tools-saved-observations)=
+## Checking saved observations
+
+Use the experimental page checks independently. Neither repeats detection.
+Both accept the native dictionary returned by `to_page`, including its
+NumPy arrays and unit labels. The source page stays unchanged.
+
+| Check | Input beyond the page | Question | Evidence against agreement |
+| --- | --- | --- | --- |
+| {func}`molsysmt.interactions.check_declared_limits` | None | Do the measured values satisfy the declared limits? | `contradiction` |
+| {func}`molsysmt.interactions.check_stored_geometry` | MolSys, two source maps and state | Do the linked atoms reproduce the measurements? | `mismatch` |
+
+Both return `consistent` for agreement on the supplied observations,
+`invalid` for malformed evidence and `unsupported` for other profiles.
+`empty` supplies no observation evidence. The limits check still validates
+the declaration. Neither check proves that a search found all interactions.
+See the {ref}`two-ion example <cookbook-verify-interactions>`.
+
+### Read the measured criteria
+
+- The native ionic minimum is inclusive. Its bound in nm is one binary64
+  step above the saved threshold. The report gives both values.
+- Baker–Hubbard with the nitrogen/oxygen profile requires a strictly shorter
+  H–A distance and a strictly larger D–H–A angle than the saved cutoffs.
+  The angle vertex is H. For indexed one- and two-water bridges, each
+  difference identifies the field and one-based leg.
+- Threshold records must retain the producer's nm and radians. Measurement
+  columns may use compatible units, including pm or degrees. The check
+  compares converted values and checks the original unit at the boundary.
+  A bare dimensionless number cannot declare an angle.
+
+### Link the coordinates
+
+For each occurrence, `structure_index` and the atoms in the compact
+relation catalog belong to the analysis. The page maps these through
+`structure_source_indices` and `atom_source_indices` to the original
+source. Pass dictionaries from **source index to model index** for all
+referenced structures and atoms. An identity map is valid only when the
+orders actually coincide. A deposited atom ID cannot supply this map.
+
+Use the same chemical state index in the page, model and structure
+assignment. Missing maps, state evidence or usable geometry give
+`unavailable`. Only explicit `pbc=False` without stored image shifts is
+supported. Periodic pages require their observed images and remain
+unsupported for coordinate replay.
+
+The report preserves occurrence order, relation indices, local and
+source axes, mapped participants and the ionic minimum pair. Ionic
+reference atoms come from {func}`molsysmt.physchem.get_charge_centers`.
+The bridge and hydrogen-bond checks measure all three distances and
+both angles on the original directed triples. They do not reassign sites.
+Residuals are recomputed minus saved. The absolute limits are 1e-6 nm and
+1e-6 radians. Formal charge in elementary charge units must agree exactly.
+Inspect `rows` and `units` together.
+
+Pass `return_recorda=True` to either operation to obtain the report and
+its Recorda view. The journal records the method, scope, result and up to
+four discrepant observations. Retain the page and its source maps for replay.
+
 ## Inspecting execution provenance
 
 `parameters` contains scientific criteria. `execution_records` describes how each

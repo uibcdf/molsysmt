@@ -1,12 +1,12 @@
 ---
 summary: Recompute stored interaction geometry on an explicitly mapped molecular system.
 issue: MolI/molsysmt#788
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [interactions, structure]
-guard:
+guard: tests/interactions/test_saved_observations.py
 normative:
 blocked_by: []
 supersedes: []
@@ -57,6 +57,50 @@ The stored distance is 0.30 nm. The public minimum-distance operation gave
 The [declaration check](saved_interaction_limits.md) alone therefore misses
 the changed geometry.
 
+### Receiving checks on 29 December 2026
+
+Use [the mapped check](../../molsysmt/interactions/check_stored_geometry.py)
+with the caller's explicit correspondence. For the example above, use
+the identity because both atoms keep their indices in the two models.
+
+```python
+maps = dict(atom_map={0: 0, 1: 1}, structure_map={0: 0}, chemical_state_index=0)
+check = msm.interactions.check_stored_geometry
+assert check(model, page, **maps)["status"] == "consistent"
+changed = check(pair(0.32), page, **maps)
+assert changed["status"] == "mismatch"
+assert np.isclose(changed["rows"][0]["residuals"]["distance"], 0.02)
+```
+
+For the consumer controls, use the two files and hashes in
+[MolSysSketcher's receipt](https://git.uibcdf.org/MolI/molsyssketcher/src/commit/9937c15378b85f1d1d4a55e45758a618a2a66018/devguide/evidence/stored_geometry_20261227.json).
+Under the site's `molsyssketcher/local_data/native/structures-20261212`,
+the archives are `three-references.zip` and `4g0c-water-bridge.zip`.
+Read the original `1brs-ionic.h5msm` and `4g0c-water-bridge.h5msm`
+with `msm.h5msm.read`. In each unedited file, the analysis and the
+stored coordinates share a local axis. Only for that established
+correspondence, invert `page["atom_source_indices"]` to obtain the
+source-to-model dictionary. Structure and state indices are both 0.
+
+| Source | Original measurements | Copy with one x coordinate increased by 0.02 nm |
+| --- | --- | --- |
+| 1BRS | Minimum at model atoms 10 and 17 | Moving atom 10 changes the minimum distance |
+| 4G0C | Both indexed legs agree | Moving atom 34 changes the first leg's D–H, H–A, D–H–A and H–D–A |
+
+Using an identity map on the 35-atom model of 4G0C correctly returned
+`unavailable`. The original source axis has 4,509 positions. Both
+controls passed in nm and pm with a maximum absolute length residual
+below 1e-15 nm before the edits. The tests include a separately
+permuted model and a two-water path. Absolute tolerances are 1e-6 nm
+and 1e-6 radians. The comparison of formal charges in e is exact.
+
+The first version requires explicit nonperiodic evidence. Periodic
+replay is unsupported. No new detector run, chemistry assignment or
+coordinate edit is performed. The Recorda view retains the mapped
+scope and bounded discrepancies. Use `return_recorda=True` and inspect
+the operation with `recorda.inspect_operation`. Independent consumer
+reception remains open.
+
 ## Why
 
 Recompute only supplied occurrences and retain the closest ionic atom pair,
@@ -66,5 +110,3 @@ residuals and state the numerical comparison rule. Test permuted copies and
 repeated relations. Missing evidence and zero occurrences must remain distinct
 from agreement. A new detector search could reorder or omit the very rows
 under review.
-
-The proposed operation and its Recorda coverage remain pending.

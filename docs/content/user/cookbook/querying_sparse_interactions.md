@@ -538,3 +538,46 @@ unchanged. Successful edits invalidate analyses only on the edited structures,
 including evaluated-empty coverage. The executable examples in
 {ref}`Tutorial_Set_dihedral_angles` and {ref}`Tutorial_Shift_dihedral_angles`
 show an explicit block and rejection before publication.
+
+(cookbook-verify-interactions)=
+## Distinguish a changed threshold from a changed structure
+
+Build a two-ion control with one observation at 0.30 nm. Here the
+analysis, source and model share the same order. For a subset or
+permutation, use the actual {ref}`source maps <user-tools-saved-observations>`.
+
+```python
+import molsysmt as msm
+from molsysmt.native import MolSys
+model = MolSys(n_atoms=2)
+model.topology.atoms["atom_type"] = ["Na", "Cl"]
+msm.set(model, element="atom", formal_charge=[1, -1])
+xyz = [[[0., 0., 0.], [0.30, 0., 0.]]]
+model.structures.append(coordinates=msm.pyunitwizard.quantity(xyz, "nm"))
+result = msm.interactions.ionic.get_ionic_interactions(
+    model, "0.4 nm", pbc=False, assume_complete_connectivity=True,
+)
+page = result.to_page(limit=1)
+
+maps = dict(atom_map={0: 0, 1: 1}, structure_map={0: 0}, chemical_state_index=0)
+criteria = msm.interactions.check_declared_limits(page)
+replay = msm.interactions.check_stored_geometry(model, page, **maps)
+assert criteria["status"] == replay["status"] == "consistent"
+assert replay["rows"][0]["minimum_pair"]["source_atom_indices"] == [0, 1]
+
+moved = msm.copy(model)
+msm.set(moved, coordinates=msm.pyunitwizard.quantity([[[0., 0., 0.], [0.32, 0., 0.]]], "nm"))
+stale = msm.interactions.check_stored_geometry(moved, page, **maps)
+assert stale["status"] == "mismatch"
+assert abs(stale["rows"][0]["residuals"]["distance"] - 0.02) < 1e-12
+
+changed = result.to_page(limit=1)
+changed["parameters"]["distance_threshold"]["value"] = 0.2
+assert msm.interactions.check_declared_limits(changed)["status"] == "contradiction"
+assert msm.interactions.check_stored_geometry(model, changed, **maps)["status"] == "consistent"
+```
+
+Both structures meet the initial 0.40 nm distance limit. Only the first
+reproduces the stored distance. Tightening the declaration on a fresh page
+leaves that geometry unchanged. Occurrence indices let you refer both
+findings back to the saved analysis.

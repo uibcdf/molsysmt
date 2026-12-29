@@ -1,12 +1,12 @@
 ---
 summary: Check stored measurements against the exact detector definition without a molecular system.
 issue: MolI/molsysmt#787
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [interactions, ionic, hbonds]
-guard:
+guard: tests/interactions/test_saved_observations.py
 normative:
 blocked_by: []
 supersedes: []
@@ -54,8 +54,30 @@ for p in [page, changed]:
 
 The original and the changed copy both carry occurrence 0 at 0.30 nm. The
 original limit of 0.40 nm admits it. The changed limit of 0.20 nm contradicts
-it. The detector returned the correct original observation. The current public
-page reader exposes these values but does not perform this comparison.
+it. The detector returned the correct original observation.
+
+### Receiving checks on 29 December 2026
+
+Run the example above followed by the following checks.
+
+```python
+check = msm.interactions.check_declared_limits
+assert check(page)["status"] == "consistent"
+report = check(changed)
+assert report["status"] == "contradiction"
+assert report["rows"][0]["differences"][0]["field"] == "distance"
+```
+
+The [page check](../../molsysmt/interactions/check_declared_limits.py)
+accepts the native typed page. It leaves construction, persistence and
+paging unchanged. Rules and measurements stay independent of the active
+display units. The [tests](../../tests/interactions/test_saved_observations.py)
+exercise the strict and inclusive boundaries, invalid declarations,
+unsupported definitions, query order and Recorda reopening.
+The [real controls](stored_interaction_geometry.md#receiving-checks-on-29-december-2026)
+also passed with nm and pm. Both original pages met their declarations.
+Tightening only their saved distance threshold to 0.01 nm gave a
+contradiction while preserving exact participant correspondence.
 
 ## Why
 
@@ -68,4 +90,6 @@ neighbors under both nm and pm presentation. An empty page can establish
 declaration validity only. [Geometry replay](stored_interaction_geometry.md)
 needs a separate input and decision.
 
-The proposed operation and its Recorda coverage remain pending.
+Pass `return_recorda=True` for the journal view. The operation records
+the rule, count, occurrence scope and bounded differences. Independent
+MolSysSketcher reception remains open.

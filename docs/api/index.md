@@ -106,6 +106,7 @@ Functions that integrate MolSysMT with third-party libraries.
    physchem/api_physchem
    molecular_mechanics/api_molecular_mechanics
    hbonds/api_hbonds
+   interactions/api_saved_observations
    interactions/api_disulfides
    interactions/api_ionic
    interactions/api_pi_pi

@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 221 |
+| experimental | 223 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -347,6 +347,8 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Symbol | Stability | Lifecycle | Introduced |
 | --- | --- | --- | --- |
 | `molsysmt.interactions.cation_pi` | experimental | active | pre-1.0 |
+| `molsysmt.interactions.check_declared_limits` | experimental | active | pre-1.0 |
+| `molsysmt.interactions.check_stored_geometry` | experimental | active | pre-1.0 |
 | `molsysmt.interactions.disulfides` | experimental | active | 1.0.0 |
 | `molsysmt.interactions.halogen_bonds` | experimental | active | pre-1.0 |
 | `molsysmt.interactions.hbonds` | experimental | active | 1.0.0 |

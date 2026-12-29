@@ -8,6 +8,13 @@ Detectors retain their established outputs by default; both hydrogen-bond
 and the disulfide candidate detectors can also return an `Interactions` analysis
 explicitly.
 
+To inspect an existing observation, first request a bounded page.
+{func}`molsysmt.interactions.check_declared_limits` compares its recorded
+measurements with its thresholds. With explicit maps,
+{func}`molsysmt.interactions.check_stored_geometry` remeasures the
+participants in a linked structure. See
+{ref}`Checking saved observations <user-tools-saved-observations>`.
+
 The new experimental ionic detector returns sparse analyses by default, using
 selected-state formal-charge centers and an explicit minimum-distance cutoff.
 The experimental pi-pi detector uses declared aromatic rings, fitted planes,

@@ -2,7 +2,12 @@
 
 from importlib import import_module
 
+from .check_declared_limits import check_declared_limits
+from .check_stored_geometry import check_stored_geometry
+
 __all__ = [
+    "check_declared_limits",
+    "check_stored_geometry",
     "hbonds",
     "disulfides",
     "ionic",

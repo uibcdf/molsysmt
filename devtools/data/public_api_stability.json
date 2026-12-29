@@ -1901,6 +1901,20 @@
       "documentation": "devguide/api_surface.md",
       "contract_tests": "tests/interactions"
     },
+    "molsysmt.interactions.check_declared_limits": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "interactions",
+      "documentation": "docs/content/user/tools/interactions/result.md",
+      "contract_tests": "tests/interactions/test_saved_observations.py"
+    },
+    "molsysmt.interactions.check_stored_geometry": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "interactions",
+      "documentation": "docs/content/user/tools/interactions/result.md",
+      "contract_tests": "tests/interactions/test_saved_observations.py"
+    },
     "molsysmt.interactions.disulfides": {
       "stability": "experimental",
       "introduced": "1.0.0",
