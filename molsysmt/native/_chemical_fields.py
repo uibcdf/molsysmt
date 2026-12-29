@@ -47,6 +47,12 @@ def _column(table, name, positions, size):
     if name not in table:
         return [None] * size
     values = table[name] if positions is None else table[name].iloc[positions]
+    if isinstance(values.dtype, pd.StringDtype):
+        # A pandas string array can retain NumPy string scalars.
+        return [
+            value if value is None or type(value) is str else str(value)
+            for value in values.to_numpy(dtype=object, na_value=None)
+        ]
     return [
         None
         if pd.isna(value)
@@ -109,6 +115,8 @@ def project_fields(
         membership = membership(positions)
         # Mask unknown membership before indexing: -1 must never read the last row.
         known = membership >= 0
+        if known.all():
+            return column_values("components", attribute, membership, len(membership))
         output = [None] * len(membership)
         values = column_values(
             "components", attribute, membership[known], int(known.sum())

@@ -32,6 +32,8 @@ _PUBLIC_TO_NATIVE_ATOM_STATE = {
 
 def _hierarchy_values(item, parents, level, attribute):
     """Read scalar parent values while retaining unknown correspondence."""
+    if attribute == "index" and pd.api.types.is_integer_dtype(parents.dtype):
+        return parents.to_numpy(dtype=object, na_value=None).tolist()
     if attribute != "index":
         table = getattr(
             item,

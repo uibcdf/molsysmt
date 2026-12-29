@@ -886,7 +886,12 @@ def _coerce_native_scalars(value):
     if isinstance(value, np.generic):
         return value.item()
     if isinstance(value, list):
-        return [_coerce_native_scalars(item) for item in value]
+        # Parent indices often arrive as a complete column of native integers.
+        # Still normalize mixed rows, nested relations and NumPy scalars.
+        return [
+            item if item is None or type(item) is int else _coerce_native_scalars(item)
+            for item in value
+        ]
     if isinstance(value, tuple):
         return tuple(_coerce_native_scalars(item) for item in value)
     if isinstance(value, set):

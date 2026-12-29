@@ -54,6 +54,15 @@ def _membership(item, state, positions=None):
     return values
 
 
+def _component_indices(members):
+    """Return Python indices and map only missing memberships to None."""
+    missing = members < 0
+    if missing.any():
+        members = members.astype(object)
+        members[missing] = None
+    return members.tolist()
+
+
 def system(item, attribute):
     """Separate collection inventory from selected-state declarations/counts."""
     if attribute == "n_atoms":
@@ -80,6 +89,8 @@ def project(item, element, attribute, selected="all"):
             return count(item, element)
         if element == "atom" and attribute == "n_components":
             return count(item, "component")
+        if element == "atom" and attribute == "component_index":
+            return _component_indices(_membership(item, item._resolve_chemical_state()))
     positions = indices(item, element, selected)
     if positions is None:
         return None
@@ -109,7 +120,7 @@ def project_arrays(
         if attribute in {"component_index", "n_components"}:
             members = membership(positions)
             if attribute == "component_index":
-                return [int(value) if value >= 0 else None for value in members]
+                return _component_indices(members)
             return int(len(np.unique(members[members >= 0])))
         bond_pairs = pairs()
         if attribute == "n_bonds":
