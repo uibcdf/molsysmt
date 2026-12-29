@@ -2022,3 +2022,32 @@ unrequested inference and the borrowed handler's lifetime. Across
 plain, compressed, text and handler inputs, 1I6C produced the same
 39 groups and the requested atom positions `[611, 1, 611]` for models
 `[9, 0, 9]`. Each file cursor holds the whole ensemble in memory.
+
+## Native access on 29 December 2026
+
+In [bafe2ce37](https://git.uibcdf.org/MolI/molsysmt/commit/bafe2ce372b4375447e2f15a161f25a196a30b32)
+a group can expose several components and apply the full requested
+label to every affected row. Conflicting labels are rejected before
+the field changes. Recorda associates the requested stable rows with
+the edited chemical rows.
+
+[3421b2690](https://git.uibcdf.org/MolI/molsysmt/commit/3421b269031b2cb2afd8d941aadc22a7a6537d2c)
+restores both axes for a selected builder copy. Previously even a
+request for two out of three atoms returned all three. The
+[three destinations](../forms_and_conversions.md#preserving-staged-builder-data)
+distinguish a staged declaration from a finalized system. Direct
+molecule membership without groups now survives a builder query.
+The builder delegates 39 existing getters to Topology and borrows the
+joined domains for the remaining 57 missing element and field pairs.
+The [controls](../../tests/form/molsysmt_MolSysBuilder/test_cross_domain_access.py)
+include a nonreference state, null types, vacancies, edits, both cursors
+and reopening the conversion record. A separate control verifies that
+Topology refuses all 37 requests that need the component axis.
+
+The focused offline selection passed 4,710 tests with 66 warnings under
+Python 3.14 and pytest-receptor. The inventory now counts 261 partial
+field declarations, down from 302, and 50 inventory and 55 structure
+cursor candidates. It still counts 541 setter candidates. Of 602
+conversion directions, 584 have an assigned execution plan. Review the
+ChemicalStates and ChemicalStatesDict entries next. Keep standalone
+state queries distinct from projections requiring explicit stable context.

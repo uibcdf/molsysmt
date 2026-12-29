@@ -12,12 +12,44 @@ follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
 **Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
-with the 41 partial element declarations in `molsysmt.MolSysBuilder`
-and 37 in `molsysmt.Topology`. These counts identify candidates for
-verification. Some attributes make sense only on specific axes. Apply the
+with `molsysmt.ChemicalStates` and its dictionary. Each has 14 partial
+declarations. Check atom neighbors and component bond incidence against
+the selected state. Stable parents require explicit Topology context.
+Then check the component-axis exclusions on FASTA, PIR and UniProt.
+Each of these sequence forms has 21 partial declarations. Apply the
 [four checks](forms_and_conversions.md#four-checks-per-form) to each
 form and revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches. The final pair remains on hold.
+
+#### Native access on 29 December 2026
+
+[Cross-domain controls](../tests/form/molsysmt_MolSysBuilder/test_cross_domain_access.py)
+cover the 57 missing element and field combinations behind 41 partial
+builder declarations. All 98 builder declarations now have a direct
+read route on each advertised axis. The 37 partial Topology entries
+are all component queries. [Each is refused](../tests/form/molsysmt_Topology/test_chemical_state_attributes.py)
+even when the topology belongs to a MolSys. Keep that ownership boundary.
+The registry still shows 261 partial declarations across 99 forms.
+An available route alone does not establish numerical correctness.
+
+The [staged copy](forms_and_conversions.md#preserving-staged-builder-data)
+now applies both selections and retains pending reconstruction. Stable
+reads share Topology, including direct membership without groups. The
+[component join](native_queries.md#joining-components-with-stable-inventories)
+preserves vacant rows and resolves repeated labels by position. The
+[group assignment controls](../tests/form/molsysmt_MolSys/test_component_assignments.py)
+check edits and their Recorda evidence.
+
+On [3421b2690](https://git.uibcdf.org/MolI/molsysmt/commit/3421b269031b2cb2afd8d941aadc22a7a6537d2c),
+4,710 focused tests passed with 66 warnings. The selection covered
+native access, dictionary fallbacks, conversion, Recorda and doctests.
+It includes two rectangular selections that failed in an intermediate
+pandas implementation and now preserve their original shape.
+
+[The galectin replay](pending_proposals/frozen_hydration_sites.md)
+for [#816](https://git.uibcdf.org/MolI/molsysmt/issues/816) reproduces
+the 10,980 held-out center assignments from the supplied aligned
+positions. Fitting and imaging from the source trajectory remain open.
 
 #### Recorda on 29 December 2026
 
@@ -41,6 +73,17 @@ on 314,568 HP35 atoms took a median 184 ms in [9c8625639](https://git.uibcdf.org
 against 1,572 ms on the consumer baseline. The six lists matched in
 order, length, scalar types and content. These figures exclude loading
 the file and sending or displaying the result.
+
+In a [separate MolSysViewer comparison](https://git.uibcdf.org/MolI/molsysviewer/src/commit/b03d1d482b48a706b33b89d4b32af550ee1c6c4e/devguide/performance/hp35_sender_20261229.md#receiving-the-faster-projections),
+MolSysViewer stayed at `665d8dbf` while MolSysMT changed from `77bb6c10f`
+to `9c8625639`. The median binary send time dropped from 2,578.7 to
+1,228.5 ms across three fresh processes per revision. Median peak memory
+was 997.0 and 997.4 MiB. The event sequence, topology digest, ten sets
+of coordinates and boxes matched. The interval with immediate
+acknowledgement excludes file access, network latency and rendering.
+The 11 files in the shared
+receipt matched manifest SHA-256
+`663e00d9c32dd64718291ccc0c846590418ce70ae36bce7c9f3ddcc4dda3bace`.
 
 #### H5MSM inventory and two distinct costs on 28 December 2026
 
