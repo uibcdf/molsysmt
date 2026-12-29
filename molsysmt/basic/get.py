@@ -896,6 +896,12 @@ def _coerce_ids_to_string(value):
 
     if value is None:
         return None
+    # Native tables often deliver an entire column of normalized labels.
+    # Keep NumPy's conversion for NUL padding and non-Python scalars.
+    if type(value) is list and all(
+        item is None or (type(item) is str and "\0" not in item) for item in value
+    ):
+        return value.copy()
     if (
         is_iterable(value)
         and (not isinstance(value, np.ndarray) or value.ndim > 0)

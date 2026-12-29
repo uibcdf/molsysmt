@@ -43,6 +43,9 @@ def _hierarchy_values(item, parents, level, attribute):
             }[level],
         )
         parents = parents.map(table[level + "_" + attribute])
+        if isinstance(parents.dtype, pd.StringDtype):
+            # Preserve the mapped order and let the column apply its null mask.
+            return parents.to_numpy(dtype=object, na_value=None).tolist()
     return [
         None if pd.isna(value) else int(value) if attribute == "index" else value
         for value in parents
