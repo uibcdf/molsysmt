@@ -124,6 +124,9 @@ ARGUMENT_DIGESTERS = {
     "include_hydrogens": lambda include_hydrogens, caller=None: _boolean(
         include_hydrogens, "include_hydrogens", caller
     ),
+    "pair_minima": lambda pair_minima, caller=None: _boolean(
+        pair_minima, "pair_minima", caller
+    ),
     "pbc": digest_pbc,
     "max_witnesses": lambda max_witnesses, caller=None: _integer(
         max_witnesses, "max_witnesses", caller

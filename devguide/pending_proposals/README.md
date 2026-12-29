@@ -92,7 +92,7 @@ Entries carrying front matter under
 - [`enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md`](enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md) — [#229](https://github.com/uibcdf/molsysmt/issues/229) — Enumerate ligand tautomers and stereoisomers as explicit chemical states *(inspected)*
   Blocked by uibcdf/molsysmt#220.
 
-### Partially resolved (28)
+### Partially resolved (29)
 
 - [`add_pdbqt_file_and_string_forms_with_molsys_conversion.md`](add_pdbqt_file_and_string_forms_with_molsys_conversion.md) — [#214](https://github.com/uibcdf/molsysmt/issues/214) — Add PDBQT file and string forms with MolSys conversion *(reproduced)*
 - [`add_sdf_file_form_with_molsys_conversion.md`](add_sdf_file_form_with_molsys_conversion.md) — [#215](https://github.com/uibcdf/molsysmt/issues/215) — Add SDF file form with MolSys conversion *(reproduced)*
@@ -123,6 +123,7 @@ Entries carrying front matter under
 - [`remove_avoidable_biopython_dependencies_from_core_sequence_operations.md`](remove_avoidable_biopython_dependencies_from_core_sequence_operations.md) — [#243](https://github.com/uibcdf/molsysmt/issues/243) — Remove avoidable Biopython dependencies from core sequence operations *(reproduced)*
 - [`runtime_dependency_api_floors.md`](runtime_dependency_api_floors.md) — [#524](https://github.com/uibcdf/molsysmt/issues/524) — Ground runtime dependency floors and restrictions in consumed APIs. *(measured)*
 - [`standard_residue_side_chain_reconstruction.md`](standard_residue_side_chain_reconstruction.md) — [#327](https://github.com/uibcdf/molsysmt/issues/327) — Reconstruct ambiguous standard-residue side chains with explicit geometric evidence *(measured)*
+- [`steric_pair_minima.md`](steric_pair_minima.md) — [#821](https://git.uibcdf.org/MolI/molsysmt/issues/821) — Measure limiting distance ratios and hydrogen distances independently of signed-overlap ranking. *(measured)*
 - [`wrapped_harmonic_restraints.md`](wrapped_harmonic_restraints.md) — [#782](https://git.uibcdf.org/MolI/molsysmt/issues/782) — Support detached wrapped harmonic torsions with per-quartet flat widths. *(measured)*
 
 <!-- /generated -->

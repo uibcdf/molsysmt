@@ -793,6 +793,12 @@ roles in `overlapping_group_indices` for the full set of hits. Read
 `n_pairs_evaluated` alongside the excluded and unassessed counts by reason
 before interpreting zero hits.
 
+For a series of structures, request `pair_minima=True` at each
+`structure_index`. The limiting atom indices can change even on a stable
+topology. The report retains these pairs when `max_witnesses=0`. See the
+{ref}`steric screen <Tutorial_Get_steric_overlaps>` for the heavy-atom
+ratio and the separate distance involving hydrogen.
+
 Geometric radii are derived on demand. The default `vdw` definition assigns
 one radius per element. The `protor` option uses the protein environment
 and implicit hydrogen volumes. Use `include_hydrogens=False` and inspect

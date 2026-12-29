@@ -185,7 +185,7 @@ pair = msm.merge([unit, unit])
 n = len(unit.topology.atoms)
 screen = msm.structure.get_steric_overlaps(
     pair, list(range(n)), list(range(n, 2*n)), include_hydrogens=False,
-    overlap_threshold="0.4 angstrom", max_witnesses=4,
+    overlap_threshold="0.4 angstrom", max_witnesses=4, pair_minima=True,
 )
 assert screen["status"] == "evaluated"
 assert screen["n_pairs_evaluated"] > 0
@@ -193,11 +193,15 @@ assert screen["n_pairs_unassessed"] == sum(screen["n_pairs_unassessed_by_reason"
 assert screen["witnesses_truncated"]
 assert screen["n_overlaps"] > len(screen["witnesses"])
 assert screen["witnesses"][0]["distance_nm"] == 0
+assert screen["pair_minima"]["minimum_heavy_atom_ratio"]["distance_ratio"] == 0
+assert screen["pair_minima"]["minimum_hydrogen_distance"] is None
 groups = screen["overlapping_group_indices"]
 affected = sorted(set(groups["A"]).union(groups["B"]))
 assert len(affected) > 2 * len(screen["witnesses"])
 ```
 
+In this control the copies coincide and the minimum ratio is zero. We
+excluded hydrogen atoms, so there is no measured distance involving H.
 Keep the report with the placed geometry. The full group lists can guide a
 subsequent selection even when the witness list is empty. A missing radius
 makes coverage partial. The calling protocol decides which groups to inspect

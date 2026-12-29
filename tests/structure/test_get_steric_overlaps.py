@@ -112,6 +112,10 @@ def test_inclusive_threshold_and_periodic_box(peptide):
     with pytest.raises(ArgumentError):
         screen(peptide, [8], [10], pbc=True)
     peptide.structures.box = puw.quantity(np.eye(3)[None], "nm")
+    across = screen(peptide, [10], [8], pbc=True, pair_minima=True, max_witnesses=0)
+    closest = across["pair_minima"]["minimum_heavy_atom_ratio"]
+    assert closest["distance_nm"] == pytest.approx(0.3)
+    assert closest["atom_indices"] == [10, 8]
     report = screen(peptide, [8], [10], pbc=True, overlap_threshold="0.4 angstrom")
     assert report["overlap_threshold_nm"] == pytest.approx(0.04)
     assert report["length_unit"] == "nm" and report["comparison"] == ">="
@@ -128,6 +132,88 @@ def test_inclusive_threshold_and_periodic_box(peptide):
     assert cartesian["n_pairs_evaluated"] == 1 and cartesian["n_overlaps"] == 0
     assert not cartesian["witnesses_truncated"]
     assert cartesian["overlapping_group_indices"] == {"A": [], "B": []}
+
+
+@pytest.mark.parametrize("tile", [1, 2, 384])
+def test_limiting_pairs_use_all_evaluated_distances_before_threshold(tile, monkeypatch):
+    from molsysmt.structure import _steric
+
+    monkeypatch.setattr(_steric, "_TILE", tile)
+    builder = msm.MolSysBuilder()
+    for element in ["C", "C", "O", "H", "O"]:
+        builder.add_atom(atom_type=element, atom_name=element)
+    builder.add_group(list(range(5)), group_name="LIG")
+    xyz = np.zeros((2, 5, 3))
+    xyz[:, :, 0] = [[0, 0.24, 0.224, 0.202, -0.224], [0, 0.51, 0.7, 0.48, -0.7]]
+    builder.set_coordinates(puw.quantity(xyz, "nm"))
+    system = builder.build()
+    axes = ([0], [4, 3, 2, 1])
+    baseline = screen(system, *axes, max_witnesses=1)
+    assert "pair_minima" not in baseline
+    assert baseline["witnesses"][0]["atom_indices"] == [0, 1]
+    extended = screen(system, *axes, pair_minima=True, max_witnesses=1)
+    minima = extended.pop("pair_minima")
+    assert extended == baseline
+    assert minima["minimum_distance_ratio"] == minima["minimum_heavy_atom_ratio"]
+    heavy = minima["minimum_heavy_atom_ratio"]
+    assert heavy["atom_indices"] == [0, 2]
+    assert heavy["radii_nm"] == pytest.approx([0.17, 0.152])
+    assert heavy["radius_sum_nm"] == pytest.approx(0.322)
+    assert heavy["distance_ratio"] == pytest.approx(0.224 / 0.322)
+    assert minima["minimum_hydrogen_distance"]["atom_indices"] == [0, 3]
+    assert minima["n_heavy_atom_pairs_evaluated"] == 3
+    assert minima["n_hydrogen_pairs_evaluated"] == 1
+    for index in [1, 0, 1]:
+        report = screen(
+            system,
+            *axes,
+            structure_index=index,
+            pair_minima=True,
+            max_witnesses=0,
+            overlap_threshold="1 nm",
+        )
+        assert report["structure_index"] == index
+        assert report["n_overlaps"] == 0 and report["witnesses"] == []
+        if index == 0:
+            assert report["pair_minima"] == minima
+        else:
+            limiting = report["pair_minima"]["minimum_distance_ratio"]
+            assert limiting["atom_indices"] == [0, 1]
+            assert limiting["distance_ratio"] == pytest.approx(1.5)
+            assert limiting["overlap_nm"] == pytest.approx(-0.17)
+    np.testing.assert_array_equal(puw.get_value(system.structures.coordinates), xyz)
+
+
+def test_minima_partition_exclusions_unassessed_and_hydrogen_only(peptide):
+    peptide.topology.atoms.loc[19, "atom_type"] = "X"
+    report = screen(
+        peptide,
+        [6],
+        [19, 8, 10, 14],
+        pair_minima=True,
+        exclude_bonded_within=1,
+        excluded_pairs=[[6, 10]],
+        exception_pairs=[[6, 14]],
+        max_witnesses=0,
+    )
+    assert report["status"] == "partial"
+    assert report["n_pairs_excluded"] == 2
+    assert report["n_pairs_unassessed_by_reason"]["unsupported_radius"] == 1
+    assert report["n_pairs_evaluated"] == 1
+    minima = report["pair_minima"]
+    assert minima["minimum_heavy_atom_ratio"] is None
+    assert minima["minimum_distance_ratio"] == minima["minimum_hydrogen_distance"]
+    assert minima["minimum_distance_ratio"]["exception"]
+    assert minima["minimum_distance_ratio"]["atom_indices"] == [6, 14]
+    empty = screen(peptide, [6], [19, 8, 10], exclude_bonded_within=3, pair_minima=True)
+    assert empty["pair_minima"] == dict(
+        n_heavy_atom_pairs_evaluated=0,
+        n_hydrogen_pairs_evaluated=0,
+        minimum_distance_ratio=None,
+        minimum_heavy_atom_ratio=None,
+        minimum_hydrogen_distance=None,
+    )
+    json.dumps(empty, allow_nan=False)
 
 
 def test_bond_paths_through_unselected_atoms_and_hydrogen_filter(peptide):
@@ -292,6 +378,7 @@ def test_two_chains_and_independent_distances_on_trp_cage():
         {"exclude_bonded_within": 4},
         {"structure_index": True},
         {"max_witnesses": -1},
+        {"pair_minima": "true"},
         {"radius_definition": "unknown"},
     ],
 )
@@ -430,10 +517,15 @@ def test_protor_recorda_reopens_without_duplicate_assignments(
         radius_definition="protor",
         include_hydrogens=False,
         max_witnesses=0,
+        pair_minima=True,
         return_recorda=True,
     )
     assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
     facts = view.operations[0]["outputs"]["steric_overlaps"]["radius_assignment"]
+    minima = view.operations[0]["outputs"]["steric_overlaps"]["pair_minima"]
+    assert minima == report["pair_minima"]
+    assert minima["minimum_hydrogen_distance"] is None
+    assert minima["minimum_distance_ratio"] == minima["minimum_heavy_atom_ratio"]
     calls = [
         op
         for op in view.operations

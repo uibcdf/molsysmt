@@ -83,6 +83,59 @@ def radius_receipt(report):
     }
 
 
+class _PairMinima:
+    """Reduce the evaluated distance tiles before the signed-overlap filter."""
+
+    def __init__(self, elements):
+        self.hydrogen = np.isin(elements, ["H", "D", "T"])
+        self.n_hydrogen = 0
+        self.best = {
+            "minimum_distance_ratio": None,
+            "minimum_heavy_atom_ratio": None,
+            "minimum_hydrogen_distance": None,
+        }
+
+    def update(self, a, b, keep, distances, sums):
+        involves_h = self.hydrogen[a, None] | self.hydrogen[b]
+        with_h = keep & involves_h
+        self.n_hydrogen += int(with_h.sum())
+        ratios = distances / sums
+        for key, values, mask in (
+            ("minimum_distance_ratio", ratios, keep),
+            ("minimum_heavy_atom_ratio", ratios, keep & ~involves_h),
+            ("minimum_hydrogen_distance", distances, with_h),
+        ):
+            if not mask.any():
+                continue
+            # The sorted axes give row-major argmin the same tie rule as
+            # the lexicographic comparison between tiles.
+            pos = np.argmin(np.where(mask, values, np.inf))
+            row, col = divmod(int(pos), len(b))
+            candidate = (
+                float(values[row, col]),
+                int(a[row]),
+                int(b[col]),
+                float(distances[row, col]),
+                float(sums[row, col]),
+            )
+            if self.best[key] is None or candidate < self.best[key]:
+                self.best[key] = candidate
+
+    def report(self, screen, n_evaluated):
+        result = dict(
+            n_heavy_atom_pairs_evaluated=n_evaluated - self.n_hydrogen,
+            n_hydrogen_pairs_evaluated=self.n_hydrogen,
+        )
+        for key, best in self.best.items():
+            if best is None:
+                result[key] = None
+                continue
+            _, i, j, distance, total = best
+            result[key] = screen._witness(i, j, distance, total - distance)
+            result[key].update(radius_sum_nm=total, distance_ratio=distance / total)
+        return result
+
+
 class StericScreen:
     """Share the same radii, fixed selections and exclusions across trial poses."""
 
@@ -314,7 +367,7 @@ class StericScreen:
                     )
                 yield a, b, keep, distances
 
-    def evaluate(self, xyz):
+    def evaluate(self, xyz, *, pair_minima=False):
         from itertools import islice
 
         has_radius = np.isfinite(self.radii)
@@ -344,6 +397,7 @@ class StericScreen:
         groups = set()
         affected = {"A": set(), "B": set()}
         top = []
+        minima = _PairMinima(self.elements) if pair_minima else None
         for a, b, keep, distances in self._tiles(xyz, left, right):
             finite = np.isfinite(distances)
             if not finite.all():
@@ -351,7 +405,10 @@ class StericScreen:
                 keep &= finite
                 if not keep.any():
                     continue
-            overlap = self.radii[a, None] + self.radii[b] - distances
+            sums = self.radii[a, None] + self.radii[b]
+            if minima is not None:
+                minima.update(a, b, keep, distances, sums)
+            overlap = np.subtract(sums, distances, out=sums)
             n_eval += int(keep.sum())
             peak = float(np.max(overlap, where=keep, initial=-np.inf))
             maximum = peak if maximum is None else max(peak, maximum)
@@ -403,7 +460,7 @@ class StericScreen:
         blocked = (
             (i, j) for i in sorted(self.excluded) for j in sorted(self.excluded[i])
         )
-        return dict(
+        report = dict(
             **self.settings,
             status="partial" if any(missing.values()) or bad_distances else "evaluated",
             n_pairs_evaluated=n_eval,
@@ -428,3 +485,6 @@ class StericScreen:
             ],
             excluded_witnesses_truncated=excluded > self.cap,
         )
+        if minima is not None:
+            report["pair_minima"] = minima.report(self, n_eval)
+        return report

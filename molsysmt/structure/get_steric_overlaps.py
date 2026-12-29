@@ -79,6 +79,7 @@ def get_steric_overlaps(
     mobile_selection=None,
     pbc=False,
     max_witnesses=100,
+    pair_minima=False,
     syntax="MolSysMT",
     skip_digestion=False,
     return_recorda=False,
@@ -114,6 +115,9 @@ def get_steric_overlaps(
         Use minimum-image distances in the supplied periodic box.
     max_witnesses : int, default=100
         Maximum number of examples per list. Counts cover the full domain.
+    pair_minima : bool, default=False
+        Return limiting pairs over the entire evaluated domain, independently
+        of the overlap threshold and witness limit.
     syntax : str, default='MolSysMT'
         Selection syntax for string expressions.
     skip_digestion : bool, default=False
@@ -145,6 +149,16 @@ def get_steric_overlaps(
     equality. ``max_overlap_nm`` covers all evaluated pairs before thresholding
     and can be negative. It is None exactly when ``n_pairs_evaluated`` is zero.
 
+    With ``pair_minima=True``, the additional ``pair_minima`` dictionary reports
+    ``minimum_distance_ratio`` over all evaluated pairs and
+    ``minimum_heavy_atom_ratio`` over pairs without H, D or T. Both minimize
+    distance divided by the radius sum. ``minimum_hydrogen_distance`` minimizes
+    distance in nm over pairs with at least one H, D or T. Each minimum is a
+    witness with ``radius_sum_nm`` and dimensionless ``distance_ratio``, or None
+    for an empty domain. Exact ties use the lowest oriented atom indices.
+    The counts ``n_heavy_atom_pairs_evaluated`` and ``n_hydrogen_pairs_evaluated``
+    partition the evaluated pairs. Check coverage before interpreting minima.
+
     Explicit exclusions take precedence over bond paths. Of the remaining
     pairs, those lacking a radius, finite coordinates or both are counted
     separately. A nonfinite distance also leaves a pair unassessed.
@@ -171,6 +185,9 @@ def get_steric_overlaps(
     >>> excluded = msm.structure.get_steric_overlaps(system, [0], [1], excluded_pairs=[[0, 1]])
     >>> excluded["n_pairs_evaluated"], excluded["max_overlap_nm"]
     (0, None)
+    >>> check = msm.structure.get_steric_overlaps(system, [0], [1], pair_minima=True, max_witnesses=0)
+    >>> check["pair_minima"]["minimum_distance_ratio"]["atom_indices"]
+    [0, 1]
 
     .. admonition:: User guide
 
@@ -194,7 +211,7 @@ def get_steric_overlaps(
         max_witnesses=max_witnesses,
         syntax=syntax,
     )
-    report = screen.evaluate(screen.xyz)
+    report = screen.evaluate(screen.xyz, pair_minima=pair_minima)
     if captures_outputs():
         _record(report)
     return report

@@ -67,6 +67,50 @@ Cartesian positions as supplied. The report records `radius_definition`,
 is `as_supplied`. Setting `include_hydrogens=False` removes H, D and T before
 forming pairs and records `heavy_atoms_only`.
 
+## Find the limiting pair in each structure
+
+Which two atoms are closest relative to their size? Divide distance by
+the sum of their radii. A carbon pair at 0.240 nm overlaps by 0.100 nm
+and has a ratio of 0.706. A carbon and an oxygen at 0.224 nm overlap by
+0.098 nm and have a smaller ratio of 0.696. Keeping only the largest
+overlap would lose the second pair.
+
+Request the minima in the order you need. The screen uses the assigned
+state, exclusions and periodic convention of each call. Set `pbc=True`
+when a periodic box applies.
+
+```python
+indices = range(system.structures.n_structures)
+rows = [
+    msm.structure.get_steric_overlaps(
+        system, 'group_index == 1', 'group_index == 2',
+        structure_index=i, exclude_bonded_within=3,
+        pair_minima=True, max_witnesses=0,
+    )
+    for i in indices
+]
+for row in rows:
+    limits = row["pair_minima"]
+    assert (limits["n_heavy_atom_pairs_evaluated"]
+            + limits["n_hydrogen_pairs_evaluated"] == row["n_pairs_evaluated"])
+    closest = limits["minimum_heavy_atom_ratio"]
+    if closest is not None:
+        print(row["structure_index"], row["status"], closest["atom_indices"],
+              closest["distance_nm"], closest["radii_nm"], closest["distance_ratio"])
+```
+
+`minimum_distance_ratio` considers all evaluated pairs.
+`minimum_heavy_atom_ratio` excludes pairs involving H, D or T.
+`minimum_hydrogen_distance` minimizes distance in nm for the complementary
+pairs. Each result carries both measurements, including when all spheres
+are separated. Exact ties favor the lowest oriented pair of indices.
+
+An empty domain gives `None` for that minimum. Check the counts of
+excluded and unassessed pairs. A missing radius or invalid coordinate
+can leave a smaller ratio unknown. With two source systems, first place
+them on a common coordinate and atom axis and keep the occurrence maps
+from {func}`molsysmt.merge` to recover the original indices.
+
 ## Compare protein radii
 
 Use the same structure, atom selections and exclusions to isolate the effect

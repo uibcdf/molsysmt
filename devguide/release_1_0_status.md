@@ -11,15 +11,7 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Check [#821](https://git.uibcdf.org/MolI/molsysmt/issues/821)
-against [PharmacophoreMT's mapped pairs](https://git.uibcdf.org/MolI/molsysmt/issues/821#issuecomment-22080).
-The minimum distance divided by the sum of the radii can occur
-outside a truncated list ranked by signed overlap. Check every
-eligible pair even when none overlap. Preserve source roles, periodic
-images, exclusions and the distinction between absent and unassessed
-pairs. Keep the minimum involving hydrogen separate.
-
-Then return to the [water-site replay](pending_proposals/frozen_hydration_sites.md)
+**Next batch.** Return to the [water-site replay](pending_proposals/frozen_hydration_sites.md)
 for [#816](https://git.uibcdf.org/MolI/molsysmt/issues/816). Recover the
 image and alignment convention from the original trajectory and fit
 centers on a separate subset without contact labels. Keep unassessed
@@ -32,6 +24,13 @@ component-axis refusals on Biopython structures and CRD files and
 compare the remaining provider inventory cursors with their native
 counterparts. Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### Limiting pairs on 29 December 2026
+
+The [#821 replay](pending_proposals/steric_pair_minima.md) matched the
+twelve mapped limiting pairs in six conformations with zero listed overlap
+witnesses. All 59 focused steric, rotamer and docstring checks passed.
+Consumer reception remains open.
 
 #### Unit-bearing box arrays on 29 December 2026
 
