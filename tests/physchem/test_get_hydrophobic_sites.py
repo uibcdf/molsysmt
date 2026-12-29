@@ -65,3 +65,24 @@ def test_caps_are_checked_before_selection_and_unknown_method_fails():
         msm.physchem.get_hydrophobic_sites(molecule, selection=[0], max_matches=2)
     with pytest.raises(msm.ArgumentError):
         msm.physchem.get_hydrophobic_sites(molecule, method="prolif")
+
+
+@pytest.mark.parametrize("indexed_h", [False, True])
+def test_carbon_bound_methyl_comparison_keeps_the_reference_definition(indexed_h):
+    # Propane, O/N-linked methyls, cationic neighbor, toluene and a carbonyl.
+    graph = Chem.MolFromSmiles("CCC.COC.CNC.C[CH2+].Cc1ccccc1.CC=O")
+    if indexed_h:
+        graph = Chem.AddHs(graph)
+    source = msm.convert(graph, to_form="molsysmt.MolSys")
+    rule = "[C;X4;H3;+0;$([C]-[C;X4;+0])]"
+    match = msm.chemical_states.get_substructure_matches
+    result = match(source, rule)
+    assert result["method"] == "rdkit_uniquified_smarts"
+    assert result["matches"][0].tolist() == [[0], [2]]
+    # Only the terminal carbon participates, even when its neighbor is unselected.
+    single = match(source, rule, selection=[2])
+    assert single["matches"][0].tolist() == [[2]]
+    assert single["selection_atom_indices"].tolist() == [2]
+    sites = msm.physchem.get_hydrophobic_sites(source)
+    assert sites["method"] == "smarts_hydrophobic_atoms"
+    assert sites["hydrophobic_atom_indices"].tolist() == [1, 12, 13, 14, 15, 16, 17]

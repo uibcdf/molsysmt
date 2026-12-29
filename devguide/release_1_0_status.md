@@ -194,6 +194,20 @@ floor changed. Installed-package qualification remains separate.
 
 #### Incoming requests on 28 and 29 December 2026
 
+[PharmacophoreMT #209](https://git.uibcdf.org/MolI/pharmacophoremt/issues/209)
+raised [#822](https://git.uibcdf.org/MolI/molsysmt/issues/822). The
+[comparison](../docs/content/user/tools/physchem/get_hydrophobic_sites.ipynb)
+uses a separate single-atom SMARTS query on the full graph. It requires
+a neutral terminal CH₃ linked to a neutral four-connected aliphatic carbon.
+The [control](../tests/physchem/test_get_hydrophobic_sites.py)
+covers counted and indexed hydrogens. Using the four original CIF files
+in the shared `phmt-fkbp51-water-20261229.JE4ugp8f/input` capture after
+checking SHA256SUMS, this rule found CBA in 7APW A and both CAY and CBC
+in 7APS A and B. Only CAY remains on the requested single-atom selection.
+The ProLIF profile still excludes CBA and CAY and recognizes CBG and CAV.
+An independently named site profile remains a proposal. The comparison
+alone establishes neither water displacement nor an energetic effect.
+
 [AlloMT's question about the CPU solver](archive/resolved_bugs/least_rmsd_solver_credit.md)
 led to [62fad61f3](https://git.uibcdf.org/MolI/molsysmt/commit/62fad61f3e00a2266c5f8c5661ed5b0fc086f016).
 The public description and Recorda now distinguish the unweighted
