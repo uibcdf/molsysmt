@@ -66,6 +66,23 @@ in a selection, and the Python scalar types of list entries. Bulk reads
 and individual attributes must agree. The [projection tests](../tests/basic/get/test_atom_projections.py)
 exercise both the native and universal interfaces, including a change of state.
 
+## Components by group
+
+For a MolSys, resolve the stable group members and read their known
+component positions in the selected chemical state. Count each position
+once per group. Return None, one scalar or a list in ascending component
+order for zero, one or several known rows, respectively. Project labels
+in that order, including repeated or missing labels. An empty group
+retains its position and a zero count. A positive count alone cannot
+establish complete membership.
+
+When assigning a label through groups, expand each value to its member
+atoms and stage all assignments for that field with ChemicalStates.
+One component shared by several groups can only receive one label.
+Reject unknown membership, empty groups or conflicting labels before
+publishing the field. Assignments to `component_index` edit atom membership
+itself and may clear it. See the [group controls](../tests/form/molsysmt_MolSys/test_component_assignments.py).
+
 ## Incident and internal bonds
 
 Read parent membership from the native owner and pairs from the selected

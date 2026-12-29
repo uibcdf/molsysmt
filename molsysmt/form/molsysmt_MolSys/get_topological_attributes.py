@@ -3,7 +3,6 @@ from collections import defaultdict
 from itertools import chain
 
 import numpy as np
-import pandas as pd
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
@@ -2256,219 +2255,129 @@ def get_group_type_from_group(item, indices="all", skip_digestion=False):
     return aux_get(item.topology, indices=indices, skip_digestion=True)
 
 
+def _group_component_rows(item, indices):
+    """Keep the group axis even for vacant groups and unknown atom memberships."""
+    members = get_component_index_from_atom(item, skip_digestion=True)
+    if members is None:
+        return None
+    groups = get_atom_index_from_group(item, indices=indices, skip_digestion=True)
+    return [
+        sorted({members[i] for i in atoms if members[i] is not None})
+        for atoms in groups
+    ]
+
+
+def _group_component_values(item, indices, read_labels):
+    """Project labels by component position so equal labels remain distinct."""
+    rows = _group_component_rows(item, indices)
+    if rows is None:
+        return None
+    if read_labels is not None:
+        labels = read_labels(item, skip_digestion=True)
+        if labels is None:
+            return None
+        rows = [[labels[i] for i in row] for row in rows]
+    return [row if len(row) > 1 else row[0] if row else None for row in rows]
+
+
 @arg_digest(form=form)
 def get_component_index_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting component index from group in form molsysmt.MolSys.
-
+    """Getting component indices for each selected group.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        System with stable groups and state-local component membership.
+    indices : 'all' or array-like of int, default='all'
+        Group positions in query order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list or None
+        One value per group, or a list in component index order when
+        multiple components occur. Groups without known membership give
+        None. The field is unavailable without a chemical domain.
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    if indices == "all":
-        from molsysmt.form.molsysmt_MolSys.get_topological_attributes import (
-            get_n_groups_from_system,
-        )
-
-        n_groups = get_n_groups_from_system(item)
-        indices = range(n_groups)
-    aux_dict = {ii: set() for ii in indices}
-    for atom_index, group_index in enumerate(group_index_from_atom):
-        if group_index in aux_dict:
-            aux_dict[group_index].add(component_index_from_atom[atom_index])
-    output = []
-    for ii in indices:
-        val = aux_dict[ii]
-        clean_val = [int(jj) for jj in val if jj is not None and (not pd.isna(jj))]
-        if clean_val:
-            output.append(clean_val[0])
-        else:
-            output.append(None)
-    return output
+    return _group_component_values(item, indices, None)
 
 
 @arg_digest(form=form)
 def get_component_id_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting component id from group in form molsysmt.MolSys.
-
+    """Getting component IDs for each selected group.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        System with stable groups and state-local component membership.
+    indices : 'all' or array-like of int, default='all'
+        Group positions in query order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list or None
+        One value per group, or a list in component index order when
+        multiple components occur. Groups without known membership give
+        None. The field is unavailable without a chemical domain.
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_id_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_id"]
-        .to_numpy()
-    )
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(component_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        component_id_from_component[next(iter(ii))]
-        if len(ii) == 1
-        else component_id_from_component[list(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        group_index_from_atom,
-        component_index_from_atom,
-        component_id_from_component,
-        aux_dict,
-    )
-    return output
+    return _group_component_values(item, indices, get_component_id_from_component)
 
 
 @arg_digest(form=form)
 def get_component_name_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting component name from group in form molsysmt.MolSys.
-
+    """Getting component names for each selected group.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        System with stable groups and state-local component membership.
+    indices : 'all' or array-like of int, default='all'
+        Group positions in query order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list or None
+        One value per group, or a list in component index order when
+        multiple components occur. Groups without known membership give
+        None. The field is unavailable without a chemical domain.
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_name_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_name"]
-        .to_numpy()
-    )
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(component_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        component_name_from_component[next(iter(ii))]
-        if len(ii) == 1
-        else component_name_from_component[list(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        group_index_from_atom,
-        component_index_from_atom,
-        component_name_from_component,
-        aux_dict,
-    )
-    return output
+    return _group_component_values(item, indices, get_component_name_from_component)
 
 
 @arg_digest(form=form)
 def get_component_type_from_group(item, indices="all", skip_digestion=False):
-    """
-    Getting component type from group in form molsysmt.MolSys.
-
+    """Getting component types for each selected group.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : molsysmt.MolSys
+        System with stable groups and state-local component membership.
+    indices : 'all' or array-like of int, default='all'
+        Group positions in query order, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated inputs.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list or None
+        One value per group, or a list in component index order when
+        multiple components occur. Groups without known membership give
+        None. The field is unavailable without a chemical domain.
 
     .. versionadded:: 1.0.0
     """
-    group_index_from_atom = item.topology.atoms["group_index"].to_numpy()
-    component_index_from_atom = item.chemical_states._get_component_indices().to_numpy()
-    component_type_from_component = (
-        item.chemical_states._resolve_chemical_state()
-        .components["component_type"]
-        .to_numpy()
-    )
-    if indices == "all":
-        aux_dict = defaultdict(set)
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            aux_dict[group_index].add(component_index_from_atom[atom_index])
-        output = list(aux_dict.values())
-    else:
-        aux_dict = {ii: set() for ii in indices}
-        for atom_index, group_index in enumerate(group_index_from_atom):
-            if group_index in aux_dict:
-                aux_dict[group_index].add(component_index_from_atom[atom_index])
-        output = [aux_dict[m] for m in indices]
-    output = [
-        component_type_from_component[next(iter(ii))]
-        if len(ii) == 1
-        else component_type_from_component[list(ii)].tolist()
-        for ii in output
-    ]
-    del (
-        group_index_from_atom,
-        component_index_from_atom,
-        component_type_from_component,
-        aux_dict,
-    )
-    return output
+    return _group_component_values(item, indices, get_component_type_from_component)
 
 
 @arg_digest(form=form)
@@ -2866,29 +2775,29 @@ def get_n_groups_from_group(item, indices="all", skip_digestion=False):
 @arg_digest(form=form)
 def get_n_components_from_group(item, indices="all", skip_digestion=False):
     """
-    Getting n components from group in form molsysmt.MolSys.
+    Counting known components per group.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        System with stable groups and state-local membership.
     indices : object, default='all'
-        Argument indices.
+        Group positions to count.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int or None
+        Number of known components per group. A vacant group gives zero.
+        Unavailable without a chemical domain.
 
 
     .. versionadded:: 1.0.0
     """
-    output = get_component_index_from_group(item, indices, skip_digestion=True)
-    output = [len(ii) if isinstance(ii, list) else 1 for ii in output]
-    return output
+    rows = _group_component_rows(item, indices)
+    return None if rows is None else [len(row) for row in rows]
 
 
 @arg_digest(form=form)
@@ -10156,38 +10065,32 @@ def get_inner_bonded_atom_pairs_from_group(item, indices="all", skip_digestion=F
 @arg_digest(form=form)
 def get_total_n_components_from_group(item, indices="all", skip_digestion=False):
     """
-    Getting total n components from group in form molsysmt.MolSys.
+    Counting distinct components across groups.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        System with stable groups and state-local membership.
     indices : object, default='all'
-        Argument indices.
+        Group positions to count.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int or None
+        Full component inventory for 'all'. For explicit groups, the number
+        of distinct known components across the selected groups.
+        Unavailable without a chemical domain.
 
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_components_from_system(item, skip_digestion=True)
-    else:
-        aux = get_component_index_from_group(item, indices, skip_digestion=True)
-        output = set()
-        for ii in aux:
-            if isinstance(ii, list):
-                output.update(ii)
-            else:
-                output.add(ii)
-        output = len(output)
-    return output
+    if is_all(indices):
+        return get_n_components_from_system(item, skip_digestion=True)
+    rows = _group_component_rows(item, indices)
+    return None if rows is None else len(set(chain.from_iterable(rows)))
 
 
 @arg_digest(form=form)

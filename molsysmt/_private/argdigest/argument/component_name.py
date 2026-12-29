@@ -2,6 +2,8 @@ import numpy as np
 
 from molsysmt._private.smonitor import ArgumentError
 
+from ._attribute_query import is_component_assignment
+
 functions_with_boolean = (
     "molsysmt.basic.get.get",
     "molsysmt.basic.compare.compare",
@@ -34,15 +36,7 @@ def digest_component_name(component_name, caller=None):
         If the given `component_name` has not of the correct type or value.
     """
 
-    if caller == "molsysmt.basic.set.set" or (
-        isinstance(caller, str)
-        and caller.startswith(
-            (
-                "molsysmt.form.molsysmt_ChemicalStates.set.",
-                "molsysmt.form.molsysmt_ChemicalStatesDict.set.",
-            )
-        )
-    ):
+    if is_component_assignment(caller, "component_name"):
         from molsysmt.native._chemical_component_values import normalize_assignment
 
         return normalize_assignment("component_name", component_name, caller)

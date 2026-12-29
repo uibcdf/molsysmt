@@ -200,8 +200,10 @@ The caller owns an existing handler throughout. See the
 
 ## Native inventory iteration
 
-The native Topology inventory iterator, also used by MolSys inventory queries,
-reads selected row values through the native get boundary. Atom, group,
+Topology and MolSys inventory iterators query the owning form once for
+selected values. MolSys retains access to the reference chemical state
+for component rows and for their projection on atoms and groups.
+Topology alone has no component axis. Atom, group,
 molecule, chain and entity indices retain their requested order and repetitions.
 Traversal start/stop/step apply to positions in that selected sequence; chunk
 bounds each returned group. Retained form-specific result mappings/lists do not

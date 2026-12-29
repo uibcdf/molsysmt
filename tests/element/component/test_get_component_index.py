@@ -61,3 +61,12 @@ def test_get_component_index_4():
         molsys, element="component", selection="all", redefine_indices=True
     )
     assert output == [0, 1, 2]
+
+
+def test_group_component_indices_include_every_known_row_once():
+    molsys = MolSys(n_atoms=4, n_groups=3, n_components=2)
+    molsys.topology.atoms["group_index"] = [2, 0, 0, 0]
+    msm.set(molsys, element="atom", component_index=[0, 1, 0, 1])
+    assert msm.element.component.get_component_index(
+        molsys, element="group", selection=[2, 0, 1, 0]
+    ) == [0, [0, 1], None, [0, 1]]

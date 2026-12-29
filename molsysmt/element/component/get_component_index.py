@@ -31,8 +31,10 @@ def get_component_index(
 
     Returns
     -------
-    list of int
-        List of 0-based component indices.
+    list
+        Zero-based component indices. On a native group axis, a group
+        spanning multiple components gives their indices in ascending
+        order. A group with no known membership gives None.
 
 
     .. versionadded:: 1.0.0

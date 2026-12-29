@@ -236,6 +236,13 @@ with source and output versions, native owner and publication outcome.
 Large selections use the shared bounded representation. The operation
 records scope and field names without copying assigned coordinate arrays.
 
+For a component edit through groups, `component_group_atoms.atom_indices`
+records the expansion of the group selection. A successfully assigned
+component label also reports the rows addressed by that field, for
+example `component_name_targets.component_indices`. The shared size
+limit applies to both. The [reopening check](../tests/form/molsysmt_MolSys/test_component_assignments.py)
+uses a group whose atoms belong to two components.
+
 On conversion, inspect `yaml_document` on the writing leg. The
 `byte_copy` method preserves the complete source. The `serialize` method
 records the emitted kind and version. Use the conversion report to

@@ -14,6 +14,8 @@ _INVENTORY_DIGEST = {
 class _InventoryRows:
     """Slice one resident query without changing the source or reusing result dicts."""
 
+    _elements = frozenset({"atom", "group", "molecule", "chain", "entity"})
+
     def _prepare_inventory(
         self,
         form,
@@ -83,7 +85,7 @@ class _InventoryRows:
         self.index = 0
         self._output_type = output_type
 
-        if element not in {"atom", "group", "molecule", "chain", "entity"}:
+        if element not in self._elements:
             raise NotWithThisFormError(
                 form=form, requested_attribute=f"{element}_index"
             )

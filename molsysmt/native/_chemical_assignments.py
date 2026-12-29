@@ -142,7 +142,7 @@ def component_membership(item, state, values, positions):
 
 
 def component_labels(item, state, element, name, values, positions):
-    """Stage component labels, rejecting conflicting atom-to-row projections."""
+    """Return the proposed table and addressed rows, rejecting conflicting labels."""
     from ._chemical_fields import COMPONENT_FIELDS
     from ._chemical_queries import _membership
 
@@ -157,7 +157,7 @@ def component_labels(item, state, element, name, values, positions):
         else len(positions)
     )
     if not size:
-        return None
+        return None, []
     values = _component_values(name, values)
     if element == "atom":
         rows = _membership(item, state, positions)
@@ -193,7 +193,7 @@ def component_labels(item, state, element, name, values, positions):
     column = pd.array(state.components[name], dtype="string")
     column[rows] = pd.array(normalized, dtype="string")
     candidate[name] = column
-    return candidate
+    return candidate, rows
 
 
 def bond_selection(bond_indices, count):

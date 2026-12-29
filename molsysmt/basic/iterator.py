@@ -43,6 +43,9 @@ class Iterator:
     Notes
     -----
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
+    - MolSys inventory queries use the reference chemical state for component
+      fields. Request component labels on atoms, groups or components. The
+      cursor keeps the selected values as they were at opening.
     - An iterator over a PDB or AlphaFold DB identifier retrieves one entry
       and materializes its aligned models as a native MolSys. Inventory and
       structure chunks use this snapshot for the lifetime of the iterator.

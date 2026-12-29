@@ -294,13 +294,18 @@ class ChemicalStates(NativeQueries):
         self, name, values, indices="all", element="component", state_index=None
     ):
         """Publish a component label with its selected-state row correspondence."""
+        from molsysmt._recorda import record_selection
+
         from ._chemical_assignments import assignment_positions, component_labels
 
         state = self._resolve_chemical_state(state_index)
         positions = assignment_positions(self, element, indices, state=state)
-        candidate = component_labels(self, state, element, name, values, positions)
+        candidate, rows = component_labels(
+            self, state, element, name, values, positions
+        )
         if candidate is not None:
             self._publish_edit(state, {"components": candidate})
+        record_selection(f"{name}_targets", component_indices=rows)
 
     def _replace_states(self, states, reference_index=None):
         """Replace state records after validating their shared atom domain."""

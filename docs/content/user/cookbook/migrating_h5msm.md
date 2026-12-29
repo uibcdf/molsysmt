@@ -161,6 +161,13 @@ component 0 exists. The lexical ID is preserved; integer IDs become strings and
 None clears selected labels. This edits the resident chemical owner without
 rewriting the source file, changing membership or assigning a new chemical state.
 
+If you start with a group, inspect its membership first with
+`msm.get(molsys, element="group", selection=[0], component_index=True)`.
+For example, `[[0, 2]]` means that group zero spans components 0 and 2.
+Assigning a component label through that group updates both components,
+including atoms they share with other groups. Address component 0
+directly if only its ID should change.
+
 To inspect component metadata after recovery, compare the original and loaded
 systems with `msm.compare(molsys_A, molsys_B, component_id=True,
 component_name=True, component_type=True, include_none=True,

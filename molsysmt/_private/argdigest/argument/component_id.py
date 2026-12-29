@@ -3,6 +3,7 @@ import numpy as np
 from molsysmt._private.smonitor import ArgumentError
 
 from ...variables import is_all
+from ._attribute_query import is_component_assignment
 
 functions_with_boolean = (
     "molsysmt.basic.get.get",
@@ -34,19 +35,7 @@ def digest_component_id(component_id, caller=None):
         If the given `component_id` has not of the correct type or value.
     """
 
-    if caller in (
-        "molsysmt.basic.set.set",
-        "molsysmt.form.molsysmt_MolSys.set.set_component_id_to_atom",
-        "molsysmt.form.molsysmt_MolSys.set.set_component_id_to_component",
-    ) or (
-        isinstance(caller, str)
-        and caller.startswith(
-            (
-                "molsysmt.form.molsysmt_ChemicalStates.set.",
-                "molsysmt.form.molsysmt_ChemicalStatesDict.set.",
-            )
-        )
-    ):
+    if is_component_assignment(caller, "component_id"):
         from molsysmt.native._chemical_component_values import normalize_assignment
 
         return normalize_assignment("component_id", component_id, caller)

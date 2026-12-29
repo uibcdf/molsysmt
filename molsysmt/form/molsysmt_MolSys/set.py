@@ -1810,146 +1810,122 @@ def set_group_type_to_group(item, indices="all", value=None, skip_digestion=Fals
     return aux_set(item.topology, indices=indices, value=value, skip_digestion=True)
 
 
-@arg_digest(form=form)
-def set_component_index_to_group(item, indices="all", value=None, skip_digestion=False):
-    """
-    Assigning component membership to the atoms of selected groups.
+def _assign_component_by_group(item, indices, value, assign_atoms):
+    """Let the chemical owner validate every affected atom in one assignment."""
+    from molsysmt._recorda import record_selection
 
-
-    Parameters
-    ----------
-    item : molecular system
-        Native MolSys containing the selected group rows.
-    indices : object, default='all'
-        Selected group positions in assignment order.
-    value : object, default=None
-        One component index per distinct group or a single shared value.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    .. versionadded:: 1.0.0
-    """
     from ..molsysmt_Topology.set import _group_atom_assignment
 
     atoms, values = _group_atom_assignment(item.topology, indices, value)
     if atoms:
-        set_component_index_to_atom(
-            item, indices=atoms, value=values, skip_digestion=True
-        )
+        assign_atoms(item, indices=atoms, value=values, skip_digestion=True)
+    record_selection("component_group_atoms", atom_indices=atoms)
+
+
+@arg_digest(form=form)
+def set_component_index_to_group(item, indices="all", value=None, skip_digestion=False):
+    """Assigning component index values through selected groups.
+
+    Parameters
+    ----------
+    item : molsysmt.MolSys
+        System owning the selected chemical state.
+    indices : 'all' or array-like of int, default='all'
+        Distinct group positions. Each selected group must contain atoms.
+    value : scalar or array-like, default=None
+        Existing component positions or None for unknown membership.
+        A scalar or singleton broadcasts. Other values follow group order.
+    skip_digestion : bool, default=False
+        Skip digestion only for validated inputs.
+
+    Notes
+    -----
+    Changing membership affects every atom of each selected group.
+
+    .. versionadded:: 1.0.0
+    """
+    _assign_component_by_group(item, indices, value, set_component_index_to_atom)
 
 
 @arg_digest(form=form)
 def set_component_name_to_group(item, indices="all", value=None, skip_digestion=False):
-    """
-    Setting component name to group on form molsysmt.MolSys.
-
+    """Assigning component name values through selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
-    value : object, default=None
-        Argument value.
+    item : molsysmt.MolSys
+        System owning the selected chemical state.
+    indices : 'all' or array-like of int, default='all'
+        Distinct group positions. Each selected group must contain atoms.
+    value : scalar or array-like, default=None
+        String labels or None to clear the name.
+        A scalar or singleton broadcasts. Other values follow group order.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated inputs.
+
+    Notes
+    -----
+    All components present in each group receive its label. Unknown
+    memberships or conflicting values for a shared component reject
+    the entire assignment before any component is changed.
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        bridge = _get_component_index_for_group(item)
-        _set_by_bridge(
-            item.chemical_states._resolve_chemical_state().components,
-            "component_name",
-            bridge,
-            value,
-        )
-    else:
-        component_indices = item.chemical_states._get_component_indices()
-        for i, gi in enumerate(list(indices)):
-            ci = component_indices.loc[item.topology.atoms["group_index"] == gi].iloc[0]
-            item.chemical_states._resolve_chemical_state().components.at[
-                int(ci), "component_name"
-            ] = value[i]
-
-    pass
+    _assign_component_by_group(item, indices, value, set_component_name_to_atom)
 
 
 @arg_digest(form=form)
 def set_component_id_to_group(item, indices="all", value=None, skip_digestion=False):
-    """
-    Setting component id to group on form molsysmt.MolSys.
-
+    """Assigning component ID values through selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
-    value : object, default=None
-        Argument value.
+    item : molsysmt.MolSys
+        System owning the selected chemical state.
+    indices : 'all' or array-like of int, default='all'
+        Distinct group positions. Each selected group must contain atoms.
+    value : scalar or array-like, default=None
+        String or integer labels, or None to clear the ID.
+        A scalar or singleton broadcasts. Other values follow group order.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated inputs.
+
+    Notes
+    -----
+    All components present in each group receive its label. Unknown
+    memberships or conflicting values for a shared component reject
+    the entire assignment before any component is changed.
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        bridge = _get_component_index_for_group(item)
-        _set_by_bridge(
-            item.chemical_states._resolve_chemical_state().components,
-            "component_id",
-            bridge,
-            value,
-        )
-    else:
-        component_indices = item.chemical_states._get_component_indices()
-        for i, gi in enumerate(list(indices)):
-            ci = component_indices.loc[item.topology.atoms["group_index"] == gi].iloc[0]
-            item.chemical_states._resolve_chemical_state().components.at[
-                int(ci), "component_id"
-            ] = value[i]
-
-    pass
+    _assign_component_by_group(item, indices, value, set_component_id_to_atom)
 
 
 @arg_digest(form=form)
 def set_component_type_to_group(item, indices="all", value=None, skip_digestion=False):
-    """
-    Setting component type to group on form molsysmt.MolSys.
-
+    """Assigning component type values through selected groups.
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
-    value : object, default=None
-        Argument value.
+    item : molsysmt.MolSys
+        System owning the selected chemical state.
+    indices : 'all' or array-like of int, default='all'
+        Distinct group positions. Each selected group must contain atoms.
+    value : scalar or array-like, default=None
+        String labels or None to clear the type.
+        A scalar or singleton broadcasts. Other values follow group order.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Skip digestion only for validated inputs.
+
+    Notes
+    -----
+    All components present in each group receive its label. Unknown
+    memberships or conflicting values for a shared component reject
+    the entire assignment before any component is changed.
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        bridge = _get_component_index_for_group(item)
-        _set_by_bridge(
-            item.chemical_states._resolve_chemical_state().components,
-            "component_type",
-            bridge,
-            value,
-        )
-    else:
-        component_indices = item.chemical_states._get_component_indices()
-        for i, gi in enumerate(list(indices)):
-            ci = component_indices.loc[item.topology.atoms["group_index"] == gi].iloc[0]
-            item.chemical_states._resolve_chemical_state().components.at[
-                int(ci), "component_type"
-            ] = value[i]
-
-    pass
+    _assign_component_by_group(item, indices, value, set_component_type_to_atom)
 
 
 @arg_digest(form=form)
@@ -4056,21 +4032,6 @@ def set_kappa_to_system(item, value=None, skip_digestion=False):
     from ..molsysmt_MolecularMechanics.set import set_kappa_to_system as aux_set
 
     return aux_set(item.molecular_mechanics, value=value, skip_digestion=True)
-
-
-def _get_component_index_for_group(item):
-    """Array of component_index, one per group (first atom found)."""
-    n_groups = len(item.topology.groups)
-    bridge = np.zeros(n_groups, dtype=int)
-    seen = np.zeros(n_groups, dtype=bool)
-    group_idx = item.topology.atoms["group_index"].to_numpy()
-    comp_idx = item.chemical_states._get_component_indices().to_numpy()
-    for ai in range(len(group_idx)):
-        gi = int(group_idx[ai])
-        if not seen[gi]:
-            bridge[gi] = int(comp_idx[ai])
-            seen[gi] = True
-    return bridge
 
 
 def _set_by_bridge(target_df, target_col, bridge_indices, value):

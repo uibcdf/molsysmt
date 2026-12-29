@@ -299,6 +299,12 @@ and retain lexical spelling such as `'001'`; names/types require strings.
 its unselected members. Selected atoms need known membership. Multiple atoms of
 one component must supply the same label; conflicts reject before publication.
 
+With a MolSys, a group can contain atoms from several components.
+A group label assignment reaches every component represented by those
+atoms. If two groups share a component, that row has a single label.
+Choosing a vacant group or an atom with unknown membership prevents
+the label edit. Use the component axis to address one row directly.
+
 Label-only edits preserve observation objects and completeness/evidence. Changed
 membership conservatively invalidates every named analysis of the owning MolSys,
 including evaluated-empty coverage. Membership, metadata correspondence and

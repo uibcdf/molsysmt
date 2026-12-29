@@ -1,13 +1,9 @@
 from molsysmt._private.argdigest import arg_digest
 
-from .._inventory_iterator import _INVENTORY_DIGEST
+from .._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 from ..molsysmt_Structures.iterators import (
     StructuresIterator as StructuresIterator_molsysmt_Structures,
 )
-from ..molsysmt_Topology.iterators import (
-    TopologyIterator as TopologyIterator_molsysmt_Topology,
-)
-from .to_molsysmt_Topology import to_molsysmt_Topology
 
 
 class StructuresIterator(StructuresIterator_molsysmt_Structures):
@@ -45,7 +41,11 @@ class StructuresIterator(StructuresIterator_molsysmt_Structures):
         )
 
 
-class TopologyIterator(TopologyIterator_molsysmt_Topology):
+class TopologyIterator(_InventoryRows):
+    """Snapshot inventory rows with access to the reference chemical state."""
+
+    _elements = _InventoryRows._elements | {"component"}
+
     @arg_digest(form="molsysmt.MolSys", **_INVENTORY_DIGEST)
     def __init__(
         self,
@@ -61,17 +61,15 @@ class TopologyIterator(TopologyIterator_molsysmt_Topology):
         **kwargs,
     ):
 
-        molecular_system = to_molsysmt_Topology(molecular_system, skip_digestion=True)
-
-        super().__init__(
+        self._prepare_inventory(
+            "molsysmt.MolSys",
             molecular_system,
-            element=element,
-            indices=indices,
-            start=start,
-            step=step,
-            stop=stop,
-            chunk=chunk,
-            output_type=output_type,
-            skip_digestion=True,
-            **kwargs,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs,
         )

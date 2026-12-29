@@ -224,6 +224,13 @@ def set(
       compatible with elementary charge. Use an aligned nullable integer
       vector for missing assignments. Charge inputs reject masked arrays
       and boolean magnitudes before unit conversion.
+    - Through a native MolSys, a component label supplied for a group
+      reaches every component represented by its atoms. A shared component
+      receives one label even when other groups contain some of its atoms.
+      Empty groups, unknown memberships and conflicting labels reject
+      before that attribute is published. Use ``element="component"`` to
+      target just one component of a group. A group-level ``component_index``
+      assigns membership to its atoms, including None for unknown.
     - Standalone ``ChemicalStates`` supports those seven atom assignments and
       the twelve rich bond fields through the same state selector. Values follow
       unique selected positions; None assigns unknown values. No state or graph

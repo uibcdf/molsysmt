@@ -190,6 +190,10 @@ def get(
       membership and ChemicalStates supplies edges. The default uses the
       reference-state rules. Access is rejected when multiple states exist
       without a reference and no explicit index is supplied.
+    - A native group can span several components. Component indices and
+      labels follow component position within each group. One known component
+      gives a scalar, several give a list and none give None. Per-group
+      ``n_components`` counts distinct known rows, including zero.
     - A partial native MolSys without topology can still expose its atom count,
       chemical-state inventory, and stored structural series. Attributes that
       require an absent domain return ``None``. Explicit chemical-state
