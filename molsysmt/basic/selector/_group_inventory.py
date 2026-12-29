@@ -7,6 +7,29 @@ import numpy as np
 
 from molsysmt._private.smonitor import StructuralInconsistencyError
 
+from ._query_rows import query_rows as filter_rows
+
+
+def _sequence_positions(item, form, selection, element):
+    """Evaluate group expressions on the original letters without guessing a polymer."""
+    import pandas as pd
+
+    from molsysmt._private.smonitor import NotWithThisFormError
+    from molsysmt.basic import get
+
+    if element != "group":
+        raise NotWithThisFormError(form=form, requested_attribute=f"{element}_index")
+    length = get(item, n_groups=True)
+    if length is None:
+        raise NotWithThisFormError(form=form, requested_attribute="n_groups")
+    rows = pd.DataFrame({"group_index": range(length)})
+    if "group_name" in selection:
+        names = get(item, element="group", group_name=True)
+        if names is None:
+            raise NotWithThisFormError(form=form, requested_attribute="group_name")
+        rows["group_name"] = names
+    return filter_rows(rows, selection).index.to_list()
+
 
 def select_inventory(molecular_system, selection, element):
     from molsysmt._private.h5msm import query_inventory_candidates
@@ -14,6 +37,9 @@ def select_inventory(molecular_system, selection, element):
     from molsysmt.native._chain_groups import uses_declared_hierarchy
     from molsysmt.native._group_hierarchy import query_rows
 
+    # The query dispatcher wraps a single provider for attribute resolution.
+    if isinstance(molecular_system, (tuple, list)) and len(molecular_system) == 1:
+        molecular_system = molecular_system[0]
     candidates, file_context = query_inventory_candidates(molecular_system)
     topologies = [
         item.topology if isinstance(item, MolSys) else item
@@ -31,6 +57,8 @@ def select_inventory(molecular_system, selection, element):
             if count is not None and count > 0:
                 return None
         form = get_form(molecular_system)
+        if form in ("biopython.Seq", "biopython.SeqRecord"):
+            return _sequence_positions(molecular_system, form, selection, element)
         if isinstance(form, str) and form in SEQUENCE_FILES:
             from molsysmt.form._sequence_records import source_hierarchy
 
@@ -60,8 +88,6 @@ def select_inventory(molecular_system, selection, element):
             reason="This selection needs an atomic inventory; only group hierarchy is represented."
         )
     from molsysmt.configure import selection_shortcuts
-
-    from ._query_rows import query_rows as filter_rows
 
     expression = selection
     lines = selection.splitlines(keepends=True)

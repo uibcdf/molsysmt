@@ -111,6 +111,10 @@ def extract(
       independent of these state-local components. No chemical preparation is run.
 
 
+    A Biopython Seq uses group positions. A subset preserves unknown
+    positions and repeated indices. SeqRecord extraction requires a complete
+    record to preserve feature locations and letter annotations.
+
     See Also
     --------
     :func:`molsysmt.basic.select`

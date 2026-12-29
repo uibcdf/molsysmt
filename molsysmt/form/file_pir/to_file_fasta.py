@@ -36,13 +36,9 @@ def to_file_fasta(item, output_filename=None, skip_digestion=False):
             message="output_filename is required to write a file:fasta.",
         )
 
-    from Bio import SeqIO
-
     from molsysmt._private.sequence_reader import sequence_records
+    from molsysmt._private.sequence_writer import write_records
 
     records = sequence_records(item, "pir")
 
-    with open(output_filename, "w") as fff:
-        SeqIO.write(records, fff, "fasta")
-
-    return output_filename
+    return write_records(records, output_filename, "fasta", source="file:pir")

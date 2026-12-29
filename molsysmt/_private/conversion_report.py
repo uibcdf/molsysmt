@@ -3060,6 +3060,18 @@ def build_conversion_report(
             return rejection
         if target_form != "string:amino_acids_1":
             audited_scopes = (*audited_scopes, "topology")
+    if (
+        source_item is not None
+        and source_form in {"biopython.Seq", "biopython.SeqRecord"}
+        and target_form in SEQUENCE_FILES
+    ):
+        from .sequence_conversion import audit_sequence_export
+
+        rejection = audit_sequence_export(
+            source_item, source_form, target_form, selection, syntax, converter_options or {}
+        )
+        if rejection is not None:
+            return rejection
     record_issues = audit_record(source_item, source_form, target_form)
     if record_issues is not None:
         issues.extend(record_issues)

@@ -23,6 +23,40 @@ def extract_inventory(
     else:
         from molsysmt.form import _dict_modules
 
+        if form in ("biopython.Seq", "biopython.SeqRecord"):
+            if element not in (None, "group"):
+                from molsysmt._private.smonitor import NotWithThisFormError
+
+                raise NotWithThisFormError(
+                    form=form, requested_attribute=f"{element}_index"
+                )
+            indices = (
+                "all"
+                if is_all(selection)
+                else select(
+                    molecular_system,
+                    element="group",
+                    selection=selection,
+                    syntax=syntax,
+                )
+            )
+            record_execution("extraction", method="sequence_positions", element="group")
+            record_selection("adapter_indices", group_indices=indices)
+            if to_form is not None and to_form != form:
+                return convert(
+                    molecular_system,
+                    selection=indices,
+                    structure_indices=structure_indices,
+                    to_form=to_form,
+                )
+            return _dict_modules[form].extract(
+                molecular_system,
+                atom_indices=indices,
+                structure_indices=structure_indices,
+                copy_if_all=copy_if_all,
+                skip_digestion=True,
+            )
+
         # An unrestricted same-form class operation belongs to its adapter.
         # A native round trip can discard provider-only inventory metadata.
         if (

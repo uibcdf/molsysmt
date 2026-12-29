@@ -35,7 +35,8 @@ def extract(
     Returns
     -------
     biopython.Seq
-        Resulting object in biopython.Seq form.
+        Selected positions retain the source letters and any undefined
+        positions, including in a repeated or reordered selection.
 
 
     .. versionadded:: 1.0.0
@@ -52,8 +53,8 @@ def extract(
         else:
             tmp_item = item
     else:
-        from Bio.Seq import Seq
+        from molsysmt.form._sequence_selection import select_biopython
 
-        tmp_item = Seq("".join(str(item[index]) for index in atom_indices))
+        tmp_item = select_biopython(item, atom_indices, caller=__name__)
 
     return tmp_item

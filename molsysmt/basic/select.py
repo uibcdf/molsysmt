@@ -180,6 +180,8 @@ def select(
       while retaining the original exception as their cause.
       Memory exhaustion retains its original ``MemoryError`` or OS ``ENOMEM``
       exception so callers can handle capacity independently of invalid input.
+    - With a Biopython Seq or SeqRecord, select groups by original position
+      or by the exact one-letter names of a defined sequence.
     - When projecting atom matches onto a parent element, only known parent
       indices contribute. Atoms without a parent at that level add no index.
     - Native atom selections by molecule or entity use declared molecule
@@ -320,6 +322,10 @@ def select(
             else get(aux_item, skip_digestion=True, **{attribute: True})
         )
 
+        if n_elements is None:
+            raise NotWithThisFormError(
+                form=aux_form, requested_attribute=attribute, caller="molsysmt.select"
+            )
         output_indices = np.arange(n_elements, dtype="int64").tolist()
 
     elif isinstance(selection, (int, np.int64, np.int32)):

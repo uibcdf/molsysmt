@@ -70,6 +70,16 @@ SEQUENCE_CALLERS = {
     )
 }
 SEQUENCE_CALLERS.update(
+    f"molsysmt.form.biopython_Seq.{function}.{function}"
+    for function in (
+        "extract",
+        "to_biopython_Seq",
+        "to_biopython_SeqRecord",
+        "to_file_fasta",
+        "to_file_pir",
+    )
+)
+SEQUENCE_CALLERS.update(
     {
         "molsysmt.basic.convert.convert",
         "molsysmt.form.molsysmt_Topology.to_string_amino_acids_1.to_string_amino_acids_1",

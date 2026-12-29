@@ -23,9 +23,9 @@ def to_file_pir(
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        Source sequence. All positions written to the file must have letters.
     output_filename : str or pathlib.Path, default=None
-        Output file path for serialization.
+        Destination replaced only after the complete document is written.
     id : object, default='sequence'
         Sequence identifier for the output record.
     name : object, default='sequence'
@@ -44,6 +44,11 @@ def to_file_pir(
         Resulting object in file:pir form.
 
 
+    Raises
+    ------
+    NotCompatibleConversionError
+        If the sequence is absent or any selected letter is undefined.
+
     .. versionadded:: 1.0.0
     """
 
@@ -54,7 +59,7 @@ def to_file_pir(
             message="output_filename is required to write a file:pir.",
         )
 
-    from Bio import SeqIO
+    from molsysmt._private.sequence_writer import write_records
 
     from .to_biopython_SeqRecord import to_biopython_SeqRecord
 
@@ -67,7 +72,4 @@ def to_file_pir(
         skip_digestion=True,
     )
 
-    with open(output_filename, "w") as fff:
-        SeqIO.write(record, fff, "pir")
-
-    return output_filename
+    return write_records((record,), output_filename, "pir", source="biopython.Seq")

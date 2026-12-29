@@ -115,6 +115,50 @@ def audit_protein_input(item, source, target):
     return None
 
 
+def audit_sequence_export(item, source, target, selection, syntax, options):
+    """Inspect the same positions the record writer must serialize."""
+    from molsysmt.basic import select
+    from molsysmt.basic.conversion_report import ConversionIssue, ConversionReport
+    from molsysmt.form._sequence_selection import select_biopython
+
+    from .sequence_writer import require_letters
+    from .smonitor import ArgumentError, NotCompatibleConversionError
+
+    if source == RECORD:
+        sequence = item.seq
+    else:
+        indices = options.get("group_indices", "all")
+        if not is_all(selection):
+            if not is_all(indices):
+                raise ArgumentError(
+                    "group_indices",
+                    caller="molsysmt.get_conversion_report",
+                    message="Use selection or group_indices alone.",
+                )
+            indices = select(item, element="group", selection=selection, syntax=syntax)
+        sequence = select_biopython(
+            item, indices, caller="molsysmt.get_conversion_report"
+        )
+    try:
+        require_letters(sequence, source, target)
+    except NotCompatibleConversionError as error:
+        return ConversionReport(
+            from_form=source,
+            to_form=target,
+            outcome="rejected",
+            audited_scopes=("topology",),
+            issues=(
+                ConversionIssue(
+                    attribute="group_name",
+                    scope="topology",
+                    kind="invalid_input",
+                    reason=str(error),
+                ),
+            ),
+        )
+    return None
+
+
 def audit_record(item, source, target):
     """Report concrete fields absent from the destination record schema."""
     from molsysmt.basic.conversion_report import ConversionIssue

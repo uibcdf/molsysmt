@@ -17,30 +17,6 @@ ROUTES = [
     ),
     ("molsysmt.form.XYZ.iterators", "TopologyIterator", "__next__", "XYZ"),
     (
-        "molsysmt.form.biopython_Seq.iterators",
-        "TopologyIterator",
-        "__init__",
-        "biopython.Seq",
-    ),
-    (
-        "molsysmt.form.biopython_Seq.iterators",
-        "TopologyIterator",
-        "__next__",
-        "biopython.Seq",
-    ),
-    (
-        "molsysmt.form.biopython_SeqRecord.iterators",
-        "TopologyIterator",
-        "__init__",
-        "biopython.SeqRecord",
-    ),
-    (
-        "molsysmt.form.biopython_SeqRecord.iterators",
-        "TopologyIterator",
-        "__next__",
-        "biopython.SeqRecord",
-    ),
-    (
         "molsysmt.form.file_fasta.iterators",
         "StructuresIterator",
         "__next__",

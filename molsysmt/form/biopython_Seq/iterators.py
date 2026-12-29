@@ -1,25 +1,35 @@
+"""Traverse the resident group positions of one Biopython Seq."""
+
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotImplementedIteratorError
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 
 
-class TopologyIterator:
-    @arg_digest(form="biopython.Seq")
+class TopologyIterator(_InventoryRows):
+    """Iterating original group positions and available one-letter names."""
+
+    @arg_digest(form="biopython.Seq", **_INVENTORY_DIGEST)
     def __init__(
         self,
         molecular_system,
-        element="atom",
+        element="group",
         indices="all",
         start=0,
         step=1,
         stop=None,
         chunk=1,
         output_type="values",
+        skip_digestion=False,
         **kwargs,
     ):
-        raise NotImplementedIteratorError(form="biopython.Seq")
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedIteratorError(form="biopython.Seq")
+        self._prepare_inventory(
+            "biopython.Seq",
+            molecular_system,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs,
+        )

@@ -1449,7 +1449,10 @@ def convert(
       indices cannot compete with a non-all selection; no atomic axis is invented.
     - Sequence text selections use original group positions. One-letter
       projection omits terminal caps after selection. FASTA, PIR and SeqRecord
-      conversions require complete records. Sequence inputs have no coordinate
+      sources require complete records. Biopython Seq selections retain
+      undefined positions in memory. FASTA and PIR export requires a letter
+      at every selected position and replaces the destination only after
+      successful serialization. Sequence inputs have no coordinate
       structures. A file with multiple records produces one result per record
       for one-letter text, Seq and SeqRecord destinations. Projecting a native
       inventory to a single sequence concatenates its contributing groups.

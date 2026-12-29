@@ -48,6 +48,10 @@ class Iterator:
       structure chunks use this snapshot for the lifetime of the iterator.
       UniProt accessions supply a sequence topology for inventory iteration
       at group, molecule, chain and entity levels.
+    - Biopython Seq and SeqRecord group iterators snapshot the selected
+      positions and available letters. Original case, order and repetitions
+      survive. A known length permits index traversal even if the letters
+      are undefined. A record without a sequence has no group axis.
     - FASTA and PIR inventory iteration retains source labels and record
       positions. The cursor reads the file once at construction and slices
       the selected values in memory. Empty records have no group rows but
@@ -189,6 +193,7 @@ class Iterator:
             out-of-range structure index.
         """
 
+        from molsysmt._private.variables import is_all
         from molsysmt.attribute import is_structural_attribute
         from molsysmt.form import _dict_modules
         from molsysmt.form._declarative import iteration_source
@@ -211,6 +216,14 @@ class Iterator:
         self.structure_indices = validate_structure_indices(
             molecular_system, structure_indices, "molsysmt.Iterator"
         )
+        if self.structure_indices is not None and not is_all(self.structure_indices):
+            from molsysmt._private.sequence_conversion import SEQUENCES
+
+            form = get_form(molecular_system)
+            if isinstance(form, str) and form in SEQUENCES:
+                raise NotWithThisFormError(
+                    form=form, requested_attribute="structure_indices", caller="molsysmt.Iterator"
+                )
         self.start = start
         self.stop = stop
         self.step = step
@@ -299,7 +312,6 @@ class Iterator:
 
         if not explicitly_requested and self._output_molecular_system is None:
             from molsysmt._private.indices import indices_iterator
-            from molsysmt._private.variables import is_all
 
             from . import get
 
