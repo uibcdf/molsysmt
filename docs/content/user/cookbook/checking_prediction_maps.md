@@ -63,6 +63,13 @@ For example, with a first off-diagonal entry of 1 Å and its reverse of
 3 Å, the two outputs are 0.1 and 0.3 nm. A missing matrix cannot support
 either measurement. This check leaves acceptance to the consuming workflow.
 
+Keep the mapped group positions when you need the same order or repeated
+positions. To look up a label across the system, use a predicate such as
+`chain_id=="A" and group_id in [106, "106A"]`. This matches the labels
+`"106"` and `"106A"` on chain A. Include `"0106"` explicitly if the file
+also contains that spelling. Check the selected indices before editing
+coordinates.
+
 :::{seealso}
 :class: dropdown
 

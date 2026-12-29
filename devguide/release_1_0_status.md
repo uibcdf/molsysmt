@@ -19,6 +19,17 @@ edit ownership. Compare the direct record and native projection before
 sharing any new logic. Check [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches. The final pair remains on hold.
 
+#### Incoming requests on 28 December 2026
+
+[ID membership](pending_bugs/identifier_membership.md) took priority
+because an empty selection could silently skip a coordinate edit.
+On 4W59 both spellings now recover the same eight or 59 atoms. The
+provider checks include exact labels and Recorda readback. The upstream
+alternate-coordinate check remains with PharmacophoreMT.
+[PDBQT generated sites](https://git.uibcdf.org/MolI/molsysmt/issues/807)
+need a separate read path before BindingMT can use these documents.
+Keep the normal chemical reader strict.
+
 #### SMILES and sequence inventories on 28 December 2026
 
 [Sabueso #23](https://git.uibcdf.org/MolI/sabueso/issues/23) reported

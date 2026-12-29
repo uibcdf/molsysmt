@@ -187,10 +187,12 @@ def select(
       a group assignment.
     - An active mask returns the sorted set intersection with selection.
       Repeated indices in either input do not duplicate or introduce members.
-    - When using the MolSysMT syntax, numeric comparisons on `*_id` fields (for example,
-      ``atom_id<10``) are allowed as a convenience: if the underlying IDs are integer-like strings,
-      they are temporarily converted to integers inside this function; otherwise a warning is issued
-      and the comparison uses string semantics.
+    - MolSysMT syntax treats IDs as exact labels. In equality and membership
+      tests, an integer denotes its decimal spelling. Both ``group_id==106``
+      and ``group_id in [106]`` match ``"106"``. Quote ``"0106"`` or ``"106A"``
+      to match those labels. Numeric ordering such as ``atom_id<10`` uses a
+      separate numeric view when all present IDs are integer-like. Otherwise
+      it warns and compares strings. Index fields keep positional semantics.
     - Native chemical-state atom attributes, components, and connectivity are
       resolved through ``chemical_state``. Missing values and ambiguous
       multi-state systems raise explicit diagnostics instead of producing an

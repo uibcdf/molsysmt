@@ -73,9 +73,7 @@ def test_select_molecule_name(tctim_h5msm_molsys):
 
 
 def test_select_group_id_numeric_coercion(tctim_h5msm_molsys):
-    """group_id with a numeric comparison triggers integer coercion of the id
-    column (the _id_columns_with_numeric_comparisons + _column_has_integer_strings
-    branch)."""
+    """Numeric ordering compares ID values on the requested axis."""
     molsys = tctim_h5msm_molsys
     # TcTIM group ids are stored as numeric strings; group_id < 5 → first 4
     # sequential groups across all chains → 24 atoms (groups 1-4 have 6 atoms

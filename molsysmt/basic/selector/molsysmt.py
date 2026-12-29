@@ -1,6 +1,4 @@
 import re
-from inspect import stack
-from re import findall
 
 import numpy as np
 import pandas as pd
@@ -8,6 +6,8 @@ import pandas as pd
 from molsysmt._private.strings import get_parenthesis
 from molsysmt._private.variables import is_all
 from molsysmt.element import _element_index, _plural_elements_to_singular
+
+from ._query_rows import query_rows
 
 _INDEX_MEMBERSHIP = re.compile(
     r"([a-z]+_index)\s+in\s*\[\s*([0-9]+(?:\s*,\s*[0-9]+)*\s*)?\]"
@@ -156,44 +156,6 @@ def select_standard(item, selection):
     if isinstance(tmp_item, MolSys):
         chemical_states = tmp_item.chemical_states
         tmp_item = tmp_item.topology
-    query_local_dict = {}
-
-    if "@" in selection:
-        var_names = _var_names_in_selection(selection)
-        all_stack_frames = stack()
-
-        for var_name in var_names:
-            var_value = None
-            found = False
-
-            # Walk up the stack to find the variable
-            for frame_info in all_stack_frames:
-                frame = frame_info.frame
-                if var_name in frame.f_locals:
-                    var_value = frame.f_locals[var_name]
-                    found = True
-                    break
-                if var_name in frame.f_globals:
-                    var_value = frame.f_globals[var_name]
-                    found = True
-                    break
-
-            if not found:
-                from molsysmt._private.smonitor import ArgumentError
-
-                raise ArgumentError(
-                    argument="selection",
-                    value=selection,
-                    caller="molsysmt.basic.selector.molsysmt.select",
-                    message=f"The variable '@{var_name}' was not found in the call stack.",
-                )
-
-            tmp_selection = tmp_selection.replace(
-                "@" + var_name, "@auxiliar_variable_" + var_name
-            )
-            if isinstance(var_value, np.ndarray):
-                var_value = list(var_value)
-            query_local_dict["auxiliar_variable_" + var_name] = var_value
 
     if tmp_item is None:
         # Query only supplied attributes; do not invent a stable inventory for
@@ -219,9 +181,7 @@ def select_standard(item, selection):
                     caller="molsysmt.basic.selector.molsysmt.select",
                 )
             table[name] = values
-        return table.query(
-            tmp_selection, engine="python", local_dict=query_local_dict
-        ).index.to_list()
+        return query_rows(table, tmp_selection).index.to_list()
 
     if is_all(tmp_selection):
         output = np.array(np.arange(tmp_item.atoms.shape[0]))
@@ -328,34 +288,9 @@ def select_standard(item, selection):
                 )
             aux_df[public_name] = values
 
-        id_columns = [column for column in aux_df.columns if column.endswith("_id")]
-        numeric_id_columns = _id_columns_with_numeric_comparisons(
-            tmp_selection, id_columns
-        )
-
-        for column in numeric_id_columns:
-            if _column_has_integer_strings(aux_df[column]):
-                aux_df[column] = pd.to_numeric(aux_df[column], errors="coerce")
-            else:
-                from smonitor.integrations import context_extra
-
-                from molsysmt._private.smonitor import SelectionWarning, warn
-
-                warn(
-                    f"Selection uses numeric comparison on '{column}', but values are not integer-like strings; "
-                    "comparison will fall back to string semantics.",
-                    SelectionWarning,
-                    extra=context_extra(
-                        caller="molsysmt.basic.selector.molsysmt.select",
-                        operation="select",
-                        extra={"requested_attribute": column},
-                    ),
-                )
-
-        tmp_selection = tmp_selection.replace("atom_index", "index")
-        output = aux_df.query(
-            tmp_selection, engine="python", local_dict=query_local_dict
-        ).index.to_list()
+        if "atom_index" in tmp_selection:
+            aux_df["atom_index"] = aux_df.index
+        output = query_rows(aux_df, tmp_selection).index.to_list()
 
         del aux_df
 
@@ -443,13 +378,7 @@ def select_bonds_standard(item, selection):
             )
         query_frame[public_name] = bonds[native_name]
 
-    id_columns = [column for column in query_frame if column.endswith("_id")]
-    for column in _id_columns_with_numeric_comparisons(query, id_columns):
-        if _column_has_integer_strings(query_frame[column]):
-            query_frame[column] = pd.to_numeric(query_frame[column], errors="coerce")
-
-    query = query.replace("bond_index", "index")
-    return query_frame.query(query, engine="python").index.to_list()
+    return query_rows(query_frame, query).index.to_list()
 
 
 def select_within(molecular_system, selection, structure_indices):
@@ -702,20 +631,6 @@ def selection_with_special_subsentences(selection):
     return output
 
 
-def _var_names_in_selection(selection):
-
-    var_names = []
-
-    if isinstance(selection, str):
-        var_names = [ii[1:] for ii in findall(r"@[\w']+", selection)]
-
-    elif isinstance(selection, (tuple, list)):
-        for ii in selection:
-            var_names += _var_names_in_selection(ii)
-
-    return var_names
-
-
 def _in_elements_of(selection):
 
     output = False
@@ -732,36 +647,3 @@ def _in_elements_of(selection):
         output = True
 
     return output
-
-
-def _id_columns_with_numeric_comparisons(selection, columns):
-
-    numeric_columns = []
-    for column in columns:
-        pattern = rf"\b{column}\b\s*(==|!=|<=|>=|<|>)\s*\d+"
-        if re.search(pattern, selection):
-            numeric_columns.append(column)
-    return numeric_columns
-
-
-def _column_has_integer_strings(series):
-
-    def _is_integer_string(value):
-        if pd.isna(value):
-            return True
-        if isinstance(value, (int, np.integer)):
-            return True
-        if isinstance(value, str):
-            stripped = value.strip()
-            return stripped.lstrip("-").isdigit()
-        return False
-
-    subset = series.dropna()
-    if subset.empty:
-        return True
-
-    if not subset.map(_is_integer_string).all():
-        return False
-
-    numeric = pd.to_numeric(subset, errors="coerce")
-    return numeric.notna().all()

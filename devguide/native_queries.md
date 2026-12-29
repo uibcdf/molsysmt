@@ -43,6 +43,13 @@ Use `"all"` for the total across forms. See the
 [selection regressions](../tests/basic/get/test_selection_structure_scope.py)
 for [#775](https://git.uibcdf.org/MolI/molsysmt/issues/775).
 
+Native equality and membership on element ID fields match exact strings.
+An integer operand denotes its decimal spelling, including inside a list
+or a bound variable. Ordering against an integer uses a temporary numeric
+view of integer-like labels. Preserve the original labels for any other
+predicate in the same expression. Keep index operands positional.
+See the [ID regression](../tests/basic/select/test_identifier_membership.py).
+
 A structure ID labels a source row. Queries for `structure_id` through
 `msm.get` preserve the selected order, repeated positions, leading zeros
 and missing labels. Present IDs are strings there. Native storage and

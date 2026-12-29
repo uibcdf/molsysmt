@@ -1,11 +1,9 @@
 """Evaluate known native group hierarchy without manufacturing an atomic view."""
 
-import inspect
 import io
 import tokenize
 
 import numpy as np
-import pandas as pd
 
 from molsysmt._private.smonitor import StructuralInconsistencyError
 
@@ -50,11 +48,6 @@ def select_inventory(molecular_system, selection, element):
         if token.type == tokenize.NAME
         and not (index and tokens[index - 1].string == "@")
     ]
-    variable_names = [
-        tokens[index + 1].string
-        for index, token in enumerate(tokens[:-1])
-        if token.string == "@" and tokens[index + 1].type == tokenize.NAME
-    ]
     atomic_query = any(
         name.startswith(("atom_", "component_", "bond_"))
         or name in ("within", "bonded")
@@ -68,10 +61,7 @@ def select_inventory(molecular_system, selection, element):
         )
     from molsysmt.configure import selection_shortcuts
 
-    from .molsysmt import (
-        _column_has_integer_strings,
-        _id_columns_with_numeric_comparisons,
-    )
+    from ._query_rows import query_rows as filter_rows
 
     expression = selection
     lines = selection.splitlines(keepends=True)
@@ -88,27 +78,5 @@ def select_inventory(molecular_system, selection, element):
         replacements.append((start, end, "(" + shortcuts[token.string] + ")"))
     for start, end, expanded in reversed(replacements):
         expression = expression[:start] + expanded + expression[end:]
-    local = {}
-    if variable_names:
-        frames = inspect.stack()
-        try:
-            for name in variable_names:
-                for frame in frames:
-                    if name in frame.frame.f_locals:
-                        local[name] = frame.frame.f_locals[name]
-                        break
-                    if name in frame.frame.f_globals:
-                        local[name] = frame.frame.f_globals[name]
-                        break
-                else:
-                    raise ValueError(f"Selection variable @{name} is not defined.")
-        finally:
-            del frames
-    rows = query_rows(topology)
-    for column in _id_columns_with_numeric_comparisons(
-        expression, [c for c in rows if c.endswith("_id")]
-    ):
-        if _column_has_integer_strings(rows[column]):
-            rows[column] = pd.to_numeric(rows[column], errors="coerce")
-    selected = rows.query(expression, engine="python", local_dict=local)
+    selected = filter_rows(query_rows(topology), expression)
     return np.unique(selected[f"{element}_index"].dropna().astype(np.int64)).tolist()

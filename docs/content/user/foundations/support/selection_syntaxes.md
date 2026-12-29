@@ -18,6 +18,14 @@ Input query interpretation is selected via `syntax=...`; output translation is r
 
 The native **`MolSysMT`** syntax supports topological attributes (including `atom_name`, `atom_type`, `group_name`, `group_id`, `chain_id`, `molecule_type`, `entity_type`), logical operators (`and`, `or`, `not`), and grouping parenthetical expressions.
 
+IDs are labels. In equality and membership tests against an ID, a whole
+number stands for its decimal spelling. The expressions `group_id == 106`,
+`group_id in [106]` and `group_id in ["106"]` select the same label.
+Write `group_id in ["0106", "106A"]` to match a leading zero or an insertion
+code exactly. A numeric range such as `group_id < 110` compares integer
+values when every present label permits it. Mixed labels trigger a warning
+and string ordering. Use `group_index` for zero-based positions.
+
 Built-in selection shortcuts (such as `"backbone"`, `"heavy atoms"`, `"solvent"`, `"hydrogens"`) are configured dynamically through `msm.configure.selection_shortcuts`.
 
 ## Reusing a resolved selection
