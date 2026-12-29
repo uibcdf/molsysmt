@@ -7,6 +7,7 @@ from molsysmt._private.query_readers import (
     with_query_readers,
 )
 from molsysmt._private.smonitor import NotWithThisFormError
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST
 
 
 class Iterator:
@@ -27,7 +28,7 @@ class Iterator:
     ----------
     molecular_system : molecular system
         Molecular system from which attribute values are extracted.
-    element : {'atom', 'group', 'component', 'molecule', 'chain', 'entity', 'system'}
+    element : {'atom', 'group', 'bond', 'component', 'molecule', 'chain', 'entity', 'system'}
         Hierarchical level over which iteration is performed.
     indices : int, list, tuple or numpy.ndarray
         Element indices used for iteration (as resolved from `selection`).
@@ -106,6 +107,11 @@ class Iterator:
       Dictionary results are separate objects for each chunk.
     - When only shared index/count fields are requested from forms without a
       structure axis, iteration follows the existing inventory route.
+    - ChemicalStates and ChemicalStatesDict supply resident atom, bond and
+      component rows from the reference state. MolSys also exposes bond rows.
+      Use ``element='bond', bonded_atom_pairs=True`` for one pair per bond,
+      or ``element='atom', bonded_atoms=True`` for one neighbor list per atom.
+      Use :func:`molsysmt.basic.get` for a union or an explicit state.
     - Selection strings must follow one of the syntaxes described in
       :ref:`Introduction_Selection`.
     - This class implements the Python iterator protocol:
@@ -154,7 +160,7 @@ class Iterator:
 
     @signal(tags=["api", "iterator"])
     @with_query_readers
-    @arg_digest()
+    @arg_digest(**_INVENTORY_DIGEST)
     def __init__(
         self,
         molecular_system,
@@ -178,7 +184,7 @@ class Iterator:
         ----------
         molecular_system : molecular system
             Input system in any of the :ref:`supported forms <Introduction_Forms>`.
-        element : {'atom', 'group', 'component', 'molecule', 'chain', 'entity', 'system'}, default 'atom'
+        element : {'atom', 'group', 'bond', 'component', 'molecule', 'chain', 'entity', 'system'}, default 'atom'
             Hierarchical level guiding selection and topological iteration.
         selection : int, index, tuple, list, numpy.ndarray or str, default 'all'
             Elements to iterate over. Indices or a selection string (see :ref:`Introduction_Selection`).
@@ -238,7 +244,10 @@ class Iterator:
             from molsysmt._private.sequence_conversion import SEQUENCES
 
             form = get_form(molecular_system)
-            if isinstance(form, str) and form in SEQUENCES:
+            if isinstance(form, str) and (
+                form in SEQUENCES
+                or form in {"molsysmt.ChemicalStates", "molsysmt.ChemicalStatesDict"}
+            ):
                 raise NotWithThisFormError(
                     form=form,
                     requested_attribute="structure_indices",

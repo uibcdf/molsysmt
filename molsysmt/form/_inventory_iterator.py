@@ -90,6 +90,25 @@ class _InventoryRows:
                 form=form, requested_attribute=f"{element}_index"
             )
 
+        # A union can have exactly as many entries as the selection by chance.
+        # Only per-row relations can be sliced by inventory position.
+        from molsysmt.attribute import attributes
+
+        for name, enabled in kwargs.items():
+            if enabled and (
+                element not in attributes[name]["get_from"]
+                or (
+                    element == "atom"
+                    and name in {"bonded_atom_pairs", "inner_bonded_atom_pairs"}
+                )
+                or (element == "bond" and name == "bonded_atoms")
+            ):
+                raise NotWithThisFormError(
+                    form=form,
+                    requested_attribute=name,
+                    message="Inventory iteration requires one value per selected element.",
+                )
+
         # Keep the provider query boundary and its canonical attribute keys.
         self._get_result = query(
             element=element,

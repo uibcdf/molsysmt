@@ -213,13 +213,14 @@ def get(
     - State inventory attributes such as ``chemical_state_index`` and
       ``chemical_state_id`` continue to describe every state even when
       ``chemical_state`` selects one state for other requested attributes.
-    - A standalone native ChemicalStates exposes stored atom/bond/component
-      indices and counts, selected-state completeness/evidence, and its complete
-      state inventory without constructing Topology. Empty stored counts do not
-      certify complete chemistry. Rich chemical fields and general standalone
-      assignment dispatch are still being migrated; see
+    - ChemicalStates and ChemicalStatesDict expose stored atom, bond and
+      component rows without constructing Topology. On atoms, ``bonded_atoms``
+      lists neighbors per selected atom. On components, ``bonded_atom_pairs``
+      includes crossing edges and ``inner_bonded_atom_pairs`` requires both
+      endpoints in the same component. Read completeness alongside counts.
+      Zero stored bonds alone cannot certify complete chemistry. See
       :ref:`user-foundations-native-world-classes-molsysmt-chemicalstates`.
-    - Explicit integer state selection accepts native ChemicalStates, MolSys,
+    - Explicit integer state selection accepts ChemicalStates, ChemicalStatesDict, MolSys,
       explicit native domain compositions and H5MSM paths with stored states.
       Topology alone carries no chemistry. Convert other external forms before
       querying a non-reference state.

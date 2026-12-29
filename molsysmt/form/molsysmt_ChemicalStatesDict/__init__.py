@@ -1,3 +1,5 @@
+from molsysmt.form._bond_projection import chemical_bulk as _get_bond_fields
+
 form_name = "molsysmt.ChemicalStatesDict"
 form_type = "class"
 form_info = ["Versioned typed columns for chemical states.", ""]
@@ -14,6 +16,7 @@ from .copy import copy  # noqa: E402
 from .get_topological_attributes import *  # noqa: E402, F403
 from .has_attribute import has_attribute  # noqa: E402
 from .is_form import is_form  # noqa: E402
+from .iterators import TopologyIterator  # noqa: E402
 from .set import *  # noqa: E402, F403
 
 _convert_to = {

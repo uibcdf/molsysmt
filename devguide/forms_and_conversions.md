@@ -324,6 +324,20 @@ For each fixture, keep independent evidence for the following operations.
 | Edit | Write a nontrivial value and read it back at the same and related levels. Reopen a saved copy where supported. | Check untouched axes, invalid edits, read-only forms and state selection. Never edit an unpublished temporary owner. |
 | Iterate | Compare concatenated results to explicit selections on each supported axis. Keep old chunks, change stride and use a short final chunk. | Check empty input, unavailable axes, source cursor restoration and resource ownership. Establish whether reading is resident or bounded. |
 
+[ChemicalStates and ChemicalStatesDict](../tests/form/molsysmt_ChemicalStates/test_inventory.py)
+convert whole collections in either direction and make independent
+copies by default. Use `get` to select rows and `set` to edit a field
+in one state. [Recorda](../tests/basic/test_recorda_call_provenance.py)
+records the conversion leg and the assignment's element, positions and
+state. The [inventory cursor](SCALABILITY.md#native-inventory-iteration)
+snapshots the reference state. Read-only projections add no editing or
+reconstruction event.
+
+The [H5MSM label controls](../tests/form/file_h5msm/test_selected_atom_columns.py)
+check the null mask and text separately. A missing ID, name or type reads
+as `None` in full and selected atom queries and inventory cursors.
+The nullable column itself preserves its original storage type.
+
 Record skipped providers and unresolved comparisons separately. Keep
 single-field checks even when a grouped getter can fall back to native
 conversion. A route has to deliver the asserted values to qualify.

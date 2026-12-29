@@ -215,6 +215,15 @@ bounds each returned group. Retained form-specific result mappings/lists do not
 change on subsequent yields. Aggregate or unavailable fields are refused as row
 values; no chemistry or coordinates are synthesized.
 
+ChemicalStates and ChemicalStatesDict snapshot atom, bond and component
+rows of the reference state. MolSys also supports bond rows. The cursor
+must have one value per selected position. For example, an atom query
+for `bonded_atoms` has one list per atom. Its `bonded_atom_pairs` is a
+union over the selection and belongs in a separate query. On the bond
+axis a pair is a row and `bonded_atoms` is a union. Matching lengths
+cannot establish row correspondence. See the
+[chemical cursor controls](../tests/form/molsysmt_ChemicalStates/test_inventory.py).
+
 This is resident metadata iteration: queried arrays and the traversal plan stay
 in memory. It does not stream a coordinate trajectory from Topology. Shared
 index/count fields use the existing inventory route when the owning forms have

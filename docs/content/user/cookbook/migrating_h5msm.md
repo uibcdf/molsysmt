@@ -212,6 +212,22 @@ analyses = payload["interactions"]
 An absent layer has value `None`. An interaction layer can also contain an
 analysis whose evaluated structures have zero observed interactions.
 
+If the chemical layer has a reference state, inspect its stored edges
+without loading the coordinates. Each block keeps the bond indices and
+the corresponding atom pairs together.
+
+```python
+if states is not None and states.get(reference_chemical_state_index=True) is not None:
+    for indices, pairs in msm.Iterator(
+        states, element="bond", bond_index=True, bonded_atom_pairs=True, chunk=256
+    ):
+        assert len(indices) == len(pairs)
+```
+
+For a different state, use `states.get(element="bond", chemical_state=1,
+bonded_atom_pairs=True)` if the collection has a second state. Check
+`connectivity_completeness` before interpreting an empty result.
+
 If a 0.5 file contains topology and chemical states without structures, load it
 as a native `MolSys` before selecting atoms:
 

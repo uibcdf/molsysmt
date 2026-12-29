@@ -1,6 +1,7 @@
 """Read typed chemical columns without native-state conversion."""
 
 from molsysmt._private.argdigest import arg_digest
+from molsysmt.form._bond_projection import read_one as _read_one
 from molsysmt.native._chemical_dict_queries import field as _field
 from molsysmt.native._chemical_dict_queries import project as _project
 from molsysmt.native._chemical_dict_queries import system as _system
@@ -1283,6 +1284,62 @@ def get_inner_bonded_atom_pairs_from_system(item, skip_digestion=False):
     from molsysmt.native._chemical_relations import relation
 
     return relation(item, "system", "inner_bonded_atom_pairs", "all")
+
+
+@arg_digest(form=form)
+def get_bonded_atoms_from_atom(item, indices="all", skip_digestion=False):
+    """Reading one neighbor list per selected atom in stored bond order."""
+    from molsysmt.form._bond_projection import atom_neighbors
+
+    positions = _project(item, "atom", "atom_index", indices)
+    if positions is None:
+        return None
+    pairs = get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
+    return atom_neighbors(pairs, positions, internal=False)
+
+
+@arg_digest(form=form)
+def get_bonded_atoms_from_system(item, skip_digestion=False):
+    """Reading the sorted unique atoms participating in stored bonds."""
+    return get_bonded_atoms_from_bond(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
+def get_bond_index_from_component(item, indices="all", skip_digestion=False):
+    """Reading the indices of incident bonds in source order."""
+    return _read_one(form, item, "component", indices, "bond_index")
+
+
+@arg_digest(form=form)
+def get_bond_order_from_component(item, indices="all", skip_digestion=False):
+    """Reading the stored orders of incident bonds, including missing values."""
+    return _read_one(form, item, "component", indices, "bond_order")
+
+
+@arg_digest(form=form)
+def get_bond_type_from_component(item, indices="all", skip_digestion=False):
+    """Reading the stored types of incident bonds, including missing values."""
+    return _read_one(form, item, "component", indices, "bond_type")
+
+
+@arg_digest(form=form)
+def get_bonded_atoms_from_component(item, indices="all", skip_digestion=False):
+    """Reading the sorted unique endpoints of incident bonds."""
+    return _read_one(form, item, "component", indices, "bonded_atoms")
+
+
+@arg_digest(form=form)
+def get_bonded_atom_pairs_from_component(item, indices="all", skip_digestion=False):
+    """Reading incident pairs with at least one endpoint in each component."""
+    return _read_one(form, item, "component", indices, "bonded_atom_pairs")
+
+
+@arg_digest(form=form)
+def get_inner_bonded_atom_pairs_from_component(
+    item, indices="all", skip_digestion=False
+):
+    """Reading pairs with both endpoints in each component."""
+    return _read_one(form, item, "component", indices, "inner_bonded_atom_pairs")
 
 
 __all__ = [name for name in globals() if name.startswith("get_")]

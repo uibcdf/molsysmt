@@ -23,8 +23,9 @@ class ChemicalStatesDict(NativeQueries):
     get/info read stored typed columns directly. Explicit state selection does
     not decode other states or change the reference. Queries validate requested
     metadata/columns, not the entire payload or preparation history. Native
-    editing requires conversion to ChemicalStates; data remains a mutable
-    transport payload, whose raw edits bypass validation and owner notification.
+    graph editing requires conversion to ChemicalStates. For supported field
+    assignments use ``msm.set``, which validates the selected state before
+    replacing it. Raw payload edits bypass validation and owner notification.
     Converting native chemical states produces independent writable values and
     null-mask buffers, including when Pandas uses Copy-on-Write.
     Decoding retains declared column dtypes even when Pandas infers string

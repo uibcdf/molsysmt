@@ -133,6 +133,20 @@ def read_one(form, item, element, indices, field):
     return read(_dict_modules[form], item, element, indices, (field,))[field]
 
 
+def chemical_bulk(adapter, item, element, indices, fields):
+    """Share one component projection for a joint read from a chemical domain."""
+    if element != "component" or len(fields) < 2:
+        return None
+    requested = {
+        name for name in fields if name in FIELDS and adapter.attributes.get(name)
+    }
+    if not requested or requested == {"n_bonds"}:
+        return None
+    if "atom_index" in fields:
+        requested.add("atom_index")
+    return read(adapter, item, element, indices, requested)
+
+
 def borrowed_bulk(adapter, item, element, indices, fields):
     """Read joint requests directly from the live topology of its owner."""
     from molsysmt.form import _dict_modules

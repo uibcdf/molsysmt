@@ -1,4 +1,4 @@
-"""Reuse native query flag contracts at native inventory iterator boundaries."""
+"""Share get's attribute flags while keeping the iterator control arguments."""
 
 from importlib import import_module
 
@@ -16,6 +16,17 @@ TABLES.extend(
     for element, aliases in _ALIASES["element_attribute_aliases"].items()
 )
 ARGUMENT_DIGESTERS = dict(_QUERY_DIGESTERS)
-for _name in ("molecular_system", "indices", "start", "stop", "step", "chunk"):
+for _name in (
+    "molecular_system",
+    "indices",
+    "selection",
+    "structure_indices",
+    "syntax",
+    "start",
+    "stop",
+    "step",
+    "chunk",
+    "output_form",
+):
     _module = import_module("molsysmt._private.argdigest.argument." + _name)
     ARGUMENT_DIGESTERS[_name] = getattr(_module, "digest_" + _name)

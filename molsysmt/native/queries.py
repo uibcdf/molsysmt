@@ -84,7 +84,10 @@ class NativeQueries:
         molecular system. The specialized Structures getters remain available.
         ChemicalStates supplies stored atom/bond/component axes, counts,
         nullable atom assignments, bond fields, component labels and selected-state
-        completeness directly. Formal charges are integers in elementary-charge
+        completeness directly. Each atom has its own list of stored neighbors.
+        Component bond rows include incident edges in source order. Use
+        ``inner_bonded_atom_pairs`` to require both endpoints in the component.
+        Formal charges are integers in elementary-charge
         units. Missing atom columns return None; missing bond fields retain one
         nullable entry per edge (two for stereo references). Its state inventory remains
         collection-wide. Unknown connectivity is not inferred by these queries.

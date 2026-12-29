@@ -117,6 +117,17 @@ Repeated or empty selections preserve their rows. Crossing edges do not
 become internal merely because both parents occur in the request.
 An explicit state leaves the reference index unchanged.
 
+ChemicalStates and ChemicalStatesDict project stored edges on their own
+component memberships. `bond_index`, `bond_order`, `bond_type` and
+`bonded_atom_pairs` preserve the same incident edge order. Use
+`inner_bonded_atom_pairs` for the internal pairs. Each component keeps
+its row even when no atoms belong to it. An unassigned endpoint does
+not add a component. `bonded_atoms` gives a neighbor list per atom, a
+sorted set of incident endpoints per component or a sorted set of
+participants over the system. [Both forms](../tests/form/molsysmt_ChemicalStates/test_inventory.py)
+use their own stored state. A stable parent query needs explicit
+Topology context in a MolSys.
+
 MolSysBuilder reads the same fields using its borrowed query view. It
 does not finalize the system or reconstruct component membership while
 reading. A builder with no stored components returns empty component

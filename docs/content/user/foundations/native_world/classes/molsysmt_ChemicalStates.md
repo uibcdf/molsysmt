@@ -162,6 +162,20 @@ and `n_components` refer to the selected state. `chemical_state_index`,
 | `component` | `component_index`, member `atom_index`, per-component `n_atoms` and incident `n_bonds`, and selected length `n_components`. |
 | `bond` | `bond_index` in the selected state's own bond table. |
 
+For the whole system, `bonded_atoms` gives the sorted unique endpoints.
+For atoms it gives one neighbor list per row, including neighbors outside
+the selection. For components, `bond_index`, `bond_order`, `bond_type`
+and `bonded_atom_pairs` follow incident edges in stored order. A crossing
+edge appears in each endpoint's component. `inner_bonded_atom_pairs`
+keeps only pairs whose endpoints both belong to that component.
+
+Use `msm.Iterator(chemical_states, element="bond", bonded_atom_pairs=True)`
+to traverse pairs in the reference state. Atom and component rows also
+support iteration. Opening the cursor snapshots the selected columns.
+Use `get(chemical_state=...)` for a different state. These rules also
+apply to the typed dictionary. Group, molecule, entity and chain queries
+need a stable inventory with the same atom order.
+
 Explicit selections retain order and repetitions. Masks produce a sorted set
 intersection, as in `basic.get`. Bond/component bounds are resolved in the
 selected state. Boolean flags belong in masks, not mixed into index lists.

@@ -44,7 +44,7 @@ class StructuresIterator(StructuresIterator_molsysmt_Structures):
 class TopologyIterator(_InventoryRows):
     """Snapshot inventory rows with access to the reference chemical state."""
 
-    _elements = _InventoryRows._elements | {"component"}
+    _elements = _InventoryRows._elements | {"bond", "component"}
 
     @arg_digest(form="molsysmt.MolSys", **_INVENTORY_DIGEST)
     def __init__(

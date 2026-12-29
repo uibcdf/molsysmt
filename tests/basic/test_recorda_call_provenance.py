@@ -34,6 +34,36 @@ def recorda(tmp_path, monkeypatch):
     return provider
 
 
+def test_chemical_copy_and_edit_reopen_with_state_and_bond_axis(recorda):
+    states = msm.ChemicalStates(n_atoms=3)
+    states.append_state()
+    states.add_bonds([[0, 1]])
+    states.append_state()
+    states.add_bonds([[1, 2]], chemical_state=1)
+    wire, conversion = msm.convert(
+        states, to_form="molsysmt.ChemicalStatesDict", return_recorda=True
+    )
+    _, edit = msm.set(
+        wire,
+        element="bond",
+        selection=[0],
+        chemical_state=1,
+        bond_order=2,
+        return_recorda=True,
+    )
+    for view in (conversion, edit):
+        assert recorda.inspect_operation(view.journal_path, view.operation_id) == view
+    (leg,) = conversion.operations[0]["outputs"]["conversion_path"]
+    assert leg["source_form"] == "molsysmt.ChemicalStates"
+    assert leg["target_form"] == "molsysmt.ChemicalStatesDict"
+    outputs = edit.operations[0]["outputs"]
+    assert outputs["selected_elements"] == {"bond": [0]}
+    assert outputs["assignments"]["chemical_state"] == 1
+    assert outputs["assignments"]["fields"]["bond_order"]["form"] == leg["target_form"]
+    assert wire.get(element="bond", chemical_state=1, bond_order=True) == [2]
+    assert states.get(element="bond", chemical_state=1, bond_order=True) == [None]
+
+
 @pytest.fixture
 def coordinate_file(tmp_path):
     path = tmp_path / "sample.pdb"
