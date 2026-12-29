@@ -19,6 +19,14 @@ verification. Some attributes make sense only on specific axes. Apply the
 form and revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches. The final pair remains on hold.
 
+#### Recorda on 29 December 2026
+
+[Guide synchronization](https://git.uibcdf.org/MolI/molsysmt/pulls/820)
+and the [owner review](archive/resolved_proposals/recorda_owner_review.md)
+cover a verified subset of synchronous calls. Local policy and publication
+checks passed. The hosted checks failed on the PR revision and remain
+separate evidence. Repeat the applicable gates on the release candidate.
+
 #### PDB cells and traversal on 29 December 2026
 
 The [1I6C correction](archive/resolved_bugs/blank_cryst1_cell.md)

@@ -171,6 +171,10 @@ adoption are tracked by `uibcdf/molsyssuite#61`; the central rollout is pending.
 
 ## Recorda execution provenance
 
+- At admission and after changes to an operation family, its adapters,
+  scientific engines, persistent interpretation or the capture bridge,
+  repeat the [Recorda owner review](devguide/recorda_provenance.md#owner-review).
+  Document the verified scope, gaps, exclusions and the next review trigger.
 - When adding or changing a public operation that makes a scientific decision,
   reconstructs or modifies molecular data, or delegates to an engine, assess
   its Recorda boundary as part of the change. Record the actual method, source

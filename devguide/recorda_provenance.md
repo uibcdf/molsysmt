@@ -22,6 +22,28 @@ history describes edits retained with a molecular system. Recorda describes the
 execution and its relationship to other calls. SMonitor delivers diagnostics
 and Ackredit records attribution.
 
+## Owner review
+
+Review each family at admission and after a change to an adapter, engine,
+stored interpretation, provider or capture bridge. Identify the public
+decision, its native result and the journal owner. For a new boundary,
+check the ordinary call and the recorded call against independent inputs
+and expected outcomes. Verify the actual provider, effective axes and
+omissions by reopening the operation ID. Include a nested call, policy
+filtering and a failed or partial outcome. Record the tested revisions,
+command, gaps and next trigger here or in a linked family report.
+
+The [29 December control](archive/resolved_proposals/recorda_owner_review.md)
+exercises conversion, extraction and preparation including biological
+assembly. It covers synchronous source calls under a caller-owned session
+and a private journal. The coverage table below names further boundaries
+with their own checks. Review them independently when they change. An
+ordinary lookup or cursor that only delivers stored rows needs no separate
+operation. Revisit this exclusion if it begins choosing a method, deriving
+a scientific assignment or persisting an interpretation. A change to
+Recorda itself requires repeating the source control and checking affected
+family-specific projections.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |
