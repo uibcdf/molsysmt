@@ -3357,7 +3357,14 @@ and [peptide search and storage controls](../tests/build/test_get_peptide_bond_c
 Atom positions in `networkx.Graph` follow node iteration order. Node
 keys, labels and positional indices have distinct roles. Neighbor
 lists and bond pairs use positions. Setting atom names and IDs leaves
-keys and connectivity intact. Iterate over an inventory snapshot.
+keys and connectivity intact. Atom and bond cursors retain the selected
+node and edge rows at construction. A bond row can carry its two atom
+positions. On the atom axis, `n_atoms` counts selected positions including
+repetitions. Each `n_bonds` value counts the incident edge indices of one
+atom, with one entry per loop or parallel edge. A whole-graph
+`formal_charge` query returns charges in node order. A field assigned
+elsewhere in the graph retains nullable rows even if every selected
+value is missing. A graph with no such assignments returns `None`.
 There is no structure axis. For a subset, select the source inventory
 before conversion to NetworkX. The OpenMM topology route uses its
 explicit bonds. [Graph tests](../tests/form/networkx_Graph/test_resident_access.py)

@@ -112,8 +112,12 @@ def get(
     chains or entities. Those records have no atom, bond or component rows.
     An unsupported record axis is rejected before retrieving a UniProt entry.
     NetworkX graph queries use zero-based positions in node and edge
-    iteration order. Node keys may have arbitrary types. RDKit conformers
-    use structure positions independently of their IDs. The instance check
+    iteration order. Node keys may have arbitrary types. On the atom
+    axis, ``n_atoms`` counts selected positions and ``n_bonds`` counts incident
+    edges per position. A system-level ``formal_charge`` query returns
+    the stored charges in node order. Unknown entries remain ``None``.
+    RDKit conformers use structure positions independently of their IDs.
+    The instance check
     with ``has_attribute`` distinguishes assigned values from nullable fields.
 
     An OpenMM PDBFile supplies atom, group and chain counts from its topology.

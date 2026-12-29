@@ -27,7 +27,7 @@ Comprehensive matrix of third-party packages bridged by MolSysMT, their target o
 | **RDKit** | `rdkit.Chem.Mol` | Small molecule 2D/3D conformer generation, SMILES parsing (`string:smiles`, `file:smi`), graph topology and {ref}`conformer access <cookbook-rdkit-conformers>`. | Soft Dependency |
 | **PDBFixer** | `pdbfixer.PDBFixer` | Protein structure fixing, missing heavy atom and residue rebuilding, terminal capping. | Soft Dependency |
 | **CuPy** | `cupy.ndarray` | GPU-accelerated 3D coordinate array extraction and spatial transformations. | Soft Dependency |
-| **NetworkX** | `networkx.Graph` | Graph connectivity and {ref}`atom label edits and iteration <cookbook-graph-labels>` using positions in node order. | Hard Dependency |
+| **NetworkX** | `networkx.Graph` | Graph connectivity and {ref}`atom label edits and iteration <cookbook-graph-labels>` over atom and bond rows in node and edge order. | Hard Dependency |
 
 An {ref}`OpenMM Modeller <Tutorial_Form_openmm_Modeller>` can supply its
 topology and pose directly to {ref}`PDBFixer <Tutorial_Form_pdbfixer_PDBFixer>`.

@@ -73,8 +73,9 @@ class Iterator:
       positions. The cursor reads the file once at construction and slices
       the selected values in memory. Empty records have no group rows but
       remain on each record axis. Coordinate iteration is unavailable.
-    - NetworkX atom inventory uses node iteration order. RDKit inventory
-      follows atom positions. With RDKit conformers, select structures by
+    - NetworkX atom and bond rows follow node and edge order respectively.
+      Request ``bonded_atom_pairs`` on the bond axis for one pair per row.
+    - RDKit inventory follows atom positions. Select conformers by
       position even when conformer IDs repeat. Request coordinates for
       repeated atom positions. Each ``output_form="rdkit.Mol"`` block owns an
       independent graph and preserves conformer IDs.

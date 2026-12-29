@@ -276,9 +276,14 @@ assert list(molsys.nodes) == [40, 7, 12]
 assert msm.get(molsys, bonded_atom_pairs=True) == [[0, 1], [1, 2]]
 labels = list(msm.Iterator(molsys, selection=[2, 1, 2], atom_id=True, chunk=2))
 assert labels == [["012", "alpha"], ["012"]]
+edges = msm.Iterator(
+    molsys, element="bond", selection=[1, 0, 1], bonded_atom_pairs=True, chunk=2
+)
+assert list(edges) == [[[1, 2], [0, 1]], [[1, 2]]]
 ```
 
-Use an atom inventory cursor for the graph. To export a molecular
+Bond positions follow edge order. Each pair gives the positions of its
+two endpoints in node order. To export a molecular
 subset, apply the selection to its native source first. A graph copy
 preserves the original keys and shallow copies the attribute dictionaries.
 

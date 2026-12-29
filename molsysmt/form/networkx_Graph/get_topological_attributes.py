@@ -288,23 +288,35 @@ def get_bonded_atom_pairs_from_system(item, skip_digestion=False):
     return get_bonded_atom_pairs_from_bond(item, skip_digestion=True)
 
 
+def _stored_values(item, indices, attribute, values):
+    if values and all(value is None for value in values):
+        from .has_attribute import has_attribute
+
+        # An assigned field may be unknown on every selected row.
+        if is_all(indices) or not has_attribute(item, attribute, skip_digestion=True):
+            return None
+    if attribute in {"atom_id", "bond_id"}:
+        return [None if value is None else str(value) for value in values]
+    return values
+
+
 def _node_values(item, indices, attribute):
+    if indices is None:
+        return None
     nodes = list(item.nodes)
     selected = nodes if is_all(indices) else (nodes[i] for i in indices)
     values = [item.nodes[index].get(attribute) for index in selected]
-    if attribute in {"atom_id", "bond_id"}:
-        values = [None if value is None else str(value) for value in values]
-    return None if values and all(value is None for value in values) else values
+    return _stored_values(item, indices, attribute, values)
 
 
 def _edge_values(item, indices, attribute):
+    if indices is None:
+        return None
     edges = list(item.edges(data=True))
     if not is_all(indices):
         edges = [edges[index] for index in indices]
     values = [data.get(attribute) for _, _, data in edges]
-    if attribute in {"atom_id", "bond_id"}:
-        values = [None if value is None else str(value) for value in values]
-    return None if values and all(value is None for value in values) else values
+    return _stored_values(item, indices, attribute, values)
 
 
 def _make_node_getter(attribute):
@@ -396,6 +408,78 @@ for _attribute in (
     "bond_evidence",
 ):
     globals()[f"get_{_attribute}_from_bond"] = _make_edge_getter(_attribute)
+
+
+@arg_digest(form=form)
+def get_formal_charge_from_system(item, skip_digestion=False):
+    """Reading formal charges in node order.
+
+    Parameters
+    ----------
+    item : networkx.Graph
+        Graph with optional integer formal charges in elementary-charge units.
+    skip_digestion : bool, default=False
+        Skip digestion only for already validated arguments.
+
+    Returns
+    -------
+    list of int or None, or None
+        One charge per atom, with None for unassigned rows. A missing
+        field on the entire graph returns None.
+
+    .. versionadded:: 1.0.0
+    """
+    return _node_values(item, "all", "formal_charge")
+
+
+@arg_digest(form=form)
+def get_n_atoms_from_atom(item, indices="all", skip_digestion=False):
+    """Counting selected node positions including repetitions.
+
+    Parameters
+    ----------
+    item : networkx.Graph
+        Graph supplying the atom inventory.
+    indices : str or list of int, default='all'
+        Zero-based positions in node iteration order.
+    skip_digestion : bool, default=False
+        Skip digestion only for already validated arguments.
+
+    Returns
+    -------
+    int or None
+        Length of the selection, or the graph's node count for 'all'.
+
+    .. versionadded:: 1.0.0
+    """
+    if indices is None:
+        return None
+    return item.number_of_nodes() if is_all(indices) else len(indices)
+
+
+@arg_digest(form=form)
+def get_n_bonds_from_atom(item, indices="all", skip_digestion=False):
+    """Counting incident edges for each selected atom.
+
+    Parameters
+    ----------
+    item : networkx.Graph
+        Graph supplying the explicit edges.
+    indices : str or list of int, default='all'
+        Zero-based positions in node iteration order.
+    skip_digestion : bool, default=False
+        Skip digestion only for already validated arguments.
+
+    Returns
+    -------
+    list of int or None
+        One count per selected position. Parallel edges count separately
+        and a loop contributes one bond to its atom.
+
+    .. versionadded:: 1.0.0
+    """
+    rows = get_bond_index_from_atom(item, indices=indices, skip_digestion=True)
+    return None if rows is None else [len(row) for row in rows]
 
 
 @arg_digest(form=form)

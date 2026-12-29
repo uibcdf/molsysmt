@@ -126,6 +126,76 @@ def test_graph_metadata_can_be_initialized():
     assert list(msm.Iterator(item, atom_name=True, start=1)) == [["C"]]
 
 
+def test_selected_counts_and_stored_node_charges():
+    item = graph()
+    assert msm.get(item, formal_charge=True) is None
+    item.nodes["N"]["formal_charge"] = 0
+    item.nodes[(3, 1)]["formal_charge"] = -1
+    assert msm.get(item, formal_charge=True) == [0, -1, None]
+    assert msm.get(item, element="atom", n_atoms=True) == 3
+    assert msm.get(
+        item,
+        element="atom",
+        selection=[2, 1, 2, 0],
+        n_atoms=True,
+        n_bonds=True,
+        formal_charge=True,
+        output_type="dictionary",
+    ) == {"n_atoms": 4, "n_bonds": [1, 2, 1, 1], "formal_charge": [None, -1, None, 0]}
+    assert list(msm.Iterator(item, selection=[2], formal_charge=True)) == [[None]]
+    assert list(msm.Iterator(item, selection=[2, 1, 2], n_bonds=True, chunk=2)) == [
+        [1, 2],
+        [1],
+    ]
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(item, element="atom", n_atoms=True)
+
+
+def test_count_incident_edges_once_including_loops_and_parallel_edges():
+    item = nx.MultiGraph()
+    item.add_nodes_from(["alone", 8, 4])
+    item.add_edges_from([(8, 8), (8, 4), (8, 4)])
+    assert msm.get(item, element="atom", bond_index=True) == [[], [0, 1, 2], [1, 2]]
+    assert msm.get(item, element="atom", n_bonds=True) == [0, 3, 2]
+    assert msm.get(item, n_bonds=True) == 3
+
+
+def test_bond_cursor_snapshots_edge_positions_and_labels():
+    from molsysmt.form.networkx_Graph import TopologyIterator
+
+    item = graph()
+    assert list(TopologyIterator(item, element="bond", indices=[1, 0, 1])) == [
+        [1],
+        [0],
+        [1],
+    ]
+    cursor = msm.Iterator(
+        item,
+        element="bond",
+        selection=[1, 0, 1],
+        bond_index=True,
+        bond_id=True,
+        bonded_atom_pairs=True,
+        output_type="dictionary",
+        chunk=2,
+    )
+    del item.edges[0, (3, 1)]["bond_id"]
+    assert list(msm.Iterator(item, element="bond", selection=[1], bond_id=True)) == [
+        [None]
+    ]
+    item.remove_node("N")
+    assert list(cursor) == [
+        {
+            "bond_index": [1, 0],
+            "bond_id": ["beta", "17"],
+            "bonded_atom_pairs": [[1, 2], [0, 1]],
+        },
+        {"bond_index": [1], "bond_id": ["beta"], "bonded_atom_pairs": [[1, 2]]},
+    ]
+    with pytest.raises(NotWithThisFormError):
+        msm.Iterator(item, element="bond", bonded_atoms=True)
+
+
 def test_openmm_graph_uses_only_declared_bonds_and_records_counts(
     tmp_path, monkeypatch
 ):

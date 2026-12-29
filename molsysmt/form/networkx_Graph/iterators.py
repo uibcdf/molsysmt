@@ -10,6 +10,8 @@ class TopologyIterator(_InventoryRows):
     Later changes to the provider leave returned values unchanged.
     """
 
+    _elements = frozenset({"atom", "bond"})
+
     @arg_digest(form="networkx.Graph", **_INVENTORY_DIGEST)
     def __init__(
         self,
@@ -25,13 +27,8 @@ class TopologyIterator(_InventoryRows):
         **kwargs,
     ):
 
-        from functools import partial
-
-        from molsysmt.basic import get
-
-        self._prepare(
+        self._prepare_inventory(
             "networkx.Graph",
-            partial(get, molecular_system),
             molecular_system,
             element,
             indices,
@@ -40,5 +37,5 @@ class TopologyIterator(_InventoryRows):
             step,
             chunk,
             output_type,
-            kwargs or {"atom_index": True},
+            kwargs,
         )

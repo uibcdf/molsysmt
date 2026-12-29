@@ -224,6 +224,11 @@ axis a pair is a row and `bonded_atoms` is a union. Matching lengths
 cannot establish row correspondence. See the
 [chemical cursor controls](../tests/form/molsysmt_ChemicalStates/test_inventory.py).
 
+The same alignment rule applies to a NetworkX graph. Its atom and bond
+cursors use positions in node and edge order. A repeated edge position
+repeats its endpoint pair even when the node keys have different types.
+See the [graph controls](../tests/form/networkx_Graph/test_resident_access.py).
+
 This is resident metadata iteration: queried arrays and the traversal plan stay
 in memory. It does not stream a coordinate trajectory from Topology. Shared
 index/count fields use the existing inventory route when the owning forms have
