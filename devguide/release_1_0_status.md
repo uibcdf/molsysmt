@@ -27,7 +27,9 @@ The [file measurements](pending_proposals/h5msm_text_columns.md) compare
 the integrated revision with [ff676c255](https://git.uibcdf.org/MolI/molsysmt/commit/ff676c255bd9d6b2eff58ef0b8c594289e9c80a4).
 Reading the larger HP35 input twice took median times of 3.823 and
 2.374 seconds compared with 4.096 and 2.558 seconds before the change.
-Leave session recovery and Movie verification to MolSysViewer. Evaluate
+MolSysViewer `8e67b59b` reported 12 successful recoveries with Movie,
+including the larger system where the two timing ranges overlapped.
+Link the independent receipt when available. Evaluate
 [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765) separately, including
 the first scientific call after opening a view.
 
@@ -54,7 +56,17 @@ Both 0.15.2 and 0.16.0 source tags passed seven isolated checks and a
 broader selection of 111 tests each. No shared installation or public
 floor changed. Installed-package qualification remains separate.
 
-#### Incoming requests on 28 December 2026
+#### Incoming requests on 28 and 29 December 2026
+
+[AlloMT's question about the CPU solver](archive/resolved_bugs/least_rmsd_solver_credit.md)
+led to [62fad61f3](https://git.uibcdf.org/MolI/molsysmt/commit/62fad61f3e00a2266c5f8c5661ed5b0fc086f016).
+The public description and Recorda now distinguish the unweighted
+least-squares objective from the Horn/Kearsley unit-quaternion solver.
+A synthetic replay of 1,800 structures with 96 paired atoms used one
+Rust call and one thread. The maximum coordinate error was 7.99e-15 nm.
+All 708 focused tests and doctests passed, as did the 40 add-on
+preflight tests and the warning-strict HTML build. The numerical
+implementation is unchanged.
 
 [OpenMM water inspection](pending_proposals/openmm_water_constraints.md)
 in [7d2b45ed7](https://git.uibcdf.org/MolI/molsysmt/commit/7d2b45ed772de48aec7dab40d23a8479f013a37d)

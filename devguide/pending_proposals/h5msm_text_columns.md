@@ -86,4 +86,22 @@ in the current environment.
 Partial reads, fixed-width text, other encodings and older dependencies
 retain their existing paths. There is no storage change, extra cache,
 dependency floor change or new scientific decision to record.
-Independent session and Movie reception remains with MolSysViewer.
+
+## Independent development check on 29 December 2026
+
+MolSysViewer reported twelve successful HP35 session recoveries with
+its own code fixed at `8e67b59b`. It alternated three new processes
+per size and MolSysMT revision (`d02ab6243` and `77bb6c10f`).
+The original sources, ordered identities, selection `[5, 15]`, Movie,
+coordinates and boxes agreed across all ten structures within the
+consumer's tolerance. The largest reported difference was 1.53e-5 Å.
+Each process verified 1,992 files.
+
+| Atoms | Python opening (s) | Session read (s) | Peak RSS (MiB) |
+| ---: | ---: | ---: | ---: |
+| 104,856 | 5.639 → 5.288 | 2.771 → 2.554 | 472.3 → 472.2 |
+| 314,568 | 9.298 → 9.039 | 5.473 → 5.142 | 712.8 → 713.9 |
+
+These are medians. Observed times overlapped on the larger system.
+Keep the consumer's measurement separate from the isolated reader test.
+The durable MolSysViewer receipt is pending.
