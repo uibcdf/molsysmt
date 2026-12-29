@@ -45,7 +45,8 @@ def get_chemical_readiness(
     dict
         Detached molsysmt.chemical_readiness@1 report with source atom/bond
         indices, selected state/structure, per-field values and coverage, separate
-        origins for the bond relationship and integer order, connectivity boundary/integrity
+        origins for the relationship, integer order and effective covalent
+        multiplicity, connectivity boundary/integrity
         checks, explicit H atom indices and unassessed scientific checks.
         Coverage statuses are present, partial, missing, unsupported, conflict
         or empty. Coordinates contain finite-position booleans, assessed in nm;
@@ -67,7 +68,19 @@ def get_chemical_readiness(
     Unknown atom-property origins remain unassessed. The bond type and integer
     order report explicit or inferred origins from their own stored evidence.
     Missing orders and orders without a known origin remain unassessed. The
-    native SDF reader records integer orders 1, 2 and 3 as explicit. Labels missing or
+    native SDF reader records integer orders 1, 2 and 3 as explicit.
+
+    In rule version 2, ``fields['covalent_multiplicity']['basis']`` follows the
+    field's bond indices. Direct SMILES input distinguishes written orders
+    (``smiles_explicit``), single bonds by adjacency (``smiles_default``) and
+    aromatic notation (``smiles_aromatic``). All three are source-determined
+    (``origin='explicit'``). A change during perception such as aromatization
+    of a Kekulé ring is ``rdkit_perceived`` with inferred origin. Independent
+    integer evidence uses ``bond_order``. Unsupported notation, including
+    CXSMILES extensions, or absent evidence leaves the basis ``unassessed``.
+    Aromaticity takes precedence over an integer for effective multiplicity.
+
+    Labels missing or
     'unspecified' do not establish achirality. Virtual/implicit H counts are
     distinct from explicit H atoms and their observed coordinates. The audit
     checks conventional covalent multiplicities 1/2/3 or declared aromatic bonds;
@@ -94,6 +107,10 @@ def get_chemical_readiness(
     10
     >>> 'valence' in report['unassessed_checks']
     True
+    >>> model = msm.convert('smiles:CC=O', to_form='molsysmt.MolSys')
+    >>> fields = msm.physchem.get_chemical_readiness(model)['fields']
+    >>> fields['covalent_multiplicity']['basis'].tolist()
+    ['smiles_default', 'smiles_explicit']
 
     .. admonition:: User guide
 

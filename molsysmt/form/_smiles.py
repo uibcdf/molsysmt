@@ -110,18 +110,23 @@ def projected_records(path, atom_indices):
 
 
 @dep_digest("rdkit")
-def selected_graph(item, source, atom_indices):
+def selected_graph(item, source, atom_indices, *, multiplicity_basis=None):
     """Assemble the original atom axis before applying graph selections."""
     from rdkit import Chem
 
     from molsysmt._private.smonitor import FormatError
 
     if source == "string:smiles":
-        graph = parse(item, item.removeprefix("smiles:"))
+        text = item.removeprefix("smiles:")
+        graph = parse(item, text)
+        if multiplicity_basis is not None:
+            multiplicity_basis.extend(_bond_basis(text, graph))
     else:
         graph = None
         for line_number, text, name in records(item):
             molecule = parse(item, text, line=line_number)
+            if multiplicity_basis is not None:
+                multiplicity_basis.extend(_bond_basis(text, molecule))
             if name is not None:
                 molecule.SetProp("_Name", name)
                 for atom in molecule.GetAtoms():
@@ -153,17 +158,107 @@ def ordinary_hydrogens_to_counts(graph):
     return Chem.RemoveHs(graph, policy)
 
 
-def read_graph(item, source, atom_indices, remove_hs):
+def read_graph(item, source, atom_indices, remove_hs, *, multiplicity_basis=None):
     """Validate converter-specific options even when delegated by convert."""
     from molsysmt._private.argdigest.argument.remove_hs import digest_remove_hs
 
     digest_remove_hs(remove_hs, caller="molsysmt.convert")
-    graph = selected_graph(item, source, atom_indices)
+    graph = selected_graph(
+        item, source, atom_indices, multiplicity_basis=multiplicity_basis
+    )
     n_selected = graph.GetNumAtoms()
     if remove_hs:
         graph = ordinary_hydrogens_to_counts(graph)
     record_graph(graph, source, remove_hs, n_selected)
     return graph
+
+
+def _bond_basis(text, graph):
+    """Compare source notation and perceived bonds on one record's atom axis."""
+    from rdkit import Chem
+
+    basis = [None] * graph.GetNumBonds()
+    parts = text.split(maxsplit=1)
+    if not basis or not parts or (len(parts) == 2 and parts[1].startswith("|")):
+        return basis
+    # Sanitized SMILES loses the difference between '-' and adjacency. The
+    # query parser keeps it, including at ring closures. It supplies syntax
+    # only. All atoms, properties and final orders come from MolFromSmiles.
+    try:
+        query = Chem.MolFromSmarts(parts[0])
+    except (ValueError, RuntimeError):
+        return basis
+    if (
+        query is None
+        or query.GetNumAtoms() != graph.GetNumAtoms()
+        or query.GetNumBonds() != graph.GetNumBonds()
+        or any(
+            a.GetAtomicNum() != b.GetAtomicNum()
+            for a, b in zip(query.GetAtoms(), graph.GetAtoms())
+        )
+    ):
+        return basis
+
+    aromatic = Chem.BondType.AROMATIC
+    supported = {
+        Chem.BondType.SINGLE,
+        Chem.BondType.DOUBLE,
+        Chem.BondType.TRIPLE,
+        aromatic,
+    }
+    aromatic_probe = Chem.BondFromSmiles(":")
+    for syntax in query.GetBonds():
+        bond = graph.GetBondBetweenAtoms(
+            syntax.GetBeginAtomIdx(), syntax.GetEndAtomIdx()
+        )
+        if bond is None:
+            return [None] * len(basis)
+        written = syntax.GetBondType()
+        effective = bond.GetBondType()
+        # Some non-ring ':' bonds have fractional type but no aromatic flag.
+        if (effective == aromatic) != bond.GetIsAromatic():
+            continue
+        if written not in supported or effective not in supported:
+            continue
+        if written != effective:
+            source = "rdkit_perceived"
+        elif written == aromatic:
+            source = "smiles_aromatic"
+        elif written == Chem.BondType.SINGLE and syntax.Match(aromatic_probe):
+            source = "smiles_default"
+        else:
+            source = "smiles_explicit"
+        basis[bond.GetIdx()] = source
+    return basis
+
+
+def to_native(item, source, atom_indices):
+    """Attach source evidence before the native bond sort and atom projection."""
+    from collections import Counter
+
+    from molsysmt._recorda import captures_outputs, record_conversion_result
+    from molsysmt.form.rdkit_Mol.to_molsysmt_MolSys import _assemble
+
+    basis = []
+    graph = read_graph(item, source, "all", False, multiplicity_basis=basis)
+    model = _assemble(graph, atom_indices, "all", multiplicity_basis=basis)
+    if captures_outputs():
+        from rdkit import __version__
+
+        bonds = model.chemical_states.get_bonds()
+        counts = Counter()
+        if "multiplicity_basis" in bonds:
+            counts.update(bonds["multiplicity_basis"].dropna())
+        record_conversion_result(
+            "smiles_multiplicity",
+            source=source,
+            method="rdkit.Chem.MolFromSmarts",
+            rdkit_version=__version__,
+            n_retained_bonds=len(bonds),
+            n_unassessed=len(bonds) - sum(counts.values()),
+            basis_counts=dict(counts),
+        )
+    return model
 
 
 def record_graph(graph, source, remove_hs, n_selected):

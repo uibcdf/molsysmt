@@ -30,6 +30,11 @@ def to_molsysmt_MolSys(
     .. versionadded:: 1.0.0
     """
 
+    return _assemble(item, atom_indices, structure_indices)
+
+
+def _assemble(item, atom_indices, structure_indices, *, multiplicity_basis=None):
+    """Build all native domains, optionally with source-aligned bond evidence."""
     from molsysmt._private.variables import is_all
 
     # Match the canonical native topology order across every source domain.
@@ -41,7 +46,12 @@ def to_molsysmt_MolSys(
     from .get_mechanical_attributes import _partial_charge_series
     from .to_molsysmt_Structures import to_molsysmt_Structures
 
-    tmp_item = read_native(item, atom_indices=atom_indices, skip_digestion=True)
+    tmp_item = read_native(
+        item,
+        atom_indices=atom_indices,
+        skip_digestion=True,
+        multiplicity_basis=multiplicity_basis,
+    )
     tmp_item.structures = to_molsysmt_Structures(
         item,
         atom_indices=atom_indices,

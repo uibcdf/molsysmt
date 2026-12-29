@@ -13,7 +13,7 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        SMILES string, optionally prefixed with `smiles:`.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
@@ -22,22 +22,13 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Native graph with per-bond multiplicity evidence for supported
+        notation. Inspect it with `molsysmt.physchem.get_chemical_readiness`.
 
 
     .. versionadded:: 1.0.0
     """
 
-    from molsysmt.form.rdkit_Mol.to_molsysmt_MolSys import (
-        to_molsysmt_MolSys as rdkit_to_molsys,
-    )
+    from molsysmt.form._smiles import to_native
 
-    from .to_rdkit_Mol import to_rdkit_Mol
-
-    tmp_item = to_rdkit_Mol(item, skip_digestion=True)
-
-    return rdkit_to_molsys(
-        tmp_item,
-        atom_indices=atom_indices,
-        skip_digestion=True,
-    )
+    return to_native(item, "string:smiles", atom_indices)

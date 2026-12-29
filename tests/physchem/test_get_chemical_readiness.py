@@ -66,6 +66,9 @@ def test_caffeine_reports_presence_without_claiming_chemical_validation():
     )
     assert order["indices"].tolist() == list(range(25))
     assert order["origin"].tolist() == ["explicit"] * 25
+    effective = report["fields"]["covalent_multiplicity"]
+    assert effective["basis"].tolist() == ["bond_order"] * 25
+    assert effective["origin"].tolist() == ["explicit"] * 25
     assert report["fields"]["coordinates"]["values"].tolist() == [True] * 24
     assert report["connectivity"]["declared_completeness"] == "complete"
     assert report["explicit_hydrogen_atom_indices"].tolist() == list(range(14, 24))
@@ -181,6 +184,7 @@ def test_partial_unsupported_and_inferred_chemistry_are_distinct(chain):
     ]
     # Edge evidence does not establish how order, stereo or aromaticity arose.
     assert set(report["fields"]["bond_order"]["origin"]) == {"unassessed"}
+    assert set(report["fields"]["covalent_multiplicity"]["basis"]) == {"unassessed"}
     assert report["fields"]["coordinates"]["status"] == "missing"
     assert report["state_provenance_index"] == 2
 

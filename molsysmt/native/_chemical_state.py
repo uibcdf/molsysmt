@@ -37,6 +37,7 @@ _BOND_OPTIONAL_DTYPES = {
     "bond_id": "string",
     "bond_order": "UInt8",
     "bond_order_evidence": "string",
+    "multiplicity_basis": "string",
     "fractional_bond_order": "Float64",
     "bond_type": "string",
     "is_aromatic": "boolean",
@@ -853,11 +854,57 @@ def _coerce_bond_table(value, n_atoms=None):
     return output
 
 
-def _has_bond_order_evidence(records):
-    return any("bond_order_evidence" in state.bonds for state in records)
+_CHEMICAL_STATE_SCHEMAS = (1, 2, 3, 4)
+
+
+def _chemical_state_schema(records):
+    """Select the earliest lossless chemical layer for both native codecs."""
+    if any("multiplicity_basis" in state.bonds for state in records):
+        return 4
+    if any("bond_order_evidence" in state.bonds for state in records):
+        return 3
+    return 2 if any(state._preparation_history for state in records) else 1
+
+
+_MULTIPLICITY_ORIGINS = {
+    "smiles_explicit": "explicit",
+    "smiles_default": "explicit",
+    "smiles_aromatic": "explicit",
+    "rdkit_perceived": "inferred",
+}
+
+
+def _validate_multiplicity_basis(bonds):
+    """Reject contradictory source claims, including aromatic integer orders."""
+    basis = bonds["multiplicity_basis"].dropna()
+    if basis.empty:
+        return
+    rows = bonds.loc[basis.index]
+    unknown = pd.Series(pd.NA, index=basis.index, dtype="string")
+    aromatic = rows.get("is_aromatic", unknown).eq(True).fillna(False)
+    order = rows.get("bond_order", unknown)
+    origins = rows.get("bond_order_evidence", unknown)
+    integer = (
+        ~aromatic
+        & order.isin([1, 2, 3])
+        & origins.eq(basis.map(_MULTIPLICITY_ORIGINS))
+        & (basis.ne("smiles_default") | order.eq(1))
+        & basis.isin(["smiles_explicit", "smiles_default", "rdkit_perceived"])
+    )
+    aromatic_source = (
+        aromatic & order.isna() & basis.isin(["smiles_aromatic", "rdkit_perceived"])
+    )
+    valid = rows.get("bond_type", unknown).eq("covalent") & (integer | aromatic_source)
+    if not valid.fillna(False).all():
+        raise StructuralInconsistencyError(
+            reason="Invalid multiplicity basis for the stored covalent bond and order evidence.",
+            caller="molsysmt.native.ChemicalStates",
+        )
 
 
 def _validate_bond_order_evidence(bonds):
+    if "multiplicity_basis" in bonds:
+        _validate_multiplicity_basis(bonds)
     if "bond_order_evidence" not in bonds:
         return
     evidence = bonds["bond_order_evidence"]

@@ -13,8 +13,8 @@ from molsysmt._private.smonitor import StructuralInconsistencyError
 from molsysmt.native._chemical_state import (
     Bonds_DataFrame,
     Components_DataFrame,
+    _chemical_state_schema,
     _ChemicalStateStorage,
-    _has_bond_order_evidence,
 )
 
 _ATOM_DTYPES = {
@@ -46,6 +46,13 @@ _BOND_DTYPES = {
     "provenance_index": "Int64",
 }
 _BOND_DTYPES_V3 = {**_BOND_DTYPES, "bond_order_evidence": "string"}
+_BOND_DTYPES_V4 = {**_BOND_DTYPES_V3, "multiplicity_basis": "string"}
+_BOND_SCHEMAS = {
+    1: _BOND_DTYPES,
+    2: _BOND_DTYPES,
+    3: _BOND_DTYPES_V3,
+    4: _BOND_DTYPES_V4,
+}
 
 _COMPONENT_DTYPES = {
     "component_id": "string",
@@ -113,7 +120,7 @@ def _read_nullable_table(group, dtypes, index, *, stored_order=False):
 
 def validate_legacy_bond_columns(chemical_states):
     """Reject bond evidence that the frozen H5MSM 0.4 layout cannot carry."""
-    if _has_bond_order_evidence(chemical_states._states):
+    if _chemical_state_schema(chemical_states._states) >= 3:
         raise ValueError("Bond order evidence requires modular H5MSM (0.5 or newer).")
 
 
@@ -184,8 +191,14 @@ def write_chemical_states(chemical_states, topology_group, dataset_options):
 
 
 def _write_states_group(
-    states_group, states, n_atoms, reference_index, dataset_options, *,
-    schema=1, track_bond_column_order=None,
+    states_group,
+    states,
+    n_atoms,
+    reference_index,
+    dataset_options,
+    *,
+    schema=1,
+    track_bond_column_order=None,
 ):
     """Write state records without depending on their position in the file."""
     states_group.attrs["n_chemical_states"] = len(states)
@@ -220,7 +233,7 @@ def _write_states_group(
         )
 
         bonds = group.create_group("bonds", track_order=track_bond_column_order)
-        bond_dtypes = _BOND_DTYPES_V3 if schema == 3 else _BOND_DTYPES
+        bond_dtypes = _BOND_SCHEMAS[schema]
         _write_nullable_table(bonds, state.bonds, bond_dtypes, dataset_options)
         if state._preparation_history:
             from ._h5msm_preparation_history import write_history
@@ -298,7 +311,7 @@ def _read_states_group(states_group, n_atoms, *, schema=1):
         )
         bond_group = group["bonds"]
         bond_count = len(bond_group["atom1_index"])
-        bond_dtypes = _BOND_DTYPES_V3 if schema == 3 else _BOND_DTYPES
+        bond_dtypes = _BOND_SCHEMAS[schema]
         creation_order = bond_group.id.get_create_plist().get_link_creation_order()
         bond_table = _read_nullable_table(
             bond_group,
@@ -351,10 +364,7 @@ def write_independent_chemical_states(root, states, dataset_options=None):
     if "chemical_states" in root:
         raise ValueError("The chemical_states layer already exists.")
     group = root.create_group("chemical_states")
-    if _has_bond_order_evidence(states._states):
-        schema = 3
-    else:
-        schema = 2 if any(state._preparation_history for state in states._states) else 1
+    schema = _chemical_state_schema(states._states)
     group.attrs["schema_version"] = schema
     group.attrs["n_atoms"] = states.n_atoms
     _write_states_group(
@@ -375,7 +385,7 @@ def read_independent_chemical_states(root):
     if "chemical_states" not in root:
         return None
     group = root["chemical_states"]
-    schema = schema_version(group, (1, 2, 3), "H5MSM chemical-state layer")
+    schema = schema_version(group, tuple(_BOND_SCHEMAS), "H5MSM chemical-state layer")
     if schema == 1 and any("preparation_history" in state for state in group.values()):
         raise ValueError("Preparation history requires chemical-state layer schema 2.")
     n_atoms = integer_metadata(group.attrs.get("n_atoms"), "chemical_states.n_atoms")

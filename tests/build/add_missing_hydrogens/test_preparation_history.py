@@ -12,6 +12,22 @@ from tests.build.add_missing_hydrogens.test_fixed_state import hydrogenate, prep
 from tests.native.test_preparation_history import assert_tree
 
 
+def test_smiles_basis_describes_the_input_bond_after_hydrogenation(tmp_path):
+    source = msm.convert("smiles:CO", to_form="molsysmt.MolSys")
+    source.structures = prepared("CO", [[0, 0, 0], [1.4, 0, 0]]).structures
+    result = hydrogenate(source)["molecular_system"]
+    path = tmp_path / "methanol.h5msm"
+    msm.h5msm.write(result, path)
+    restored = msm.h5msm.read(path)
+    history = restored.chemical_states.get_preparation_history()
+    fields = history[-1]["report"]["chemical_readiness"]["fields"]
+    assert fields["covalent_multiplicity"]["basis"].tolist() == ["smiles_default"]
+    field = msm.physchem.get_chemical_readiness(restored)["fields"][
+        "covalent_multiplicity"
+    ]
+    assert field["basis"].tolist() == ["smiles_default"] + ["unassessed"] * 4
+
+
 @pytest.mark.parametrize("form", ["native", "h5msm"])
 @pytest.mark.parametrize("return_report", [True, False])
 def test_hydrogen_reports_persist_even_when_not_returned(
@@ -58,6 +74,8 @@ def test_hydrogen_reports_persist_even_when_not_returned(
     assert all(type(value) is bool for value in audit["atom_is_aromatic"]["values"])
     assert audit["isotope"]["values"] == [None, None]
     assert audit["formal_charge"]["origin"].dtype.kind == "U"
+    assert audit["covalent_multiplicity"]["basis"].dtype.kind == "U"
+    assert audit["covalent_multiplicity"]["basis"].tolist() == ["unassessed"]
     if return_report:
         assert_tree(history[-1]["report"], result["report"])
         result["report"]["parent_hydrogen_pairs"][:] = -1

@@ -364,7 +364,9 @@ def add(source_input, chemical_state, structure_indices, attribute_policy):
     # uses object arrays; historical serialization never admits arbitrary objects.
     for field in readiness["fields"].values():
         field["values"] = field["values"].tolist()
-        field["origin"] = field["origin"].astype("U")
+        for name in ("origin", "basis"):
+            if name in field:
+                field[name] = field[name].astype("U")
     readiness["connectivity"]["evidence"] = readiness["connectivity"][
         "evidence"
     ].tolist()

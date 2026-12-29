@@ -65,6 +65,36 @@ def _column(table, name, indices):
     )
 
 
+def _covalent_multiplicity(bonds, fields):
+    """Keep integer and aromatic origins separate on the incident bond axis."""
+    relationships = fields["bond_type"]
+    covalent = relationships["values"] == "covalent"
+    indices = relationships["indices"][covalent]
+    effective = fields["bond_order"]["values"][covalent]
+    aromatic = fields["bond_is_aromatic"]
+    marked = np.equal(aromatic["values"][covalent], True)
+    effective[marked] = "aromatic"
+    supported = pd.Series(effective).isin([1, 2, 3, "aromatic"]).to_numpy()
+    # An integer order on an aromatic row cannot establish aromaticity.
+    origins = fields["bond_order"]["origin"][covalent]
+    origins[marked | ~supported] = "unassessed"
+    basis = np.full(len(indices), "unassessed", dtype=object)
+    basis[origins != "unassessed"] = "bond_order"
+    stored = _column(bonds, "multiplicity_basis", indices)
+    if stored is not None:
+        from molsysmt.native._chemical_state import _MULTIPLICITY_ORIGINS
+
+        present = pd.notna(stored)
+        basis[present] = stored[present]
+        origins[present] = (
+            pd.Series(stored[present]).map(_MULTIPLICITY_ORIGINS).to_numpy()
+        )
+        aromatic["origin"][np.flatnonzero(covalent)[marked]] = origins[marked]
+    result = _field(indices, effective, supported=supported, origin=origins)
+    result["basis"] = basis
+    return result
+
+
 def _frame(molecular_system, structure_indices, caller):
     from molsysmt._private.h5msm import modular_h5msm_dimensions
     from molsysmt.basic._index_validation import _get_count, validate_structure_indices
@@ -435,30 +465,7 @@ def _assess_from_domains(
             supported=supported,
             origin=evidence.get(name),
         )
-    relationships = _column(bonds, "bond_type", bond_indices)
-    if relationships is not None:
-        covalent = (
-            pd.Series(relationships).eq("covalent").fillna(False).to_numpy(dtype=bool)
-        )
-    else:
-        covalent = np.zeros(len(bond_indices), dtype=bool)
-    covalent_indices = bond_indices[covalent]
-    order = _column(bonds, "bond_order", covalent_indices)
-    aromatic = _column(bonds, "is_aromatic", covalent_indices)
-    effective = (
-        np.full(len(covalent_indices), None, dtype=object)
-        if order is None
-        else order.copy()
-    )
-    if aromatic is not None:
-        effective[
-            np.asarray(pd.Series(aromatic).eq(True).fillna(False), dtype=bool)
-        ] = "aromatic"
-    fields["covalent_multiplicity"] = _field(
-        covalent_indices,
-        effective,
-        supported=pd.Series(effective).isin([1, 2, 3, "aromatic"]).to_numpy(),
-    )
+    fields["covalent_multiplicity"] = _covalent_multiplicity(bonds, fields)
     coordinate_values = None
     coordinates = None
     if frame is not None:
@@ -499,7 +506,7 @@ def _assess_from_domains(
     return {
         "schema": "molsysmt.chemical_readiness@1",
         "method": "stored_field_audit",
-        "rule_version": 1,
+        "rule_version": 2,
         "source_forms": get_form(molecular_system),
         "n_atoms": int(n_atoms),
         "atom_indices": atoms,

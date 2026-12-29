@@ -65,7 +65,9 @@ def _rdkit_bond_metadata(bond):
     }
 
 
-def read_native(item, atom_indices="all", skip_digestion=False):
+def read_native(
+    item, atom_indices="all", skip_digestion=False, *, multiplicity_basis=None
+):
     """Read the stable inventory and chemical state from a private RDKit copy."""
     from rdkit import Chem
 
@@ -129,6 +131,16 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     bonds = list(item.GetBonds())
     if bonds:
         metadata = [_rdkit_bond_metadata(bond) for bond in bonds]
+        if multiplicity_basis is not None:
+            from molsysmt.native._chemical_state import _MULTIPLICITY_ORIGINS
+
+            for row, basis in zip(metadata, multiplicity_basis, strict=True):
+                row["multiplicity_basis"] = basis
+                row["bond_order_evidence"] = (
+                    _MULTIPLICITY_ORIGINS.get(basis)
+                    if pd.notna(row["bond_order"])
+                    else None
+                )
         native.chemical_states._append_chemical_state_bonds(
             [[bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()] for bond in bonds],
             **{field: [row[field] for row in metadata] for field in metadata[0]},

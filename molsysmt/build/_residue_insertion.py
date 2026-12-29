@@ -301,8 +301,9 @@ def insert(source, plans, attribute_policy):
         ) & kept[order_fields].notna().any(axis=1)
         cleared_orders = kept.loc[clear, bond_axes].to_numpy(dtype=np.int64)
         kept.loc[clear, order_fields] = pd.NA
-        if "bond_order_evidence" in kept:
-            kept.loc[clear, "bond_order_evidence"] = pd.NA
+        for column in ("bond_order_evidence", "multiplicity_basis"):
+            if column in kept:
+                kept.loc[clear, column] = pd.NA
 
     groups, group_map, group_order = _group_layout(source.topology, plans)
     atoms, coordinates, origin, drafts = _atom_layout(source, plans, removed, group_map)

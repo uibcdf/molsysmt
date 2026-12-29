@@ -12,6 +12,7 @@ from ._chemical_scope import active_index
 from ._chemical_state import (
     _BOND_OPTIONAL_DTYPES,
     _CHEMICAL_STATE_ATOM_ATTRIBUTE_DTYPES,
+    _CHEMICAL_STATE_SCHEMAS,
 )
 
 
@@ -39,7 +40,7 @@ def header(item):
         or data.get("schema") != "molsysmt.chemical_states_dict"
     ):
         _bad("Unsupported ChemicalStatesDict schema or version.")
-    if _integer(data.get("version"), "version") not in {1, 2, 3}:
+    if _integer(data.get("version"), "version") not in _CHEMICAL_STATE_SCHEMAS:
         _bad("Unsupported ChemicalStatesDict schema or version.")
     atoms = _integer(data.get("n_atoms"), "n_atoms")
     records = data.get("states")

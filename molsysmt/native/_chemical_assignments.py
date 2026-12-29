@@ -260,7 +260,15 @@ def bond_attribute(bonds, name, values, indices, n_atoms):
     candidate.loc[indices, name] = pd.array(
         normalized, dtype=_BOND_OPTIONAL_DTYPES[name]
     )
+    evidence = []
     if name == "bond_order" and "bond_order_evidence" in candidate:
+        evidence.append("bond_order_evidence")
+    if (
+        name in {"bond_order", "is_aromatic", "bond_type"}
+        and "multiplicity_basis" in candidate
+    ):
+        evidence.append("multiplicity_basis")
+    if evidence:
         changed_indices = indices
         if name in bonds:
             previous = bonds[name].iloc[indices]
@@ -268,7 +276,7 @@ def bond_attribute(bonds, name, values, indices, n_atoms):
             unchanged = previous.eq(current).fillna(False)
             unchanged |= previous.isna() & current.isna()
             changed_indices = indices[~unchanged.to_numpy()]
-        candidate.loc[changed_indices, "bond_order_evidence"] = pd.NA
+        candidate.loc[changed_indices, evidence] = pd.NA
     normalized = _coerce_bond_table(candidate, n_atoms=n_atoms)
     return candidate if name == "bond_id" else normalized
 

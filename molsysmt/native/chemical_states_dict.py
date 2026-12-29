@@ -192,7 +192,7 @@ def _encode_chemical_states(states):
     from ._chemical_state import (
         _BOND_OPTIONAL_DTYPES,
         _BOND_REQUIRED_COLUMNS,
-        _has_bond_order_evidence,
+        _chemical_state_schema,
     )
 
     bond_dtypes = {
@@ -220,12 +220,7 @@ def _encode_chemical_states(states):
                 "bonds": _encode_table(state.bonds, bond_dtypes),
             }
         )
-    if _has_bond_order_evidence(states._states):
-        version = 3
-    else:
-        version = (
-            2 if any(state._preparation_history for state in states._states) else 1
-        )
+    version = _chemical_state_schema(states._states)
     return ChemicalStatesDict(
         {
             "schema": "molsysmt.chemical_states_dict",
@@ -241,6 +236,7 @@ def _decode_chemical_states(payload):
     from molsysmt._private.preparation_history import decode_history
 
     from ._chemical_state import (
+        _CHEMICAL_STATE_SCHEMAS,
         Bonds_DataFrame,
         Components_DataFrame,
         _ChemicalStateStorage,
@@ -249,11 +245,12 @@ def _decode_chemical_states(payload):
 
     data = payload.data
     version = data.get("version")
-    if data.get("schema") != "molsysmt.chemical_states_dict" or version not in {
-        1,
-        2,
-        3,
-    }:
+    if (
+        data.get("schema") != "molsysmt.chemical_states_dict"
+        or isinstance(version, (bool, np.bool_))
+        or not isinstance(version, (int, np.integer))
+        or version not in _CHEMICAL_STATE_SCHEMAS
+    ):
         raise ValueError("Unsupported ChemicalStatesDict schema or version.")
     n_atoms = int(data["n_atoms"])
     collection = ChemicalStates(n_atoms=n_atoms)
@@ -269,6 +266,10 @@ def _decode_chemical_states(payload):
             components[name] = components_table[name]
 
         bonds_table = _decode_table(record["bonds"])
+        if "multiplicity_basis" in bonds_table and version < 4:
+            raise ValueError(
+                "Multiplicity basis requires ChemicalStatesDict version 4."
+            )
         if "bond_order_evidence" in bonds_table and version < 3:
             raise ValueError(
                 "Bond order evidence requires ChemicalStatesDict version 3."
