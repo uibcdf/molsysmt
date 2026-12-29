@@ -1,10 +1,10 @@
 ---
 summary: Audit PyUnitWizard fast-path adoption at quantity boundaries.
 issue: uibcdf/molsysmt#155
-status: open
+status: partial
 opened: 2026-08-13
 closed:
-verification: inspected
+verification: measured
 area: [argdigest, performance, units]
 guard:
 normative:
@@ -16,8 +16,75 @@ supersedes: []
 
 **Reported:** 2026-08-13, after implementing and validating the first canonical-unit
 fast paths for coordinates, box vectors, and box lengths.
-**Status:** Open. The first measured hot paths are migrated; the remaining quantity
-boundaries have not been classified.
+**Status.** The first measured paths and the periodic box input correction
+are covered. Classification of the remaining boundaries is pending.
+
+## Periodic box inputs on 29 December 2026
+
+[Forgejo #26](https://git.uibcdf.org/MolI/molsysmt/issues/26#issuecomment-22008)
+prompted two independent checks.
+
+1. [PyUnitWizard #110](https://git.uibcdf.org/MolI/pyunitwizard/issues/110)
+   concerns construction from separate values and units. With the local
+   editable provider at `e26492d6e` and a temporary quantities 0.17.0,
+   requesting 2 nm gave 2 m. The `0.29.7` source tag gives 2e-9 m.
+   The test checks the native SI value before calling MolSysMT.
+   Retain the original declarations to check any historical values.
+2. Even on the verified tag, MolSysMT treated a quantity subclass of
+   `numpy.ndarray` as a raw array of nanometers. A 2 Å edge became
+   2 nm. A time array passed as lengths. The
+   [client correction](https://git.uibcdf.org/MolI/molsysmt/commit/d805636684816e68c24d38cbdeeed160ce83e40a)
+   validates and converts before stripping units. The
+   [six public box operations](../../tests/pbc/test_unit_bearing_arrays.py)
+   use independently constructed input quantities. They reproduce
+   0.2, 0.3 and 0.4 nm and 0.024 nm³ for nm, Å and pm input under
+   two presentation policies. Plain arrays and unitless memory maps
+   retain their nm contract. Unrecognized unit metadata and time
+   dimensions fail. The correction affects input normalization.
+   Existing public operations retain their Recorda boundaries.
+
+The [controlled source](../../devtools/controlled_sources.txt) uses
+[9438a918b](https://git.uibcdf.org/MolI/pyunitwizard/commit/9438a918b25ea453e5ccfd63a9b161aa2bf9f1c7).
+Both Forgejo and GitHub resolved annotated tag `0.29.7` to object
+`cb7ef543a7dab479b85a376121c8a654bd59a7f8` and that commit. The
+receiving interpreter loaded a temporary wheel built from the tag.
+During the check, the shared editable imported
+`pyunitwizard/pyunitwizard/__init__.py` from the sibling checkout
+and reported `0.29.5+5.g4b68ca4`. Its package tree differed from the tag.
+The shared checkout, environment and general public package floor
+remain unchanged. Use 0.29.7 or later with the optional backend.
+See [MolSysSuite #161](https://git.uibcdf.org/MolI/MolSysSuite/issues/161)
+for distribution scope.
+
+On Linux x86-64, Python 3.14.10, Pint 0.25.3, quantities 0.17.0,
+PyUnitWizard 0.29.7 and isolated Recorda source `90017534c`, the
+following offline selection passed all 1,041 tests and doctests.
+
+```bash
+python -B -m pytest --receptor=llm -q -m "not network" \
+    tests/pbc tests/basic/test_set_formal_charge.py tests/basic/test_set_partial_charge.py \
+    tests/_private/argdigest/test_box_digesters.py tests/_private/argdigest/test_quantity_digesters.py \
+    tests/native/test_molecular_mechanics_parameters.py tests/form/file_h5msm/test_mechanics_layer.py \
+    devtools/tests/test_validate_controlled_dependencies.py devtools/tests/test_audit_dependency_contract.py \
+    --doctest-modules molsysmt/pbc/get_box_from_lengths_and_angles.py \
+    molsysmt/pbc/get_lengths_from_box.py molsysmt/pbc/get_lengths_and_angles_from_box.py \
+    molsysmt/pbc/get_volume_from_box.py molsysmt/pbc/get_volume_from_lengths_and_angles.py \
+    molsysmt/pbc/reduce_triclinic_box.py
+```
+
+The smaller selection of the new array tests, the formal-charge tests
+and the box digesters passed 78 cases in the isolated setup. On the
+shared provider it passed 70 and skipped eight for absent quantities.
+The [charge guard](../../tests/basic/test_set_formal_charge.py) alternates
+two independent Pint registries and the managed one. It checks signed
+atom values in selection order. [Historical assignments](https://git.uibcdf.org/MolI/molsysmt/issues/764)
+remain a separate audit.
+
+[PyUnitWizard #113](https://git.uibcdf.org/MolI/pyunitwizard/issues/113)
+records a separate limitation reproduced without MolSysMT. On 0.29.7,
+bare radians and degrees fail with `form="quantities"`, including the
+context with radians as the standard. Numeric measurements round-trip.
+The client checks above use Pint as the output form.
 
 ## Progress — 2026-08-14
 

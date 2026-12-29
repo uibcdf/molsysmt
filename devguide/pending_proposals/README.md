@@ -37,12 +37,11 @@ Entries carrying front matter under
 
 <!-- generated: devguide_index -->
 
-### Open (41)
+### Open (40)
 
 - [`add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md`](add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md) — [#308](https://github.com/uibcdf/molsysmt/issues/308) — Add a native general ligand hydrogen engine for fixed chemical states *(inspected)*
 - [`add_an_explicit_source_form_hint_to_convert.md`](add_an_explicit_source_form_hint_to_convert.md) — [#151](https://github.com/uibcdf/molsysmt/issues/151) — Add an explicit source-form hint to convert. *(inspected)*
 - [`add_compact_molecule_to_the_wrapping_functions.md`](add_compact_molecule_to_the_wrapping_functions.md) — [#173](https://github.com/uibcdf/molsysmt/issues/173) — Add compact='molecule' to the wrapping functions *(measured)*
-- [`adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md`](adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md) — [#155](https://github.com/uibcdf/molsysmt/issues/155) — Audit PyUnitWizard fast-path adoption at quantity boundaries. *(inspected)*
 - [`chunked_triplet_and_quartet_angular_analysis.md`](chunked_triplet_and_quartet_angular_analysis.md) — [#667](https://github.com/uibcdf/molsysmt/issues/667) — Bound native triplet and quartet angular analysis with chunked execution *(inspected)*
 - [`define_faithful_openmm_runtime_and_state_snapshot_copy_contracts.md`](define_faithful_openmm_runtime_and_state_snapshot_copy_contracts.md) — [#592](https://github.com/uibcdf/molsysmt/issues/592) — Define faithful OpenMM runtime and State snapshot copy contracts. *(inspected)*
 - [`define_model_aware_alphafold_sequence_and_fasta_export.md`](define_model_aware_alphafold_sequence_and_fasta_export.md) — [#733](https://github.com/uibcdf/molsysmt/issues/733) — Post-1.0 model-aware AlphaFold sequence and FASTA export *(inspected)*
@@ -93,10 +92,11 @@ Entries carrying front matter under
 - [`enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md`](enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md) — [#229](https://github.com/uibcdf/molsysmt/issues/229) — Enumerate ligand tautomers and stereoisomers as explicit chemical states *(inspected)*
   Blocked by uibcdf/molsysmt#220.
 
-### Partially resolved (27)
+### Partially resolved (28)
 
 - [`add_pdbqt_file_and_string_forms_with_molsys_conversion.md`](add_pdbqt_file_and_string_forms_with_molsys_conversion.md) — [#214](https://github.com/uibcdf/molsysmt/issues/214) — Add PDBQT file and string forms with MolSys conversion *(reproduced)*
 - [`add_sdf_file_form_with_molsys_conversion.md`](add_sdf_file_form_with_molsys_conversion.md) — [#215](https://github.com/uibcdf/molsysmt/issues/215) — Add SDF file form with MolSys conversion *(reproduced)*
+- [`adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md`](adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md) — [#155](https://github.com/uibcdf/molsysmt/issues/155) — Audit PyUnitWizard fast-path adoption at quantity boundaries. *(measured)*
 - [`capped_peptide_references.md`](capped_peptide_references.md) — [#655](https://git.uibcdf.org/MolI/molsysmt/issues/655) — Declare capped peptide references with mapped terminal chemistry and explicit stereochemical limits. *(measured)*
 - [`charmm_force_switch.md`](charmm_force_switch.md) — [#781](https://git.uibcdf.org/MolI/molsysmt/issues/781) — Offer an explicit CHARMM force switch for mapped Lennard-Jones terms. *(measured)*
 - [`compare_attributed_cation_pi_detectors_with_the_molsysmt_geometric_proposal.md`](compare_attributed_cation_pi_detectors_with_the_molsysmt_geometric_proposal.md) — [#271](https://github.com/uibcdf/molsysmt/issues/271) — Compare attributed cation-pi detectors with the MolSysMT geometric proposal *(measured)*
