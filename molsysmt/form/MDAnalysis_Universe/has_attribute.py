@@ -29,24 +29,13 @@ def has_attribute(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt.form.MDAnalysis_Topology.attributes import attributes as inventory
+
     from . import attributes
 
     output = attributes[attribute]
 
-    if (
-        output
-        and not include_none
-        and attribute
-        in {
-            "formal_charge",
-            "bond_type",
-            "bond_order",
-            "fractional_bond_order",
-            "bond_is_aromatic",
-            "bond_evidence",
-            "connectivity_completeness",
-        }
-    ):
+    if output and not include_none and inventory[attribute]:
         from molsysmt.form.MDAnalysis_Topology.has_attribute import (
             has_attribute as topology_has_attribute,
         )

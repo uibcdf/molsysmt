@@ -1,15 +1,16 @@
-"""Defining native-backed iterators for MDAnalysis Topology objects."""
+"""Iterating over MDAnalysis inventory and retained connectivity."""
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt.form.molsysmt_Topology.iterators import (
-    TopologyIterator as NativeTopologyIterator,
-)
+
+from .._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 
 
-class TopologyIterator(NativeTopologyIterator):
-    """Iterating through the canonical native topology seam."""
+class TopologyIterator(_InventoryRows):
+    """Snapshot the reference graph without borrowing a trajectory frame."""
 
-    @arg_digest(form="MDAnalysis.Topology")
+    _elements = _InventoryRows._elements | {"bond", "component"}
+
+    @arg_digest(**_INVENTORY_DIGEST)
     def __init__(
         self,
         molecular_system,
@@ -23,21 +24,28 @@ class TopologyIterator(NativeTopologyIterator):
         skip_digestion=False,
         **kwargs,
     ):
-        from .to_molsysmt_Topology import to_molsysmt_Topology
+        from molsysmt.basic import get_form
 
-        topology = to_molsysmt_Topology(
+        form = get_form(molecular_system)
+        if form in {"MDAnalysis.Topology", "MDAnalysis.Universe"}:
+            from ._read_native import read_native
+
+            topology = (
+                molecular_system._topology
+                if form == "MDAnalysis.Universe"
+                else molecular_system
+            )
+            molecular_system = read_native(topology, skip_digestion=True)
+        # An AtomGroup needs its own query adapter to retain local positions.
+        self._prepare_inventory(
+            form,
             molecular_system,
-            skip_digestion=True,
-        )
-        super().__init__(
-            topology,
-            element=element,
-            indices=indices,
-            start=start,
-            step=step,
-            stop=stop,
-            chunk=chunk,
-            output_type=output_type,
-            skip_digestion=True,
-            **kwargs,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs,
         )

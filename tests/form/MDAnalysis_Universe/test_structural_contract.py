@@ -9,6 +9,40 @@ from molsysmt import pyunitwizard as puw
 pytest.importorskip("MDAnalysis")
 
 
+def test_system_velocities_follow_requested_frames_and_restore_the_cursor(
+    rich_universe,
+):
+    reader = rich_universe.trajectory
+    reader[1]
+    frames = [2, 0, 2]
+    values = msm.get(rich_universe, structure_indices=frames, velocities=True)
+    np.testing.assert_allclose(
+        puw.get_value(values, to_unit="nm/ps"), reader.velocity_array[frames] / 10
+    )
+    assert reader.frame == 1
+    assert msm.get(rich_universe, structure_indices=[], velocities=True).shape == (
+        0,
+        4,
+        3,
+    )
+    assert reader.frame == 1
+
+
+def test_system_observables_distinguish_a_missing_reader_and_a_missing_series(
+    rich_universe,
+):
+    import MDAnalysis as mda
+
+    source = mda.Universe(rich_universe._topology.copy(), to_guess=())
+    for item in (source, source.atoms[[2, 1]]):
+        assert msm.get(item, n_structures=True) == 0
+        assert msm.get(item, coordinates=True) is None
+        assert msm.get(item, velocities=True) is None
+    source.load_new(np.ones((2, 4, 3), dtype=np.float32), order="fac")
+    assert msm.get(source, coordinates=True).shape == (2, 4, 3)
+    assert msm.get(source, velocities=True) is None
+
+
 def test_universe_structural_getters_preserve_frame_and_triclinic_geometry(
     rich_universe,
 ):

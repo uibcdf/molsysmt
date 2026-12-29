@@ -17,7 +17,9 @@ def to_molsysmt_MolSys(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.MolSys
-        Native domains preserving available source chemistry without coordinates.
+        Native inventory without coordinates. Formal charges can be retained
+        independently of bonds. With neither a bond table nor formal charges,
+        the chemical domain is absent.
 
     .. versionadded:: 1.0.0
     """

@@ -39,6 +39,8 @@ def _read_fields(item, indices, frames, fields, *, coverage=None):
     """Snapshot requested fields from each visit before the reader reuses its buffers."""
     from molsysmt.pbc import get_box_from_lengths_and_angles
 
+    if getattr(item, "trajectory", None) is None:
+        return dict.fromkeys(fields)
     shape = (len(frames), item.atoms.n_atoms if is_all(indices) else len(indices), 3)
     atoms = slice(None) if is_all(indices) else indices
     coordinates = np.empty(shape) if "coordinates" in fields else None
@@ -203,6 +205,32 @@ def get_coordinates_from_system(item, structure_indices="all", skip_digestion=Fa
 
 
 @arg_digest(form=form)
+def get_velocities_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading velocities of every atom in the selected structures.
+
+    Parameters
+    ----------
+    item : MDAnalysis.Universe
+        Source inventory and optional trajectory reader.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Zero-based frame positions to visit in the requested order.
+    skip_digestion : bool, default=False
+        Skip argument digestion for already validated inputs.
+
+    Returns
+    -------
+    quantity or None
+        Velocities of shape (n_structures, n_atoms, 3) in nm/ps, or None
+        if the reader or any requested velocity array is unavailable.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_velocities_from_atom(
+        item, indices="all", structure_indices=structure_indices, skip_digestion=True
+    )
+
+
+@arg_digest(form=form)
 def get_n_structures_from_system(item, structure_indices="all", skip_digestion=False):
     """
     Getting n structures from system in form MDAnalysis.Universe.
@@ -227,6 +255,9 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     """
     if not hasattr(item, "trajectory") or item.trajectory is None:
         return 0
+    if is_all(structure_indices):
+        reader = getattr(item, "trajectory", None)
+        return len(reader) if reader is not None else 0
     return len(_get_frame_indices(item, structure_indices))
 
 

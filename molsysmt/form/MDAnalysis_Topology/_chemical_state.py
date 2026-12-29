@@ -60,15 +60,17 @@ def _apply_value(row, value):
         row["bond_type"] = label
 
 
-def bond_table_from_topology(topology):
+def bond_table_from_topology(topology, atoms=None):
     """
     Performing bond table from topology on form MDAnalysis.Topology.
 
 
     Parameters
     ----------
-    topology : object
-        Argument topology.
+    topology : MDAnalysis.core.topology.Topology
+        Source topology with the provider's bond metadata.
+    atoms : set of int, optional
+        Restrict the table to bonds with both endpoints in this parent set.
 
     Returns
     -------
@@ -92,6 +94,8 @@ def bond_table_from_topology(topology):
     for endpoints, type_value, order_value, is_guessed in zip(
         values, types, orders, guessed, strict=True
     ):
+        if atoms is not None and not atoms.issuperset(endpoints):
+            continue
         row = {
             "atom1_index": int(endpoints[0]),
             "atom2_index": int(endpoints[1]),

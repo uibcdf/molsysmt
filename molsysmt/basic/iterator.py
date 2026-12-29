@@ -75,6 +75,13 @@ class Iterator:
       remain on each record axis. Coordinate iteration is unavailable.
     - NetworkX atom and bond rows follow node and edge order respectively.
       Request ``bonded_atom_pairs`` on the bond axis for one pair per row.
+    - MDAnalysis inventory rows include the retained bonds and components
+      when the source supplies a graph. An AtomGroup uses its local atom
+      positions, including repeated occurrences. Coordinate and velocity
+      chunks keep that order. Structure indices count positions in the
+      selected sequence and structure IDs are the integer reader frames.
+      The Universe reader returns to its previous frame after each chunk.
+      Whole MolSys chunks use the distinct retained atoms in parent order.
     - RDKit inventory follows atom positions. Select conformers by
       position even when conformer IDs repeat. Request coordinates for
       repeated atom positions. Each ``output_form="rdkit.Mol"`` block owns an

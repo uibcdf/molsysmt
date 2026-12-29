@@ -105,6 +105,10 @@ def test_partial_charge_digester_accepts_boolean_queries_and_form_bypass():
 
 
 def test_structure_index_and_n_structures_support_native_and_contains_contexts():
+    iterator = "molsysmt.form.MDAnalysis_AtomGroup.iterators.__init__"
+    assert digest_n_structures(True, caller=iterator) is True
+    with pytest.raises(ArgumentError):
+        digest_n_structures(1, caller=iterator)
     assert digest_structure_index(3) == 3
     assert digest_n_structures(4, caller="molsysmt.basic.contains.contains") == 4
     assert digest_n_structures(2, caller="molsysmt.structure.get_box_with_shape") == 2

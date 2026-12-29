@@ -120,6 +120,12 @@ def get(
     The instance check
     with ``has_attribute`` distinguishes assigned values from nullable fields.
 
+    MDAnalysis AtomGroup queries use local positions. Parent membership,
+    atom labels, formal charges and vectors follow the view, including
+    repeated atoms. ``bonded_atoms`` lists all local occurrences of each
+    neighbor. ``bonded_atom_pairs`` requires one local position for each
+    requested bond endpoint. Use a view with unique atoms for such pairs.
+
     An OpenMM PDBFile supplies atom, group and chain counts from its topology.
     On OpenMM CHARMM CRD and GRO readers, ``element="group", atom_index=True``
     returns the source atom positions in each selected group. Consecutive
@@ -1218,21 +1224,22 @@ def _piped_molecular_system(
         output_systems = []
         output_attributes = []
 
+        # A separate topology pipe reads the same inventory whether the
+        # caller also requests a structural field or not. Keep structures
+        # only when an explicit state association needs them.
+        metadata_options = (
+            {"structure_indices": []}
+            if aux_topological_pipes == ["molsysmt.MolSys"]
+            and chemical_state != "structure"
+            else {}
+        )
+
         if n_top_pipes == 0 and n_str_pipes == 0 and n_any_pipes == 0:
             output_systems = None
             output_attributes = None
 
         elif n_top_atts > 0 and n_str_atts == 0:
             if n_top_pipes == 1:
-                # A chemical metadata provider may be a MolSys while its query
-                # needs no coordinate structures. Preserve the complete route
-                # when explicit structure/state associations must be resolved.
-                metadata_options = (
-                    {"structure_indices": []}
-                    if aux_topological_pipes[0] == "molsysmt.MolSys"
-                    and chemical_state != "structure"
-                    else {}
-                )
                 aux_molecular_system = convert(
                     molecular_system,
                     to_form=aux_topological_pipes[0],
@@ -1302,6 +1309,7 @@ def _piped_molecular_system(
                         to_form=aux_topological_pipes[0],
                         get_missing_bonds=bonds_required_by_attributes,
                         skip_digestion=True,
+                        **metadata_options,
                     )
 
                 elif n_top_pipes > 1:

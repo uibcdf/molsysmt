@@ -1,5 +1,43 @@
 from molsysmt._private.argdigest import arg_digest
 
+_BOND_COLUMNS = {
+    "bond_type": "bond_type",
+    "bond_order": "bond_order",
+    "fractional_bond_order": "fractional_bond_order",
+    "bond_is_aromatic": "is_aromatic",
+    "bond_evidence": "evidence",
+}
+
+
+def _has_topology_value(topology, attribute, indices=None):
+    """Test stored chemical fields within the retained parent atoms."""
+    if attribute == "formal_charge":
+        import pandas as pd
+
+        if not hasattr(topology, "formalcharges"):
+            return False
+        charges = topology.formalcharges.values
+        if indices is not None:
+            charges = charges[indices]
+        return bool(pd.notna(charges).any())
+    if attribute in _BOND_COLUMNS:
+        from ._chemical_state import bond_table_from_topology
+
+        atoms = None if indices is None else set(indices)
+        bonds = bond_table_from_topology(topology, atoms)
+        column = _BOND_COLUMNS[attribute]
+        return column in bonds and bool(bonds[column].notna().any())
+    from molsysmt.attribute.bonds_are_required_to_get_attribute import (
+        bond_dependent_attributes,
+    )
+
+    if (
+        attribute == "connectivity_completeness"
+        or attribute in bond_dependent_attributes
+    ):
+        return hasattr(topology, "bonds")
+    return True
+
 
 @arg_digest(form="MDAnalysis.Topology")
 def has_attribute(
@@ -31,35 +69,6 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
-
-    if output and not include_none:
-        if attribute == "formal_charge":
-            import pandas as pd
-
-            output = (
-                hasattr(molecular_system, "formalcharges")
-                and pd.Series(molecular_system.formalcharges.values).notna().any()
-            )
-        elif attribute in {
-            "bond_type",
-            "bond_order",
-            "fractional_bond_order",
-            "bond_is_aromatic",
-            "bond_evidence",
-        }:
-            from ._chemical_state import bond_table_from_topology
-
-            column = {
-                "bond_type": "bond_type",
-                "bond_order": "bond_order",
-                "fractional_bond_order": "fractional_bond_order",
-                "bond_is_aromatic": "is_aromatic",
-                "bond_evidence": "evidence",
-            }[attribute]
-            bond_table = bond_table_from_topology(molecular_system)
-            output = column in bond_table and bond_table[column].notna().any()
-        elif attribute == "connectivity_completeness":
-            output = hasattr(molecular_system, "bonds")
-
-    return bool(output)
+    return attributes[attribute] and (
+        include_none or _has_topology_value(molecular_system, attribute)
+    )

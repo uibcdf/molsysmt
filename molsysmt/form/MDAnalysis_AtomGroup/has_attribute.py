@@ -31,6 +31,15 @@ def has_attribute(item, attribute, include_none=False, skip_digestion=False):
 
     if not attributes[attribute]:
         return False
+    from molsysmt.form.MDAnalysis_Topology.has_attribute import (
+        _BOND_COLUMNS,
+        _has_topology_value,
+    )
+
+    if attribute in _BOND_COLUMNS or attribute == "formal_charge":
+        return include_none or _has_topology_value(
+            item.universe._topology, attribute, item.indices
+        )
     from molsysmt.basic import has_attribute as msm_has_attribute
 
     return msm_has_attribute(

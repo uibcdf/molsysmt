@@ -23,7 +23,9 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        Selected inventory and structures. An explicit bond table supplies
+        partial connectivity. Formal charges alone preserve a state with
+        unavailable connectivity. With neither, the chemical domain is absent.
 
 
     .. versionadded:: 1.0.0

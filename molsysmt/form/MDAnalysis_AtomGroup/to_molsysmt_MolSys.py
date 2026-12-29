@@ -23,7 +23,10 @@ def to_molsysmt_MolSys(
     Returns
     -------
     molsysmt.MolSys
-        Resulting object in molsysmt.MolSys form.
+        One row per retained parent atom in parent order. Use attribute
+        queries to keep the local order and repetitions of the AtomGroup.
+        The chemical domain is absent when the source supplies neither
+        a bond table nor formal charges.
 
 
     .. versionadded:: 1.0.0

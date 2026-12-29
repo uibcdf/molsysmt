@@ -8,13 +8,13 @@ from molsysmt._private.name_resolution import (
 
 def read_native(item, atom_indices="all", skip_digestion=False):
     """
-    Converting from MDAnalysis.Topology to molsysmt.Topology.
+    Reading the MDAnalysis inventory and available chemical evidence.
 
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
+        MDAnalysis topology without trajectory data.
     atom_indices : int, list, tuple, or numpy.ndarray, default='all'
         Atom indices (0-based) to include.
     skip_digestion : bool, default=False
@@ -22,21 +22,32 @@ def read_native(item, atom_indices="all", skip_digestion=False):
 
     Returns
     -------
-    molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+    molsysmt.MolSys
+        Inventory and any retained bond table or formal charge assignments.
+        Without either source of evidence the chemical domain is absent.
 
 
     .. versionadded:: 1.0.0
     """
 
     from molsysmt._private.variables import is_all
-    from molsysmt.native import MolSys
+    from molsysmt.native import MolSys, Topology
 
     n_atoms = item.n_atoms
     n_groups = item.n_residues
     n_chains = item.n_segments
 
-    native = MolSys(n_atoms=n_atoms, n_groups=n_groups, n_chains=n_chains)
+    charges = getattr(item, "formalcharges", None)
+    has_charges = charges is not None and np.any(pd.notna(charges.values))
+    has_bonds = hasattr(item, "bonds")
+    # An explicitly empty table describes a graph with zero retained edges.
+    # A missing table provides no evidence for isolated atoms.
+    if has_bonds or has_charges:
+        native = MolSys(n_atoms=n_atoms, n_groups=n_groups, n_chains=n_chains)
+    else:
+        native = MolSys._from_partial_domains(
+            topology=Topology(n_atoms=n_atoms, n_groups=n_groups, n_chains=n_chains)
+        )
 
     tmp_item = native.topology
 
@@ -94,23 +105,21 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     tmp_item.chains["chain_id"] = segids
     tmp_item.chains["chain_name"] = segids
 
-    # Bonds
-    if hasattr(item, "bonds"):
+    if has_bonds:
         from ._chemical_state import bond_table_from_topology
 
         bond_table = bond_table_from_topology(item)
         native.chemical_states._set_chemical_state_bonds(bond_table)
         native.chemical_states._states[0].connectivity_completeness = "partial"
 
-    if hasattr(item, "formalcharges"):
-        formal_charges = item.formalcharges.values
-        if np.any(pd.notna(formal_charges)):
-            native.chemical_states._set_chemical_state_atom_attribute(
-                "formal_charge", pd.array(formal_charges, dtype="Int16")
-            )
+    if has_charges:
+        native.chemical_states._set_chemical_state_atom_attribute(
+            "formal_charge", pd.array(charges.values, dtype="Int16")
+        )
 
     # Rebuild remaining hierarchy
-    native.rebuild_components()
+    if has_bonds:
+        native.rebuild_components()
     native.rebuild_molecules()
     tmp_item.rebuild_entities()
 

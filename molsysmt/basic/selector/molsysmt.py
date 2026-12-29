@@ -112,7 +112,13 @@ def select_standard(item, selection):
         elif isinstance(candidate, (ChemicalStates, ChemicalStatesDict)):
             chemical_states = candidate
 
-    if isinstance(chemical_states, ChemicalStatesDict):
+    if isinstance(form_in, str) and hasattr(
+        _dict_modules[form_in], "_get_on_source_axis"
+    ):
+        # Converting a view can sort and collapse repeated parent atoms.
+        # Evaluate predicates on the same local rows as get().
+        tmp_item = None
+    elif isinstance(chemical_states, ChemicalStatesDict):
         # Read just the named fields through the typed adapter. It can also
         # share an atom axis with a separate stable inventory.
         tmp_item = None
@@ -151,7 +157,12 @@ def select_standard(item, selection):
             )
 
         else:
-            tmp_item = convert(item, to_form="molsysmt.MolSys", skip_digestion=True)
+            tmp_item = convert(
+                item,
+                to_form="molsysmt.MolSys",
+                structure_indices=[] if form_in == "MDAnalysis.Universe" else "all",
+                skip_digestion=True,
+            )
 
     if isinstance(tmp_item, MolSys):
         chemical_states = tmp_item.chemical_states
@@ -170,8 +181,18 @@ def select_standard(item, selection):
         if is_all(tmp_selection):
             return positions
         table = pd.DataFrame({"atom_index": positions})
-        for name in sorted(requested.intersection(attributes) - {"atom_index"}):
-            values = get(item, element="atom", **{name: True})
+        names = sorted(requested.intersection(attributes) - {"atom_index"})
+        columns = (
+            get(
+                item,
+                element="atom",
+                output_type="dictionary",
+                **dict.fromkeys(names, True),
+            )
+            if names
+            else {}
+        )
+        for name, values in columns.items():
             if values is None:
                 from molsysmt._private.smonitor import StructuralInconsistencyError
 
@@ -341,7 +362,7 @@ def select_bonds_standard(item, selection):
 
     from molsysmt._private.h5msm import query_inventory_candidates
     from molsysmt._private.smonitor import StructuralInconsistencyError
-    from molsysmt.basic import convert, get
+    from molsysmt.basic import convert, get, get_form
     from molsysmt.native import ChemicalStates, ChemicalStatesDict, MolSys
 
     candidates, file_context = query_inventory_candidates(item)
@@ -355,7 +376,15 @@ def select_bonds_standard(item, selection):
         if len(owners) == 1
         else owners[-1]
         if file_context and owners
-        else convert(item, to_form="molsysmt.MolSys").chemical_states
+        else convert(
+            item,
+            to_form="molsysmt.MolSys",
+            structure_indices=(
+                []
+                if get_form(item) in ("MDAnalysis.Universe", "MDAnalysis.AtomGroup")
+                else "all"
+            ),
+        ).chemical_states
     )
     if states is None:
         raise StructuralInconsistencyError(

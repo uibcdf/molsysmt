@@ -182,6 +182,9 @@ def select(
     - All-element selections obtain counts through a direct getter or the
       source form's registered attribute pipe.
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.
+    - On an MDAnalysis AtomGroup, MolSysMT predicates return local positions
+      for all matching occurrences. A query projected onto bonds keeps the
+      retained bonds whose endpoints both match.
     - Selection syntaxes and valid query expressions are described in :ref:`Introduction_Selection`.
     - Syntax support is directional. :func:`molsysmt.supported.syntaxes`
       reports the accepted input and output directions and their scope.

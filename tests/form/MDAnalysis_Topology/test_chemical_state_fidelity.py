@@ -56,6 +56,36 @@ def test_mdanalysis_preserves_independent_chemistry(source_kind):
     assert msm.get(topology, element="system", n_components=True) == 2
 
 
+def test_atomgroup_chemical_coverage_and_bond_identity_follow_retained_endpoints():
+    universe = _chemical_universe()
+    dative = universe.atoms[[3, 2]]
+    assert msm.has_attribute(universe, "bond_order")
+    assert msm.has_attribute(dative, "bond_order", include_none=True)
+    assert not msm.has_attribute(dative, "bond_order")
+    assert not msm.has_attribute(dative, "bond_is_aromatic")
+    assert msm.has_attribute(dative, "bond_type")
+    assert not msm.has_attribute(universe.atoms[[3, 0]], "bond_type")
+    assert not msm.has_attribute(universe.atoms[[]], "formal_charge")
+    assert msm.get(dative, element="atom", formal_charge=True) == [-1, 1]
+    assert msm.get(dative, element="bond", bond_type=True, bonded_atom_pairs=True) == [
+        ["dative"],
+        [[1, 0]],
+    ]
+    group = universe.atoms[[3, 1, 2]]
+    assert msm.has_attribute(group, "bond_order")
+    assert msm.select(group, 'bond_type=="dative"', element="bond") == [1]
+    assert list(
+        msm.Iterator(
+            group,
+            element="bond",
+            bonded_atom_pairs=True,
+            bond_type=True,
+            bond_evidence=True,
+            chunk=2,
+        )
+    ) == [[[[1, 2], [2, 0]], ["covalent", "dative"], ["inferred", "explicit"]]]
+
+
 def test_mdanalysis_opaque_type_is_reported_and_strictly_rejected():
     source = _chemical_universe()._topology
 
