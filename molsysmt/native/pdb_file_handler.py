@@ -997,16 +997,24 @@ def parse_format33(file):
 
         ### CRYST1
         elif record == "CRYST1":
+            from ._pdb_file_handler_content import _cryst1_cell
+
             cryst1 = Cryst1Record()
             pdb.crystallographic_and_coordinate_transformation.cryst1 = cryst1
-
-            cryst1.a = float(line[6:15])
-            cryst1.b = float(line[15:24])
-            cryst1.c = float(line[24:33])
-            cryst1.alpha = float(line[33:40])
-            cryst1.beta = float(line[40:47])
-            cryst1.gamma = float(line[47:54])
+            values = _cryst1_cell(line)
+            if values is not None:
+                (
+                    cryst1.a,
+                    cryst1.b,
+                    cryst1.c,
+                    cryst1.alpha,
+                    cryst1.beta,
+                    cryst1.gamma,
+                ) = values
             cryst1.sGroup = line[55:66].strip()
+            z = line[66:70].strip()
+            if z.isdecimal():
+                cryst1.z = int(z)
 
             counter += 1
             line = lines[counter]

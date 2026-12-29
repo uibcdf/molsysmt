@@ -90,6 +90,11 @@ bond in both directions. Each CONECT record holds up to four neighbors.
 A reader must combine continuation records for sites with more neighbors.
 Use a chemical format such as SDF for ligand bond orders.
 
+Some NMR entries have a CRYST1 line with six blank cell fields. In
+`.pdb` and `.pdb.gz` files these models have no periodic box, even when
+the trailing Z field is present. A partial or invalid cell raises
+`FileContentError`. A complete cell supplies box vectors in nm.
+
 The original PDB file and its parsed handler also expose explicit
 crystallographic SMTRY records and unit-cell vectors. Keep the original PDB
 source when you need these crystal-image operators. The biological assembly

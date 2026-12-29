@@ -34,7 +34,12 @@ def has_attribute(
     if include_none or not attributes[attribute]:
         return attributes[attribute]
     if attribute == "box" or attribute.startswith("box_"):
-        return molecular_system.startswith("CRYST1") or "\nCRYST1" in molecular_system
+        from io import StringIO
+
+        from molsysmt._private.pdb_reader import has_pdb_cell
+
+        with StringIO(molecular_system) as stream:
+            return has_pdb_cell(stream)
     if attribute in {
         "occupancy",
         "b_factor",

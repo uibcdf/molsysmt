@@ -1358,6 +1358,9 @@ assert len(fixer.sequences[0].residues) == 20
 ```
 
 PDBFixer defaults to model zero and requires one position when specified.
+If the six CRYST1 cell fields are blank, the model reaches PDBFixer
+without periodic vectors. You can check for a cell before repair with
+`msm.has_attribute(source, "box")`. A partial cell requires inspection.
 The direct import checks the requested model against the first. If atom
 records have been reordered, read the native MolSys and verify how the
 sites correspond before export. An atom subset or a new PDB generated

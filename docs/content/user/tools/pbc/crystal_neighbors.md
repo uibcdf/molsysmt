@@ -8,6 +8,10 @@ operators come from REMARK 290 SMTRY. The cell basis comes from SCALE when
 present, or from CRYST1 in conventional PDB coordinates. Biological assembly
 operators describe a different construction.
 
+An identity SCALE alongside six blank CRYST1 cell fields leaves the box
+unset. You can inspect explicit symmetry operations in that case.
+Translating images across unit cells requires a box.
+
 ```python
 import molsysmt as msm
 

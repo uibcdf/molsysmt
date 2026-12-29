@@ -13,10 +13,10 @@ def has_attribute(
     ----------
     molecular_system : molecular system
         Molecular system in any supported MolSysMT format.
-    attribute : object
-        Argument attribute.
-    include_none : object, default=False
-        Argument include_none.
+    attribute : str
+        Registered attribute to check in the PDB source.
+    include_none : bool, default=False
+        Return form support even when the CRYST1 cell is absent.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -31,9 +31,8 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if not include_none and (attribute == "box" or attribute.startswith("box_")):
+        from molsysmt._private.pdb_reader import file_has_pdb_cell
 
-    if not include_none:
-        pass
-
-    return output
+        return attributes[attribute] and file_has_pdb_cell(molecular_system)
+    return attributes[attribute]

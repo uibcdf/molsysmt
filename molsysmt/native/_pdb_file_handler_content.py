@@ -103,6 +103,49 @@ class PDBContent:
     explicit_models: bool = False
 
 
+def _cryst1_cell(line):
+    """Read the six cell fields independently of the space group and Z."""
+    if not line[6:54].strip():
+        return None
+
+    import numpy as np
+
+    from molsysmt._private.smonitor import ArgumentError, FileContentError
+    from molsysmt.pbc._cell_domain import validate_angles, validate_lengths
+
+    caller = "molsysmt.native.PDBFileHandler"
+    fields = (
+        line[6:15],
+        line[15:24],
+        line[24:33],
+        line[33:40],
+        line[40:47],
+        line[47:54],
+    )
+    names = ("a", "b", "c", "alpha", "beta", "gamma")
+    missing = [name for name, field in zip(names, fields) if not field.strip()]
+    if missing:
+        raise FileContentError(
+            reason=f"Incomplete PDB CRYST1 cell. Missing {', '.join(missing)}.",
+            caller=caller,
+        )
+    try:
+        values = tuple(float(field) for field in fields)
+    except ValueError as error:
+        raise FileContentError(
+            reason="Malformed PDB CRYST1 cell. Expected six numeric fields.",
+            caller=caller,
+        ) from error
+    try:
+        validate_lengths(np.asarray(values[:3]), caller=caller)
+        validate_angles(np.deg2rad(values[3:]), caller=caller)
+    except ArgumentError as error:
+        raise FileContentError(
+            reason="Invalid PDB CRYST1 cell lengths or angles.", caller=caller
+        ) from error
+    return values
+
+
 def _parse_float(field):
     value = field.strip()
     if not value:
@@ -328,27 +371,7 @@ def parse_pdb_content(lines, parse_serial):
                 chain_segment += 1
             continue
         if record == "CRYST1":
-            values = tuple(
-                _parse_float(line[start:stop])
-                for start, stop in (
-                    (6, 15),
-                    (15, 24),
-                    (24, 33),
-                    (33, 40),
-                    (40, 47),
-                    (47, 54),
-                )
-            )
-            if all(value is not None for value in values):
-                content.cryst1 = values
-            else:
-                content.issues.append(
-                    PDBContentIssue(
-                        attribute="box",
-                        kind="malformed_record",
-                        reason="The PDB CRYST1 record contains invalid numeric fields.",
-                    )
-                )
+            content.cryst1 = _cryst1_cell(line)
             continue
         if record == "LINK":
             content.links.append(

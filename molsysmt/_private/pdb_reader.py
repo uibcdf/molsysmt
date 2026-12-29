@@ -8,6 +8,25 @@ from os import PathLike, fspath
 _ACTIVE = ContextVar("molsysmt_conversion_pdb_readers", default=None)
 
 
+def has_pdb_cell(lines):
+    """Inspect only the crystallographic record, without building all models."""
+    from molsysmt.native._pdb_file_handler_content import _cryst1_cell
+
+    return any(
+        _cryst1_cell(line) is not None for line in lines if line.startswith("CRYST1")
+    )
+
+
+def file_has_pdb_cell(item):
+    """Use the conversion snapshot when one was requested for this file."""
+    scope = _ACTIVE.get()
+    if scope is not None and fspath(item) in scope[0]:
+        with pdb_reader(item) as reader:
+            return reader.content.cryst1 is not None
+    with open(item) as stream:
+        return has_pdb_cell(stream)
+
+
 def with_pdb_readers(function):
     """Let validation, selection and materialization read the same input snapshot."""
 

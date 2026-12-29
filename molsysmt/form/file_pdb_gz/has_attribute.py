@@ -14,7 +14,8 @@ def has_attribute(
     attribute : str
         Registered attribute whose native PDB delivery is requested.
     include_none : bool, default=False
-        Retained form-dispatch option; this reports delivery capability.
+        Check support without reading the source. Otherwise box attributes
+        require a complete CRYST1 cell.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
@@ -25,4 +26,13 @@ def has_attribute(
     """
     from .attributes import attributes
 
+    if not include_none and (attribute == "box" or attribute.startswith("box_")):
+        from io import StringIO
+
+        from molsysmt._private.pdb_reader import has_pdb_cell
+
+        from ._read import read_text
+
+        with StringIO(read_text(molecular_system)) as stream:
+            return attributes[attribute] and has_pdb_cell(stream)
     return attributes[attribute]

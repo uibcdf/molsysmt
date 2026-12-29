@@ -107,10 +107,10 @@ def _get_bonded_atom_pairs_from_openmm_pdb(item):
 
     from openmm.app import PDBFile
 
-    item.file.seek(0)
-    text = item.file.read()
-    item.file.seek(0)
-    pdb = PDBFile(StringIO(text))
+    from molsysmt.form.file_pdb._openmm_models import openmm_records
+
+    with StringIO(item.file.getvalue()) as stream:
+        pdb = PDBFile(openmm_records(stream))
     _, variants = _canonical_atoms(item.content)
     serial_to_site_index = {}
     for site_index, records in enumerate(variants.values()):
@@ -441,6 +441,15 @@ def _build_structures_from_content(item):
             )
 
     box = None
+    if item.entry.crystallographic_and_coordinate_transformation.cryst1 is not None:
+        from molsysmt._recorda import record_conversion_result
+
+        record_conversion_result(
+            "pdb_cell",
+            record="CRYST1",
+            status="blank" if content.cryst1 is None else "declared",
+            scope="source_models_before_selection",
+        )
     if content.cryst1 is not None:
         a, b, c, alpha, beta, gamma = content.cryst1
         single_box = _kernels.get_box_from_lengths_and_angles_single_structure(
@@ -575,6 +584,10 @@ def to_molsysmt_MolSys(
 
     Notes
     -----
+    When all six CRYST1 cell fields are blank, the box remains absent.
+    A partial or invalid cell raises FileContentError. The optional OpenMM
+    inference pass receives the same models without a blank cell record.
+
     An explicit source convention is declared on the fresh topology before
     classification and native inference. Original labels are retained. No
     source naming is guessed from the PDB format. The reader history records

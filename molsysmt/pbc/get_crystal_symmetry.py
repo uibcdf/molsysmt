@@ -27,15 +27,18 @@ def get_crystal_symmetry(molecular_system):
         operations. Each operation has its original integer identifier, a
         dimensionless rotation matrix and a translation in nm. For input row
         coordinates ``x``, the Cartesian action is ``x @ rotation.T + translation``.
-        When no CRYST1 or SCALE was declared, the box is None.
+        The box is None without cell data. An identity SCALE accompanying
+        a wholly blank CRYST1 cell also leaves the box absent.
 
     Raises
     ------
     ArgumentError
         If the source is not a supported PDB form.
+    FileContentError
+        If the PDB cell is incomplete, nonnumeric or physically invalid.
     StructuralInconsistencyError
-        If the source has no explicit operations, or if an operation or the
-        declared box is malformed.
+        If the source has no explicit operations, or if an operation or
+        SCALE matrix is malformed.
 
     Notes
     -----
@@ -146,6 +149,7 @@ def _from_pdb_entry(entry, caller):
 
     cell = entry.crystallographic_and_coordinate_transformation
     cryst1 = cell.cryst1
+    blank_cell = cryst1 is not None and cryst1.a is None
     box = box_source = None
     if cell.scale is not None:
         scale = np.array(
@@ -155,6 +159,14 @@ def _from_pdb_entry(entry, caller):
             ],
             dtype=float,
         )
+        # An identity SCALE can accompany a blank CRYST1 in NMR deposits.
+        if blank_cell and np.array_equal(scale, np.eye(3)):
+            return {
+                "space_group": cryst1.sGroup or None,
+                "box": None,
+                "box_source": None,
+                "operations": operations,
+            }
         try:
             vectors = np.linalg.inv(scale).T * 0.1
             if not np.isfinite(vectors).all():
@@ -166,7 +178,7 @@ def _from_pdb_entry(entry, caller):
             ) from error
         box = puw.quantity(vectors, "nm")
         box_source = "SCALE"
-    elif cryst1 is not None:
+    elif cryst1 is not None and not blank_cell:
         try:
             box = get_box_from_lengths_and_angles(
                 puw.quantity(np.array([cryst1.a, cryst1.b, cryst1.c]), "angstrom"),

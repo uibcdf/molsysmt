@@ -8,6 +8,24 @@ from molsysmt._private.variables import is_all
 from ._model_records import checked_records, record_projection
 
 
+def openmm_records(lines):
+    """Keep source rows intact and omit a wholly blank cell only for OpenMM."""
+    for line in lines:
+        if line.startswith("CRYST1"):
+            from molsysmt._recorda import record_conversion_result
+            from molsysmt.native._pdb_file_handler_content import _cryst1_cell
+
+            if _cryst1_cell(line) is None:
+                record_conversion_result(
+                    "pdb_cell",
+                    record="CRYST1",
+                    status="blank",
+                    scope="source_models_before_selection",
+                )
+                continue
+        yield line
+
+
 def read_openmm(
     item, atom_indices, structure_indices, caller, *, single=False, text=False
 ):
@@ -23,7 +41,7 @@ def read_openmm(
             caller=caller,
         )
     with StringIO(item) if text else open(item) as handle:
-        reader = PDBFile(checked_records(handle))
+        reader = PDBFile(openmm_records(checked_records(handle)))
     rows = validate_structure_indices(
         reader, structure_indices, caller, count_getter=lambda _: reader.getNumFrames()
     )
@@ -65,7 +83,9 @@ def read_pdbfixer(item, atom_indices, structure_indices, caller, *, text=False):
             caller=caller,
         )
     with StringIO(item) if text else open(item) as handle:
-        fixer = PDBFixer(pdbfile=checked_records(handle, only_model=model))
+        fixer = PDBFixer(
+            pdbfile=openmm_records(checked_records(handle, only_model=model))
+        )
     if not text:
         fixer.source = item
     result = extract_pdbfixer_PDBFixer(
