@@ -1,9 +1,9 @@
 ---
 summary: Qualify public template application and indexed waters on a mapped AMBER subset.
 issue: MolI/molsysmt#813
-status: partial
+status: resolved
 opened: 2026-12-28
-closed:
+closed: 2026-12-28
 verification: measured
 area: [physchem, chemical_states, form]
 guard: devtools/tests/test_galectin_water_sites.py::test_mapped_explicit_waters_across_ten_structures
@@ -19,14 +19,14 @@ supersedes: []
 [PharmacophoreMT #203](https://git.uibcdf.org/MolI/pharmacophoremt/issues/203)
 needs indexed waters for a separate bridge analysis. The original
 [J. Choutka v2 deposit](https://zenodo.org/records/20086271) supplies
-coordinates, a periodic cell and an AMBER graph. The [partition fix](../pending_bugs/amber_molecule_partition.md)
+coordinates, a periodic cell and an AMBER graph. The [partition fix](../resolved_bugs/amber_molecule_partition.md)
 keeps protein and ligand disjoint. The original formal charges remain
 missing. Mechanical partial charges are independent and cannot supply
 them. The water recognizer must still reject the raw input.
 
 ## How
 
-Use the [public example](../../devtools/tests/test_galectin_water_sites.py).
+Use the [public example](../../../devtools/tests/test_galectin_water_sites.py).
 The four files under the shared input directory belong to PharmacophoreMT.
 Elsewhere provide the two trajectory files and initial PDB from the
 `REST_trajectories/rest_thiolactose_combined` example together with
@@ -40,7 +40,7 @@ python -B -m pytest --receptor=llm -q devtools/tests/test_galectin_water_sites.p
 
 Select the complete 138-group protein, the 45-atom ligand and the first
 and last waters in source order. Keep the extraction array. These
-2,281 atoms are closed under connectivity. The [recipe](../../docs/content/user/cookbook/applying_chemical_templates.md#checking-indexed-waters-in-a-solvated-amber-trajectory)
+2,281 atoms are closed under connectivity. The [recipe](../../../docs/content/user/cookbook/applying_chemical_templates.md#checking-indexed-waters-in-a-solvated-amber-trajectory)
 makes four transfers using `require_same_graph`. Treat the following
 choices as hypotheses for this control.
 
@@ -67,5 +67,10 @@ A label match cannot establish a bijection or chemical state. Keep
 the preparation decision explicit and validate the mapped graph for
 each closed component. The test covers two waters and one declared
 chemical state. It makes no claim about all solvent molecules, hydrogen
-bond geometry, occupancy or statistical weights in REST2. Leave
-consumer confirmation and interpretation to PharmacophoreMT.
+bond geometry, occupancy or statistical weights in REST2.
+
+## Resolution on 28 December 2026
+
+[Implementation](https://git.uibcdf.org/MolI/molsysmt/commit/e44d684d29a89726baec0cca3b2579a654128d00).
+[PharmacophoreMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/813#issuecomment-21286)
+the result on MolSysMT `d02ab6243` with the original deposit. The 18 preparation and partition controls passed. The consumer verified the formal-charge refusal, both solute templates, the two waters and H5MSM readback. The consumer retains responsibility for the chemical model used for contact analysis.

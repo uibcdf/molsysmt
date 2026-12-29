@@ -11,8 +11,7 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Follow up [#814](https://git.uibcdf.org/MolI/molsysmt/issues/814)
-with the two AMBER water controls. Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+**Next batch.** Continue [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
 with the 41 partial element declarations in `molsysmt.MolSysBuilder`
 and 37 in `molsysmt.Topology`. These counts identify candidates for
 verification. Some attributes make sense only on specific axes. Apply the
@@ -57,13 +56,23 @@ floor changed. Installed-package qualification remains separate.
 
 #### Incoming requests on 28 December 2026
 
-[AMBER molecule boundaries](pending_bugs/amber_molecule_partition.md)
+[OpenMM water inspection](pending_proposals/openmm_water_constraints.md)
+in [7d2b45ed7](https://git.uibcdf.org/MolI/molsysmt/commit/7d2b45ed772de48aec7dab40d23a8479f013a37d)
+found two constrained O–H distances and a harmonic H–O–H term in every
+one of the 7,164 original AMBER waters for either rigid-water request.
+The XML control distinguishes two distances from three. The 49 focused
+tests include both Recorda readbacks. Another 46 documentation controls
+passed and the warning-strict HTML build succeeded. PharmacophoreMT
+reception remains separate from the [chemistry example](archive/resolved_proposals/galectin_water_sites.md).
+
+[AMBER molecule boundaries](archive/resolved_bugs/amber_molecule_partition.md)
 took priority after PharmacophoreMT found all 45 ligand atoms in a
 protein selection. [99a04f7bb](https://git.uibcdf.org/MolI/molsysmt/commit/99a04f7bb16b9b2eecc7a5d77d2a683f0923dcc2)
 retains 7,166 molecules and 2,230 protein atoms with or without the DCD.
-The [water example](pending_proposals/galectin_water_sites.md) uses
+The [water example](archive/resolved_proposals/galectin_water_sites.md) uses
 two complete waters and explicit reference chemistry on the same axis.
-The raw formal-charge guard remains active. Consumer checks are pending.
+The raw formal-charge guard remains active. PharmacophoreMT confirmed
+both deliveries on `d02ab6243` with its original inputs and 18 tests.
 The AMBER, mixed-input and iterator selection passed 1,723 cases with
 one PyTraj skip. The chemical template and water selection passed 133.
 

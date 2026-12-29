@@ -1,9 +1,9 @@
 ---
 summary: Preserve declared AMBER molecule boundaries on the original atom axis.
 issue: MolI/molsysmt#812
-status: partial
+status: resolved
 opened: 2026-12-28
-closed:
+closed: 2026-12-28
 severity: high
 verification: measured
 area: [form, convert, get, iterator]
@@ -56,9 +56,14 @@ A second test distinguishes declared blocks from chemical components.
 
 Projecting only the OpenMM Topology lost the count table. Group-based
 inference then attached an unfamiliar neighbor to the polymer. The
-[reader](../../molsysmt/form/openmm_AmberPrmtopFile/_inventory.py)
+[reader](../../../molsysmt/form/openmm_AmberPrmtopFile/_inventory.py)
 uses the parsed source table before extraction and records the membership
 source with Recorda. Invalid tables fail even outside a selection.
 Ordinary inference remains available when the table is absent. Chain
 labels, graph connectivity and formal charge do not determine this axis.
-Independent consumer confirmation is pending.
+
+## Resolution on 28 December 2026
+
+[Implementation](https://git.uibcdf.org/MolI/molsysmt/commit/99a04f7bb16b9b2eecc7a5d77d2a683f0923dcc2).
+[PharmacophoreMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/812#issuecomment-21284)
+the result on MolSysMT `d02ab6243` with the original deposit. All 7,166 molecule memberships matched with PRMTOP alone and with the DCD. The 2,230 protein atoms and 45 ligand atoms were disjoint. The original ten-structure observations and geometry table were byte-identical.

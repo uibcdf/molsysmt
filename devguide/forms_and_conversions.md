@@ -934,7 +934,7 @@ the requested selection would hide the discrepancy. With no table the
 generic hierarchy applies. Keep the original chain assignment independent
 of membership and rebuild chemical components from the graph separately.
 Use the same projection for file and in-memory queries and one native
-snapshot per inventory iterator. See [#812](pending_bugs/amber_molecule_partition.md).
+snapshot per inventory iterator. See [#812](archive/resolved_bugs/amber_molecule_partition.md).
 
 A molecular system may be given as several complementary items. Two consistency
 contracts govern which item may deliver what, and neither depends on the order the

@@ -71,7 +71,7 @@ Use `file:prmtop → openmm.AmberPrmtopFile → molsysmt.MolSys` as the
 shared path. The native Topology projection uses the same construction.
 Going through the standalone OpenMM Topology first loses
 `ATOMS_PER_MOLECULE`. A generic chain or component grouping cannot
-recover every such partition. The [original input](pending_bugs/amber_molecule_partition.md)
+recover every such partition. The [original input](archive/resolved_bugs/amber_molecule_partition.md)
 also checks a separate DCD on the unchanged atom axis.
 
 ## Biopython sequences on 28 December 2026

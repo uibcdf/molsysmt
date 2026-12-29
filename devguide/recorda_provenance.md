@@ -54,6 +54,7 @@ capture policy for inputs, outputs and profiles.
 
 | Boundary | Profile | What the record owns |
 | --- | --- | --- |
+| `third_party.openmm.get_water_constraints` | `molecular_mechanics` | Caller-reported constraints and rigid-water request, effective per-class counts, coverage, unassessed force types, OpenMM version and particle-order assumption. The `water_constraints` output keeps one bounded example per observed pair of classes and hashes the engine XML and all group rows. The returned report holds the complete rows. Inspection leaves preparation history unchanged. |
 | `physchem.get_charge`, `physchem.get_surface_area` | `physchem` | Effective population, interpretation, source units and aggregation. The Collantes records mark disputed names and pending primary evidence. OpenMM records distinguish a supplied model from a newly constructed one and identify base charges before offsets. |
 | `physchem.get_chemical_template`, `physchem.normalize_aromatic_bond_orders` | `physchem` | CCD resource and definition hashes, consensus, missing stereo assignments and outcome. The separate normalization record identifies changed and unassessed bonds on the source axis. The caller retains full native reports. |
 | `physchem.get_peptide_chemical_template` | `physchem` | [Declared peptide chemistry](#declared-peptide-chemistry), terminal states, H representation, link indices and graph hash. |
