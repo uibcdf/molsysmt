@@ -737,8 +737,14 @@ not provide file streaming.
   an incompatible model before pairing coordinates. Keep measured zeros,
   sparse occupancy and B factors, including the square in the unit
   conversion. The reverse route needs coordinates, representable group
-  IDs and a contiguous hierarchy. It exports independent models. There
-  is no round-trip guarantee for alternate children, bond tables or cells.
+  IDs and a contiguous hierarchy. It exports independent models.
+  A Bio.PDB hierarchy alone supplies no graph. Build a partial MolSys
+  from Topology and Structures, as for a CHARMM coordinate card. Keep
+  `chemical_states=None` through native conversion, extraction and
+  iteration. [Check all three inputs](../tests/form/test_inventory_without_graph.py)
+  against the same group rows and missing graph diagnostics. A group
+  or chain label carries no evidence for connected components.
+  There is no round-trip guarantee for alternate children or cells.
 * [Parsed CIF queries](../tests/form/mmcif_PdbxContainers_DataContainer/test_resident_queries.py)
   resolve inventory, observations and chemistry together once per grouped
   request. Cheap model and cell queries can read their own categories.

@@ -12,11 +12,22 @@ follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
 **Next batch.** Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
-under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Check
-component-axis refusals on Biopython structures and CRD files and
-compare the remaining provider inventory cursors with their native
-counterparts. Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
+under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Compare
+remaining provider inventory cursors with their native counterparts,
+starting with parent rows, missing memberships and repeated positions.
+Continue to check conversion fidelity and edit support independently.
+Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### Inventory and connectivity on 29 December 2026
+
+The [access checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#inventory-and-connectivity-on-29-december-2026)
+verified matching component-axis refusals on Bio.PDB and both CHARMM
+card inputs. Bio.PDB now yields a partial MolSys without a fabricated
+graph. Selection checks distinguish missing connectivity from zero matches
+and verify bond positions on ChemicalStates and ChemicalStatesDict.
+Two overlapping selections passed 1,607 distinct cases, including
+Recorda, H5MSM and read-only source controls. Per-form work remains open.
 
 #### Saved observations on 29 December 2026
 

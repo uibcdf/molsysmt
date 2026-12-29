@@ -128,6 +128,15 @@ participants over the system. [Both forms](../tests/form/molsysmt_ChemicalStates
 use their own stored state. A stable parent query needs explicit
 Topology context in a MolSys.
 
+For [selection on typed chemical columns](../tests/form/molsysmt_ChemicalStatesDict/test_queries.py),
+read the requested fields in the selected state and retain its original
+bond positions. A stable atom label can be supplied by a matching Topology.
+Projecting atom matches to bonds keeps edges with both endpoints selected.
+An available graph can yield zero matches. A missing graph cannot supply
+bond or component positions, even if the atom predicate has no matches.
+Quoted labels and bound variable names in comparisons do not request
+chemical columns.
+
 MolSysBuilder reads the same fields using its borrowed query view. It
 does not finalize the system or reconstruct component membership while
 reading. A builder with no stored components returns empty component

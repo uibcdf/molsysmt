@@ -2127,3 +2127,62 @@ The consolidation inventory counts 3,982 read declarations including
 route on at least one axis. The 258 partial declarations include
 intentional refusals. Conversion assignments remain at 584 of 602.
 Keep runtime verification and source fidelity distinct from those counts.
+
+## Inventory and connectivity on 29 December 2026
+
+[Implementation](https://git.uibcdf.org/MolI/molsysmt/commit/95ae6b65b6d57745b6f79b374e8a8c9438f32e51)
+for [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29).
+The [three small sources](../../tests/form/test_inventory_without_graph.py)
+have three atoms in two groups. Previously the Bio.PDB cursor returned
+three components after constructing an empty state, although a direct
+component query failed. The adapter now builds a Topology and aligned
+Structures and leaves the chemical domain absent, including in native
+chunks. Group rows retain `[[0, 1], [2]]`. All 14 component-level field
+requests for Bio.PDB and ten each for CHARMM CRD and the OpenMM card
+reader raised `NotWithThisFormError` in both get and Iterator. Read-only
+sources still reject edits. The explicit supported fields on these forms
+remain available on their own axes.
+
+[Selection controls](../../tests/basic/select/test_identifier_membership.py)
+distinguish an unavailable relation, an available graph with zero hits
+and a quoted label or bound variable with the spelling of a column.
+Projecting atom matches onto edges preserves the positions of bonds
+whose endpoints both match. The [typed state check](../../tests/form/molsysmt_ChemicalStatesDict/test_queries.py)
+uses different graphs, charges and components on two states and a
+separate Topology. It forbids decoding, rejects unequal atom counts
+and checks that the original reference state still applies afterwards.
+The public selection operation retains its existing Recorda boundary.
+
+On Linux x86-64 with Python 3.14.10 and isolated Recorda source
+`90017534c`, both offline selections passed. The first ran 1,270 tests
+and doctests with 12 warnings. The second ran 493 with 51 legacy H5MSM
+warnings after adding the selected-state check. The two JUnit records
+share 156 case identifiers, giving 1,607 distinct passing cases. A new
+run of the first command will also discover the additional check.
+
+```bash
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/test_inventory_without_graph.py \
+    tests/form/biopython_PDBStructure tests/form/file_crd tests/form/openmm_CharmmCrdFile \
+    tests/form/molsysmt_ChemicalStates tests/form/molsysmt_ChemicalStatesDict \
+    tests/form/test_parent_bond_queries.py tests/basic/iterator tests/basic/select tests/basic/get \
+    molsysmt/basic/select.py molsysmt/basic/iterator.py --doctest-modules --tb=short
+
+python -B -m pytest --receptor=llm -q -m "not network" \
+    tests/form/molsysmt_ChemicalStatesDict/test_queries.py \
+    tests/form/file_h5msm/test_scoped_state_queries.py \
+    tests/form/file_h5msm/test_modular_query_projection.py \
+    tests/form/file_h5msm/test_selected_atom_columns.py \
+    tests/form/file_h5msm/test_selected_hierarchy.py \
+    tests/form/test_unavailable_iterator_diagnostics.py \
+    tests/basic/test_recorda_call_provenance.py tests/form/test_sequence_only_topology.py \
+    tests/form/test_sequence_query_scope.py tests/form/test_sequence_file_inventory.py \
+    tests/form/test_inventory_without_graph.py tests/basic/select/test_identifier_membership.py \
+    tests/basic/select/test_empty_bonded_to.py tests/form/test_deposited_atom_queries.py \
+    devtools/tests/test_form_consolidation.py devtools/tests/test_validate_form_adapters.py \
+    --doctest-modules molsysmt/basic/select.py molsysmt/basic/iterator.py --tb=short
+```
+
+Continue with the remaining external inventory cursors. Compare parent
+rows, absent memberships and selected atom order against the source.
+Keep setter candidates and unassigned conversion directions separate
+from this evidence.

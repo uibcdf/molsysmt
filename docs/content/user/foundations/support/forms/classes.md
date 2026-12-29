@@ -83,6 +83,8 @@ or {ref}`mmCIF block <Tutorial_Form_mmcif_PdbxContainers_DataContainer>`,
 use `msm.get` for observations and `msm.Iterator` for chunks of resident
 data. Select structures by position and read `structure_id` for the original
 model labels. Bio.PDB models are matched to the first model by site identity.
+The resulting MolSys has `chemical_states=None`. Group membership is
+available, while bond counts and connected components need a graph.
 An mmCIF block can yield separate systems if the models have different atom
 inventories. Convert to `molsysmt.MolSys` before editing with `msm.set`.
 
