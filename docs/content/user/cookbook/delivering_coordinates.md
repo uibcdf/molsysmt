@@ -27,6 +27,28 @@ The two copies of atom 3 are separately editable. Keep the source indices
 beside the array. Inspect `report.issues` for alternate sites and metadata
 that the array cannot encode. A source with only times cannot supply XYZ.
 
+(cookbook-box-scale)=
+## Checking the scale of a periodic box
+
+Check one edge and the volume independently before combining data
+from different sources. Keep the units attached until the conversion.
+
+```python
+import numpy as np
+import molsysmt as msm
+
+puw = msm.pyunitwizard
+box = puw.quantity(np.diag([2.0, 3.0, 4.0]), "angstrom")
+edges = msm.pbc.get_lengths_from_box(box)
+volume = msm.pbc.get_volume_from_box(box)
+np.testing.assert_allclose(puw.get_value(edges, to_unit="nm"), [[0.2, 0.3, 0.4]])
+np.testing.assert_allclose(puw.get_value(volume, to_unit="nm**3"), [0.024])
+```
+
+Passing the same three numbers as bare lengths in nanometers gives
+a volume a thousand times larger. If you used the optional `quantities`
+backend, review the {ref}`version and scale checks <user-foundations-governance-quantities-and-units>`.
+
 ## Editing a small structures document
 
 With PyYAML installed, assign one measured displacement factor, write three

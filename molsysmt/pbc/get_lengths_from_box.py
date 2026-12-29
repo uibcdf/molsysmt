@@ -13,15 +13,16 @@ def get_lengths_from_box(box, skip_digestion=False):
 
     Parameters
     ----------
-    box : PyUnitWizard quantity
-        Periodic box vectors with shape `(n_structures, 3, 3)` in units of length.
+    box : quantity or numpy.ndarray
+        Row vectors of shape (3, 3) or (n_structures, 3, 3). A plain array
+        uses nanometers. A quantity array must have units of length.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
     quantity
-        Edge lengths (a, b, c) in the same units as the input.
+        Edge lengths (a, b, c) in the active standard length unit.
 
     Examples
     --------

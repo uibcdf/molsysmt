@@ -98,6 +98,23 @@ def test_genuine_quantity_charge_is_converted_to_integer_counts(states, unit):
     assert msm.get(states, element="atom", formal_charge=True) == [2, 0, -2]
 
 
+def test_alternating_pint_registries_keep_charge_scale_and_selection_order(states):
+    import pint
+
+    first, second = pint.UnitRegistry(), pint.UnitRegistry()
+    for source, sign in [
+        (first.Quantity, 1),
+        (second.Quantity, -1),
+        (puw.quantity, 1),
+        (first.Quantity, -1),
+        (second.Quantity, 1),
+        (puw.quantity, -1),
+    ]:
+        charge = source(np.array([-sign, sign]) * 1.602176634e-19, "coulomb")
+        msm.set(states, element="atom", selection=[2, 0], formal_charge=charge)
+        assert msm.get(states, formal_charge=True) == [sign, 0, -sign]
+
+
 def test_incompatible_quantity_units_reject_without_mutation(states):
     with pytest.raises(msm.ArgumentError):
         msm.set(

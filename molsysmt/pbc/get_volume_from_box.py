@@ -12,13 +12,15 @@ def get_volume_from_box(box):
 
     Parameters
     ----------
-    box : PyUnitWizard quantity
-        Periodic box vectors with shape `(n_structures, 3, 3)` in units of length.
+    box : quantity, numpy.ndarray or None
+        Row vectors of shape (3, 3) or (n_structures, 3, 3). A plain array
+        uses nanometers. Quantity arrays are converted to nanometers
+        before the determinant is computed.
 
     Returns
     -------
     quantity or None
-        Volume in cubic length units, or `None` if no box.
+        Volume in cubic nanometers, or `None` if no box.
 
     Examples
     --------

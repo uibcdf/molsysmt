@@ -159,12 +159,20 @@ The current ecosystem split after the March 2026 audit is:
 This is why MolSysMT now depends on PyUnitWizard's expanded extraction API
 (`value_type`, `dtype`) while still keeping its own shape and pairing helpers
 for structure kernels.
-The runtime minimum is PyUnitWizard 0.25.0: both MolSysMT and MolSysViewer
-call `configure.has_active_policy()` while initializing their shared unit
-policy, and that API is absent from the 0.24.0 release. Keep the wheel,
-Conda, controlled-source and no-dependency test environments aligned with
-this minimum. The installed-wheel smoke must use the same controlled sibling
-revisions as the full CI rather than maintaining a second set of older SHAs.
+The [public dependency contract](dependency_contract_audit.md) follows
+`pyproject.toml`. The [controlled source manifest](../devtools/controlled_sources.txt)
+selects the reviewed PyUnitWizard revision for CI and the installed-wheel
+smoke test. Verify the imported file and revision as well as the version
+string when working with an editable provider.
+
+Use PyUnitWizard 0.29.7 or later for the optional `quantities` path.
+Verify scaled input against the original measurement before reusing
+older results. Keep Pint as the output form when the angular standard
+is in radians pending [PyUnitWizard #113](https://git.uibcdf.org/MolI/pyunitwizard/issues/113).
+The [box checks](../tests/pbc/test_unit_bearing_arrays.py) distinguish
+plain NumPy arrays in nm from unit-bearing subclasses. Normalize the
+physical value before obtaining a float array for a numerical kernel.
+Determine dimensionality independently of shape.
 
 The adoption inventory and measured migration of remaining legacy quantity
 boundaries is tracked in

@@ -11,6 +11,18 @@ In MolSysMT, physical quantities are treated as first-class citizens. Functions 
 
 By default, physical quantities returned by MolSysMT are represented in the **Pint** quantity form (`default_form='pint'` using the `pint` parser). However, users can configure this default globally or contextually.
 
+:::{warning}
+Use **PyUnitWizard 0.29.7 or later** when working with the optional
+`quantities` backend. Older versions could turn a request for 2 nm into
+2 m when values and units were supplied separately. Check earlier
+measurements against the original inputs before reuse. An upgrade
+cannot recover the intended scale of a stored value.
+
+For angular standards, keep Pint as the output form on 0.29.7.
+Requesting radians or degrees as bare units in
+`quantities` can fail even when individual measurements convert correctly.
+:::
+
 ---
 
 ## Canonical Internal Base Units

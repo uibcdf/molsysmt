@@ -1,5 +1,11 @@
 # Periodic boundary conditions
 
+Box calculations accept length quantities. An array with attached
+units keeps its physical scale. Where a function accepts a plain
+NumPy array, its lengths are in nanometers. See
+{ref}`checking a box scale <cookbook-box-scale>` and
+{ref}`the optional backend guidance <user-foundations-governance-quantities-and-units>`.
+
 |      |      |
 | :--- | :--- |
 | [Get angles from box](get_angles_from_box.ipynb) | Getting the angles of a PBC box |
