@@ -2,6 +2,39 @@
 
 ## Resume from here
 
+### Documentation review baseline on 30 December 2026
+
+Use the [0.26.0 source tag](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.26.0)
+at `74b8f4c0a227722660835fbb01ff391c96599c8c`. Resume with
+[Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb),
+**Basic usage**. The maintainer paused the final 1.0 pair under
+[#49](https://git.uibcdf.org/MolI/molsysmt/issues/49). The
+[MolSysSuite notice](https://git.uibcdf.org/MolI/MolSysSuite/issues/164)
+records the source-only scope.
+
+The first suite on `0ea4f4e87` reported 23 failures. The corrections
+prepared an explicit peptide graph for Bio.PDB flanks and reconciled
+tutorials with live adapters. The legacy H5MSM reader now follows atoms
+from the selected components to their parent molecules. Eight MolSysViewer
+operations now forward `return_recorda`. The second inventory kept all
+previous cases and added six checks. All 23 previously failing cases passed.
+
+On Linux x86-64 and CPython 3.14.10, four pytest-receptor workers ran
+40,795 cases. There were 40,705 passes, 90 skips and zero failures or
+errors. JUnit recorded three additional module skips during collection.
+The 40 deselected peptide comparisons passed separately with LEaP. Ten
+unit controls passed with isolated quantities 0.17.0, covering eight
+of the default skips. All 128 registered scientific cases, 16 Rust
+neighbor tests, 15 fast checks and strict Sphinx passed.
+
+The [shared receipt](shared_development_data.md#available-inputs) includes
+`candidate-execution.json`, the original failure list, the full event
+stream and the JUnit report. The event stream retained every test phase.
+The optional diagnostic extension dropped 1,663 records. The source
+checks used MolSysViewer `c64e35f0` and PyUnitWizard 0.29.8. Consult
+`source-inputs.json` for all eight provider revisions and the pre-tag
+version stamp. The annotated tag resolves to 0.26.0.
+
 ### Preparing the 0.26.0 documentation review
 
 The maintainer selected a MolSysMT source tag for reviewing the

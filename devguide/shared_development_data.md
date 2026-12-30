@@ -27,6 +27,7 @@ SHA-256 of each dataset manifest.
 | `qualification/0.25.0-source-attempt-4854d9297dbdce3ea1213eb7045d6860e039c076` | First source run on the earlier 0.25.0 candidate. Retains the original test and resource diagnostics. |
 | `qualification/0.25.0-source-candidate-4854d9297dbdce3ea1213eb7045d6860e039c076` | Preliminary source checks, collection and build hashes before the final 0.25.0 revision. |
 | `qualification/0.25.0-source-qualification-a1643f633df698094d1283d4069e87c6deb0a9e7` | Source tag 0.25.0 on Linux and Python 3.14. Includes the native extension, scientific checks and full test receipts. |
+| `qualification/0.26.0-source-qualification-74b8f4c0a227722660835fbb01ff391c96599c8c` | [0.26.0 source tag](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.26.0) on Linux and Python 3.14. Includes the compiled extension, source and runtime identities, initial failures, full pytest-receptor and JUnit receipts, scientific checks, Sphinx index and supplementary LEaP and quantities results. |
 | `qualification/1.0-first-closure-20261221-162e14ade` | Initial conversion audit, consumer and chemical checks for [the first closure checkpoint](release_1_0_status.md#first-closure-checkpoint-under-forgejo-49). |
 | `qualification/187l-799-20261227` | [187L donor replay](archive/resolved_proposals/mapped_187l_protein.md). Protein H5MSM with three TRR structures, carrier and trajectory maps, declared peptide state and donor check. |
 | `qualification/chemical-interactions-42-43-20261222-6b3d4bc76` | Development wheel, 2,406 installed passes with two optional skips, H5MSM bond column and state association regressions, Recorda checks and replay commands. [MolSysMT #43](https://git.uibcdf.org/MolI/molsysmt/issues/43) and [MolSysMT #42](https://git.uibcdf.org/MolI/molsysmt/issues/42). |
@@ -119,6 +120,10 @@ for entry in root.rglob("*"):
 print(len(manifests), "datasets,", len(seen) - len(manifests), "payload files")
 PY
 ```
+
+**Observed on 30 December 2026.** After adding the 0.26.0 source receipt,
+the original account verified 57 manifests and 1,388 payload files.
+The new receipt contains 65 verified files under `moli-users`.
 
 **Observed on 27 December 2026.** Including TOP and MDCRD, verification
 covered 47 manifests and 1,063 payload files across 4.26 GiB. All 99

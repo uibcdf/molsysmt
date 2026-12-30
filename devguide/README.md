@@ -78,8 +78,8 @@ Use the isolated replay for the historical baseline and the
 [development regression](development_plan_0_24_0.md#repeating-the-mechanics-regression)
 to check the revised code. For the current engine boundary and consumer
 checks, see [mapped AMBER operations in OpenMM](development_plan_0_24_0.md#mapped-amber-operations-in-openmm).
-The published
-**MolSysMT 0.25.0** source tag predates the current development work.
+The [MolSysMT 0.26.0 source tag](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.26.0)
+fixes the code and examples for the documentation review.
 Check the [shared inventory](shared_development_data.md#checking-the-complete-inventory)
 before repeating a data-dependent campaign.
 
