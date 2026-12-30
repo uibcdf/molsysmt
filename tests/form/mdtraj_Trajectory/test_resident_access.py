@@ -56,6 +56,60 @@ def test_serial_edits_preserve_labels_and_inventory_blocks(
     assert blocks[0]["atom_id"] == ["Q7", None]
 
 
+def test_inventory_selection_does_not_gather_coordinates(
+    mdtraj_selection_ensemble, monkeypatch
+):
+    from molsysmt.form.mdtraj_Trajectory import get_structural_attributes as provider
+
+    item = mdtraj_selection_ensemble
+    gather = provider.select_coordinates
+
+    def check_rows(data, atoms, rows):
+        assert len(rows) == 0
+        return gather(data, atoms, rows)
+
+    monkeypatch.setattr(provider, "select_coordinates", check_rows)
+    assert msm.select(item, "atom_index < 2") == [0, 1]
+    assert msm.select(item, "bond_index == 0", element="bond") == [0]
+
+
+def test_rejected_cell_leaves_other_fields_and_shared_topology_intact(
+    mdtraj_selection_ensemble,
+):
+    item = mdtraj_selection_ensemble
+    top = item.topology
+    item.center_coordinates()
+    xyz = item.xyz
+    original = xyz.copy()
+    times = item.time.copy()
+    traces = item._rmsd_traces
+    serials = [atom.serial for atom in top.atoms]
+    box = item.unitcell_vectors.copy()
+    edits = dict(
+        selection=[1],
+        structure_indices=[1],
+        time=puw.quantity([22.5], "ps"),
+        atom_id="Q7",
+        coordinates=puw.quantity([0, 1, 2], "nm"),
+    )
+    with pytest.raises(ArgumentError):
+        msm.set(item, **edits, box=puw.quantity(np.eye(3)[::-1], "nm"))
+    assert item.topology is top and item.xyz is xyz
+    assert item._rmsd_traces is traces
+    assert [atom.serial for atom in top.atoms] == serials
+    np.testing.assert_array_equal(item.xyz, original)
+    np.testing.assert_array_equal(item.time, times)
+    np.testing.assert_array_equal(item.unitcell_vectors, box)
+
+    msm.set(item, **edits, box=puw.quantity(np.eye(3) * 3, "nm"))
+    assert item.topology is top and item.xyz is xyz
+    assert item._rmsd_traces is None
+    assert top.atom(1).serial == "Q7"
+    assert item.time[1] == 22.5
+    np.testing.assert_array_equal(xyz[1, 1], [0, 1, 2])
+    np.testing.assert_allclose(item.unitcell_vectors[1], np.eye(3) * 3)
+
+
 def test_position_edit_is_mapped_in_provider_units_and_recorded(
     mdtraj_selection_ensemble, monkeypatch, tmp_path
 ):

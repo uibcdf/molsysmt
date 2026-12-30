@@ -16,6 +16,7 @@ _INDEX_MEMBERSHIP = re.compile(
 _RESIDENT_INVENTORY_FORMS = (
     "MDAnalysis.Universe",
     "MDAnalysis.AtomGroup",
+    "mdtraj.Trajectory",
     "parmed.Structure",
     "parmed.GromacsTopologyFile",
 )

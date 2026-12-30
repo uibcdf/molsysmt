@@ -243,7 +243,10 @@ def get_atom_type_from_atom(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     tmp_indices = get_atom_index_from_atom(item, indices=indices, skip_digestion=True)
-    output = [item.atom(ii).element.symbol for ii in tmp_indices]
+    output = [
+        element.symbol if element else None
+        for element in (item.atom(ii).element for ii in tmp_indices)
+    ]
     return output
 
 

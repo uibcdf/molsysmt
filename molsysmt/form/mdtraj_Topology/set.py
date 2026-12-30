@@ -41,9 +41,13 @@ def set_atom_id_to_atom(item, indices="all", value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
+    _prepare_serials(item, indices, value)()
+
+
+def _prepare_serials(item, indices, value):
     atoms = _destinations(indices, item.n_atoms, "indices")
     if not len(atoms):
-        return
+        return lambda: None
     if value is None or len(value) not in (1, len(atoms)):
         raise ArgumentError(
             "atom_id",
@@ -53,5 +57,9 @@ def set_atom_id_to_atom(item, indices="all", value=None, skip_digestion=False):
     serials = [_serial(label) for label in value]
     if len(serials) == 1:
         serials *= len(atoms)
-    for index, serial in zip(atoms, serials, strict=True):
-        item.atom(index).serial = serial
+
+    def apply():
+        for index, serial in zip(atoms, serials, strict=True):
+            item.atom(index).serial = serial
+
+    return apply

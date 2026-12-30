@@ -25,14 +25,11 @@ class StructuresIterator:
 
 
 class TopologyIterator(_InventoryRows):
-    """Iterating selected inventory values from a resident mdtraj.Topology.
+    """Read selected inventory and retained graph rows once."""
 
-    Read the selected attributes once through MolSysMT getters. Apply the
-    traversal window to the selected positions, including repetitions.
-    Later changes to the provider leave returned values unchanged.
-    """
+    _elements = _InventoryRows._elements | {"bond", "component"}
 
-    @arg_digest(form="mdtraj.Topology", **_INVENTORY_DIGEST)
+    @arg_digest(**_INVENTORY_DIGEST)
     def __init__(
         self,
         molecular_system,
@@ -46,14 +43,10 @@ class TopologyIterator(_InventoryRows):
         skip_digestion=False,
         **kwargs,
     ):
+        from molsysmt.basic import get_form
 
-        from functools import partial
-
-        from molsysmt.basic import get
-
-        self._prepare(
-            "mdtraj.Topology",
-            partial(get, molecular_system),
+        self._prepare_inventory(
+            get_form(molecular_system),
             molecular_system,
             element,
             indices,

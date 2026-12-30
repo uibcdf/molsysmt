@@ -98,7 +98,8 @@ class Iterator:
       positions and repetitions. A shared cell and the per-atom B factors
       are broadcast over the selected structures. Use ``box=True`` for
       a cell without coordinates.
-    - Resident MDTraj trajectories support inventory traversal and ordered
+    - Both MDTraj forms support inventory rows, including component membership
+      and bond pairs on the bond axis. Trajectories also support ordered
       structural blocks. Coordinate queries retain repeated atom positions.
       For ``output_form="mdtraj.Trajectory"`` each block is converted
       independently with unique atoms in source order. Positions come

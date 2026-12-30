@@ -33,9 +33,13 @@ def set_atom_id_to_atom(item, indices="all", value=None, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.mdtraj_Topology.set import set_atom_id_to_atom as assign
+    _prepare_atom_id(item, indices, value)()
 
-    assign(item.topology, indices=indices, value=value, skip_digestion=True)
+
+def _prepare_atom_id(item, indices, value):
+    from molsysmt.form.mdtraj_Topology.set import _prepare_serials
+
+    return _prepare_serials(item.topology, indices, value)
 
 
 @arg_digest(form=form)
@@ -60,17 +64,31 @@ def set_coordinates_to_atom(
 
     .. versionadded:: 1.0.0
     """
+    _prepare_coordinates(item, structure_indices, value, indices)()
+
+
+def _prepare_coordinates(item, structure_indices, value, indices="all"):
     rows = _destinations(structure_indices, item.n_frames, "structure_indices")
     atoms = _destinations(indices, item.n_atoms, "indices")
     if not len(rows) or not len(atoms):
-        return
+        return lambda: None
     xyz = item.xyz
     values = _values("coordinates", value, "nm", (len(rows), len(atoms), 3), xyz.dtype)
     if np.shares_memory(values, xyz):
         values = values.copy()
-    xyz[np.ix_(rows, atoms)] = values
-    # Publishing through MDTraj invalidates any precomputed RMSD traces.
-    item.xyz = xyz
+    if not xyz.flags.writeable:
+        raise ArgumentError(
+            "coordinates",
+            caller="molsysmt.set",
+            message="The MDTraj coordinates are read-only.",
+        )
+
+    def apply():
+        xyz[np.ix_(rows, atoms)] = values
+        # Publishing through MDTraj invalidates any precomputed RMSD traces.
+        item.xyz = xyz
+
+    return apply
 
 
 @arg_digest(form=form)
@@ -114,14 +132,18 @@ def set_time_to_system(item, structure_indices="all", value=None, skip_digestion
 
     .. versionadded:: 1.0.0
     """
+    _prepare_time(item, structure_indices, value)()
+
+
+def _prepare_time(item, structure_indices, value):
     rows = _destinations(structure_indices, item.n_frames, "structure_indices")
     if not len(rows):
-        return
+        return lambda: None
     # MDTraj's default clock uses integer positions. Preserve fractional times.
     values = _values("time", value, "ps", (len(rows),), np.float64)
     times = item.time.astype(np.result_type(item.time.dtype, values.dtype))
     times[rows] = values
-    item.time = times
+    return lambda: setattr(item, "time", times)
 
 
 @arg_digest(form=form)
@@ -144,6 +166,10 @@ def set_box_to_system(item, structure_indices="all", value=None, skip_digestion=
 
     .. versionadded:: 1.0.0
     """
+    _prepare_box(item, structure_indices, value)()
+
+
+def _prepare_box(item, structure_indices, value):
     from mdtraj.utils import (
         box_vectors_to_lengths_and_angles,
         lengths_and_angles_to_box_vectors,
@@ -151,7 +177,7 @@ def set_box_to_system(item, structure_indices="all", value=None, skip_digestion=
 
     rows = _destinations(structure_indices, item.n_frames, "structure_indices")
     if not len(rows):
-        return
+        return lambda: None
     present = item.unitcell_lengths is not None and item.unitcell_angles is not None
     if len(rows) != item.n_frames and (value is None or not present):
         raise ArgumentError(
@@ -160,8 +186,7 @@ def set_box_to_system(item, structure_indices="all", value=None, skip_digestion=
             message="MDTraj requires cells for every structure or none.",
         )
     if value is None:
-        item.unitcell_vectors = None
-        return
+        return lambda: setattr(item, "unitcell_vectors", None)
     vectors = _values("box", value, "nm", (len(rows), 3, 3), np.float64)
     if np.any(vectors.diagonal(axis1=1, axis2=2) <= 0) or np.any(
         np.abs(np.triu(vectors, 1)) > 1e-12
@@ -199,9 +224,22 @@ def set_box_to_system(item, structure_indices="all", value=None, skip_digestion=
                 caller="molsysmt.set",
                 message="The MDTraj cell arrays are read-only.",
             )
-        item.unitcell_lengths[rows] = lengths
-        item.unitcell_angles[rows] = angles
-    else:
-        item.unitcell_vectors = (
-            vectors if isinstance(rows, range) else vectors[np.argsort(rows)]
-        )
+
+        def apply():
+            item.unitcell_lengths[rows] = lengths
+            item.unitcell_angles[rows] = angles
+
+        return apply
+    ordered = vectors if isinstance(rows, range) else vectors[np.argsort(rows)]
+    return lambda: setattr(item, "unitcell_vectors", ordered)
+
+
+def _prepare_assignment(item, name, **kwargs):
+    """Validate a selected field without writing to the shared trajectory."""
+    prepare = {
+        "atom_id": _prepare_atom_id,
+        "coordinates": _prepare_coordinates,
+        "time": _prepare_time,
+        "box": _prepare_box,
+    }
+    return prepare[name](item, **kwargs)

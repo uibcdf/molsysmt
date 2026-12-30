@@ -139,7 +139,8 @@ def set(
     of selected structures and atoms. Times can contain fractional ps.
     MDTraj stores lengths and angles. Use lower-triangular cell vectors
     with positive diagonal entries and supply every structure when creating
-    or clearing the box. Validation precedes each individual field edit.
+    or clearing the box. For a single MDTraj trajectory, all requested
+    edits are validated before changing any field or shared atom serial.
 
     A native element's own index is a position. An assignment can only
     confirm the selected positions in order. To relabel rows, set their IDs.
@@ -420,6 +421,7 @@ def set(
     record_selection("selected_elements", **element_indices)
     record_selection("structures", structure_indices=structure_indices)
     assignments = {}
+    prepared = []
     for name, value in kwargs.items():
         target = element or attributes[name]["set_to"]
         item, form = where_is_attribute(molecular_system, name, include_none=False)
@@ -431,7 +433,8 @@ def set(
                 requested_attribute=name,
                 message=f"No supplied domain can store {name!r}.",
             )
-        setter = _attribute_setter(_dict_modules[form], name, target, form)
+        module = _dict_modules[form]
+        setter = _attribute_setter(module, name, target, form)
         scope = {}
         if target != "system" and (
             element is not None or attributes[name]["runs_on_elements"]
@@ -454,7 +457,17 @@ def set(
             assign_atom_data(
                 item, name, scope.get("atom_indices", "all"), value, parent_size=size
             )
+        elif (
+            item is molecular_system
+            and len(in_attributes) > 1
+            and hasattr(module, "_prepare_assignment")
+        ):
+            prepared.append(
+                module._prepare_assignment(item, name, **scope, value=value)
+            )
         else:
             setter(item, **scope, value=value)
         assignments[name] = {"form": form, "element": target}
+    for apply in prepared:
+        apply()
     record_execution("assignments", fields=assignments, chemical_state=chemical_state)

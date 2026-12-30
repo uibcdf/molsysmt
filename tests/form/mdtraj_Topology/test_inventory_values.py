@@ -28,6 +28,28 @@ def _waters():
     return top
 
 
+@pytest.mark.parametrize("trajectory", [False, True])
+def test_graph_rows_follow_requested_occurrences(trajectory):
+    top = _waters()
+    item = md.Trajectory(np.zeros((2, 6, 3)), top) if trajectory else top
+    pairs = [[bond.atom1.index, bond.atom2.index] for bond in top.bonds]
+    for axis, positions, name, rows in (
+        ("bond", [3, 1, 3, 0], "bonded_atom_pairs", pairs),
+        ("component", [1, 0, 1], "atom_index", [[0, 1, 2], [3, 4, 5]]),
+    ):
+        key = f"{axis}_index"
+        expected = [rows[i] for i in positions]
+        query = dict(element=axis, selection=positions, output_type="dictionary")
+        assert msm.get(item, **query, **{name: True})[name] == expected
+        fields = {key: True, name: True}
+        assert msm.get(item, **query, **fields) == {key: positions, name: expected}
+        blocks = list(msm.Iterator(item, **query, chunk=2, **fields))
+        assert blocks == [
+            {key: positions[i : i + 2], name: expected[i : i + 2]}
+            for i in range(0, len(positions), 2)
+        ]
+
+
 @pytest.mark.parametrize("form", ["mdtraj.Topology", "mdtraj.Trajectory"])
 def test_declared_inventory_has_values_on_its_own_axis(form):
     item = _waters()
