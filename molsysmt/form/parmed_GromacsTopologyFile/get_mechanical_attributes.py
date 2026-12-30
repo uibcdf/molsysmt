@@ -72,11 +72,11 @@ def get_atom_ff_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolecularMechanics import (
+    from molsysmt.form.parmed_Structure.get_mechanical_attributes import (
         get_atom_ff_type_from_atom as read,
     )
 
-    return read(_assignments(item), indices=indices, skip_digestion=True)
+    return read(item, indices=indices, skip_digestion=True)
 
 
 @arg_digest(form="parmed.GromacsTopologyFile")

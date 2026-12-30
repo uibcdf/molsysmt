@@ -219,18 +219,6 @@ ROUTES = [
         "openmm.System",
     ),
     (
-        "molsysmt.form.parmed_Structure.iterators",
-        "StructuresIterator",
-        "__next__",
-        "parmed.Structure",
-    ),
-    (
-        "molsysmt.form.parmed_Structure.iterators",
-        "TopologyIterator",
-        "__next__",
-        "parmed.Structure",
-    ),
-    (
         "molsysmt.form.pytraj_Topology.iterators",
         "StructuresIterator",
         "__next__",

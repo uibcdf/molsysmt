@@ -13,6 +13,13 @@ _INDEX_MEMBERSHIP = re.compile(
     r"([a-z]+_index)\s+in\s*\[\s*([0-9]+(?:\s*,\s*[0-9]+)*\s*)?\]"
 )
 
+_RESIDENT_INVENTORY_FORMS = (
+    "MDAnalysis.Universe",
+    "MDAnalysis.AtomGroup",
+    "parmed.Structure",
+    "parmed.GromacsTopologyFile",
+)
+
 
 def select(molecular_system, selection="all", structure_indices="all"):
 
@@ -160,7 +167,7 @@ def select_standard(item, selection):
             tmp_item = convert(
                 item,
                 to_form="molsysmt.MolSys",
-                structure_indices=[] if form_in == "MDAnalysis.Universe" else "all",
+                structure_indices=[] if form_in in _RESIDENT_INVENTORY_FORMS else "all",
                 skip_digestion=True,
             )
 
@@ -380,9 +387,7 @@ def select_bonds_standard(item, selection):
             item,
             to_form="molsysmt.MolSys",
             structure_indices=(
-                []
-                if get_form(item) in ("MDAnalysis.Universe", "MDAnalysis.AtomGroup")
-                else "all"
+                [] if get_form(item) in _RESIDENT_INVENTORY_FORMS else "all"
             ),
         ).chemical_states
     )

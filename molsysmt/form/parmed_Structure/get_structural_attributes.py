@@ -23,16 +23,17 @@ def _read_coordinates(item):
     return reader.get_coordinates("all")
 
 
-def _selected_frame_indices(item, structure_indices):
+def _structure_count(item):
     coordinates = _read_coordinates(item)
-    boxes = item.get_box("all") if coordinates is None else None
-    n_structures = (
-        (0 if boxes is None else len(boxes))
-        if coordinates is None
-        else coordinates.shape[0]
-    )
+    if coordinates is not None:
+        return len(coordinates)
+    boxes = item.get_box("all")
+    return 0 if boxes is None else len(boxes)
+
+
+def _selected_frame_indices(item, structure_indices):
     if is_all(structure_indices):
-        return np.arange(n_structures, dtype=np.int64)
+        return np.arange(_structure_count(item), dtype=np.int64)
     return np.asarray(structure_indices, dtype=np.int64)
 
 
@@ -68,12 +69,40 @@ def get_coordinates_from_atom(
     coordinates = _read_coordinates(item)
     if coordinates is None:
         return None
-    if not is_all(structure_indices):
+    if not is_all(structure_indices) and not is_all(indices):
+        coordinates = coordinates[np.ix_(structure_indices, indices)]
+    elif not is_all(structure_indices):
         coordinates = coordinates[structure_indices]
-    coordinates = np.array(coordinates, dtype=np.float64, copy=True)
-    if not is_all(indices):
+    elif not is_all(indices):
         coordinates = coordinates[:, indices, :]
+    coordinates = np.array(coordinates, dtype=np.float64, copy=True)
     return puw.standardize(puw.quantity(coordinates, "angstrom"))
+
+
+@arg_digest(form=form)
+def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading all atom positions in the selected ParmEd structures.
+
+    Parameters
+    ----------
+    item : parmed.Structure
+        Source inventory and optional coordinates.
+    structure_indices : array-like of int or str, default='all'
+        Structure positions in the requested order.
+    skip_digestion : bool, default=False
+        Skip validation for checked arguments.
+
+    Returns
+    -------
+    quantity or None
+        Coordinates of shape (n_structures, n_atoms, 3) in nm, or None
+        when coordinates are missing.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_coordinates_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
 
 
 @arg_digest(form=form)
@@ -156,7 +185,9 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     .. versionadded:: 1.0.0
     """
 
-    return len(_selected_frame_indices(item, structure_indices))
+    return (
+        _structure_count(item) if is_all(structure_indices) else len(structure_indices)
+    )
 
 
 @arg_digest(form=form)
@@ -218,6 +249,13 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     boxes = np.asarray(boxes, dtype=np.float64)
     coordinates = _read_coordinates(item)
     n_structures = len(boxes) if coordinates is None else len(coordinates)
+    if len(boxes) not in (1, n_structures):
+        from molsysmt._private.smonitor import StructuralInconsistencyError
+
+        raise StructuralInconsistencyError(
+            reason="ParmEd requires one shared cell or one cell per coordinate structure.",
+            caller="molsysmt.get",
+        )
     frame_indices = (
         np.arange(n_structures, dtype=np.int64)
         if is_all(structure_indices)
@@ -264,12 +302,36 @@ def get_b_factor_from_atom(
     """
 
     frame_indices = _selected_frame_indices(item, structure_indices)
-    if len(frame_indices) == 0:
-        return None
     values = np.asarray([atom.bfactor for atom in item.atoms], dtype=np.float64)
-    if not np.any(values):
+    if not np.any(values) or (len(frame_indices) == 0 and not _structure_count(item)):
         return None
     if not is_all(indices):
         values = values[indices]
     values = np.repeat(values[None, :], len(frame_indices), axis=0)
     return puw.standardize(puw.quantity(values, "angstrom**2"))
+
+
+@arg_digest(form=form)
+def get_b_factor_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading stored atomic B factors on the selected structure axis.
+
+    Parameters
+    ----------
+    item : parmed.Structure
+        Source inventory with one B factor per atom.
+    structure_indices : array-like of int or str, default='all'
+        Structure positions in the requested order.
+    skip_digestion : bool, default=False
+        Skip validation for checked arguments.
+
+    Returns
+    -------
+    quantity or None
+        B factors of shape (n_structures, n_atoms) in nm², or None when
+        the source has no structure axis or only default zero values.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_b_factor_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )

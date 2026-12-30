@@ -126,6 +126,12 @@ def get(
     neighbor. ``bonded_atom_pairs`` requires one local position for each
     requested bond endpoint. Use a view with unique atoms for such pairs.
 
+    On ParmEd Structure and GromacsTopologyFile, ``atom_type`` gives the
+    element and ``atom_ff_type`` gives the stored force-field label. Use
+    ``element="bond"`` with ``bonded_atom_pairs=True`` for endpoints in
+    retained bond order. A system query for ``b_factor`` returns the per-atom
+    values over the selected structures in squared length units.
+
     An OpenMM PDBFile supplies atom, group and chain counts from its topology.
     On OpenMM CHARMM CRD and GRO readers, ``element="group", atom_index=True``
     returns the source atom positions in each selected group. Consecutive

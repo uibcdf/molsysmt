@@ -52,18 +52,18 @@ def to_molsysmt_MolSys(
         item, atom_indices, to_molsysmt_MolSys, provider="parmed"
     )
     tmp_item = read_native(item, skip_digestion=True)
-    tmp_item.structures = _read_structures(item, "all", "all")
     tmp_item.molecular_mechanics = atom_assignments(item)
 
-    if not is_all(atom_indices) or not is_all(structure_indices):
+    if not is_all(atom_indices):
         from molsysmt.form.molsysmt_MolSys.extract import extract
 
         tmp_item = extract(
             tmp_item,
             atom_indices=atom_indices,
-            structure_indices=structure_indices,
             skip_digestion=True,
         )
 
+    # Project geometry once, after establishing the retained inventory.
+    tmp_item.structures = _read_structures(item, atom_indices, structure_indices)
     record_projection(item, atom_indices, "molsysmt.MolSys")
     return tmp_item

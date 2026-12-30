@@ -86,3 +86,54 @@ def get_partial_charge_from_system(item, skip_digestion=False):
     """
 
     return get_partial_charge_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form="parmed.Structure")
+def get_atom_ff_type_from_atom(item, indices="all", skip_digestion=False):
+    """Reading the assigned ParmEd force-field labels in atom order.
+
+    Parameters
+    ----------
+    item : parmed.Structure
+        Source inventory with optional force-field types.
+    indices : array-like of int or str, default='all'
+        Selected atom positions, including repetitions.
+    skip_digestion : bool, default=False
+        Skip validation for checked arguments.
+
+    Returns
+    -------
+    numpy.ndarray or None
+        Type labels as strings, with None for missing entries. A source
+        without type assignments returns None.
+
+    .. versionadded:: 1.0.0
+    """
+    from molsysmt.form.molsysmt_MolecularMechanics import (
+        get_atom_ff_type_from_atom as read,
+    )
+
+    from ._mechanical import atom_assignments
+
+    return read(atom_assignments(item), indices=indices, skip_digestion=True)
+
+
+@arg_digest(form="parmed.Structure")
+def get_atom_ff_type_from_system(item, skip_digestion=False):
+    """Reading the force-field labels of every ParmEd atom.
+
+    Parameters
+    ----------
+    item : parmed.Structure
+        Source inventory with optional force-field types.
+    skip_digestion : bool, default=False
+        Skip validation for checked arguments.
+
+    Returns
+    -------
+    numpy.ndarray or None
+        Type labels in atom order, or None when no labels are assigned.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_atom_ff_type_from_atom(item, skip_digestion=True)

@@ -9,6 +9,7 @@ __all__ = [
     "get_coordinates_from_system",
     "get_box_from_system",
     "get_b_factor_from_atom",
+    "get_b_factor_from_system",
     "get_n_structures_from_system",
 ]
 
@@ -94,6 +95,31 @@ def get_b_factor_from_atom(
     """
     return _read.get_b_factor_from_atom(
         item, indices=indices, structure_indices=structure_indices, skip_digestion=True
+    )
+
+
+@arg_digest(form=_FORM)
+def get_b_factor_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading the attached B factors of all atoms in the selected structures.
+
+    Parameters
+    ----------
+    item : parmed.GromacsTopologyFile
+        Parsed GROMACS topology with optional attached structures.
+    structure_indices : array-like of int or str, default='all'
+        Structure positions in the requested order.
+    skip_digestion : bool, default=False
+        Skip validation for checked arguments.
+
+    Returns
+    -------
+    quantity or None
+        B factors of shape (n_structures, n_atoms) in nm² when available.
+
+    .. versionadded:: 1.0.0
+    """
+    return _read.get_b_factor_from_system(
+        item, structure_indices=structure_indices, skip_digestion=True
     )
 
 

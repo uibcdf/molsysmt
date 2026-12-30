@@ -51,6 +51,8 @@ def _file_facts(item, retained, target, structure_indices):
         changed_groups = len(groups)
     else:
         changed_groups = 0
+    from .get_structural_attributes import _read_coordinates
+
     dropped_poses = 0
     if target == "file:mol2" and is_all(structure_indices):
         # ParmEd.get_coordinates can discard the stored ensemble after
@@ -73,7 +75,7 @@ def _file_facts(item, retained, target, structure_indices):
         n_zero_masses=zero_masses,
         writes_charge_column=target == "file:psf"
         or (target == "file:mol2" and nonzero),
-        omits_coordinates=target == "file:psf" and item.coordinates is not None,
+        omits_coordinates=target == "file:psf" and _read_coordinates(item) is not None,
         omits_box=target == "file:psf" and item.box is not None,
     )
 

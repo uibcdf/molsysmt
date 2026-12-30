@@ -35,14 +35,4 @@ def has_attribute(
         return attributes.get(attribute, False)
     from molsysmt.form.parmed_Structure.has_attribute import has_attribute as supported
 
-    if attribute == "atom_ff_type":
-        return any(atom.type not in {None, ""} for atom in molecular_system.atoms)
-    if attribute in {"bonded_atom_pairs", "inner_bonded_atom_pairs"}:
-        return True
-    if (
-        attribute == "b_factor"
-        and molecular_system.coordinates is None
-        and molecular_system.box is None
-    ):
-        return False
     return supported(molecular_system, attribute, skip_digestion=True)

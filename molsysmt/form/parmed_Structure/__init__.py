@@ -3,8 +3,8 @@ form_type = "class"
 form_info = ["", ""]
 
 piped_topological_attribute = "molsysmt.MolSys"
-piped_structural_attribute = "molsysmt.Structures"
-piped_any_attribute = "molsysmt.MolSys"
+piped_structural_attribute = None
+piped_any_attribute = None
 
 # Form metadata and export initialization retain their established import order.
 # isort: off

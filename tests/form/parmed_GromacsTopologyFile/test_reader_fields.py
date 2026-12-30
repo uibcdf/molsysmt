@@ -128,6 +128,21 @@ def test_each_declared_field_on_its_own_axis(source):
             component_name=None,
         )
     else:
+        verify(
+            "entity",
+            entity_index=[0],
+            entity_id=["0"],
+            entity_name=["TST"],
+            entity_type=["unknown"],
+        )
+        verify(
+            "component",
+            component_id=["0", "1"],
+            component_name=None,
+            component_type=None,
+        )
+        assert not msm.has_attribute(item, "component_name")
+        assert not msm.has_attribute(item, "component_type")
         verify("system", n_nucleotides=0)
         verify(
             "atom",
