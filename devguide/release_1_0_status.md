@@ -39,10 +39,12 @@ candidates. The execution profile assigns 584 of 602 direct directions.
 Two overlapping offline runs passed 1,586 distinct tests and doctests.
 Amber LEaP and PyTraj were unavailable for 48 and one cases respectively.
 
-The [PyUnitWizard 0.29.8 receipt](https://git.uibcdf.org/MolI/molsysmt/issues/26#issuecomment-22696)
-reports the fix for the affected unit conversions in Forgejo. Keep the
-[local checks](pending_proposals/adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md#periodic-box-inputs-on-29-december-2026)
-on the adoption path.
+The [PyUnitWizard 0.29.8 replay](pending_proposals/adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md#pyunitwizard-0298-in-moli_dev-on-29-december-2026)
+passed 1,041 tests and doctests with the editable package in MolI_dev,
+temporary quantities and isolated Recorda. The six quantities output
+checks, the angle array and angular stiffness also passed. The controlled
+GitHub source still resolves 0.29.7. Verify the mirror before updating
+the pin under [#26](https://git.uibcdf.org/MolI/molsysmt/issues/26).
 
 #### MDAnalysis local positions on 29 December 2026
 

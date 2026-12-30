@@ -19,6 +19,27 @@ fast paths for coordinates, box vectors, and box lengths.
 **Status.** The first measured paths and the periodic box input correction
 are covered. Classification of the remaining boundaries is pending.
 
+## PyUnitWizard 0.29.8 in MolI_dev on 29 December 2026
+
+At MolSysMT `02cc0e455`, the shared Python 3.14.10 interpreter imported
+the editable PyUnitWizard `0.29.8+1.g0185077`. The package tree
+`1789b1f06579aae3490f0c7a47fd15bf23fd0171` matched the Forgejo tag
+`0.29.8` at `45f60c0c8`. Only documentation changed in the next commit.
+With temporary quantities 0.17.0 and isolated Recorda `90017534c`,
+the [offline selection below](#periodic-box-inputs-on-29-december-2026)
+passed all 1,041 tests and doctests in 63.03 s. The separate quantities
+output check passed for all six box operations. For 10,001 angles from
+−180 to 180 degrees, the standardized radians agreed with NumPy.
+With MolSysMT's standard units, 1 kJ/mol/degree² yielded
+3282.8063500117437 kJ/mol/rad². The frequency unit was 1/ps and angular
+velocity used rad/ps.
+
+The GitHub mirror returned `9438a918b` for main and the peeled
+`0.29.7` tag. The `0.29.8` tag was absent there during this check.
+The [controlled installation](../../devtools/controlled_sources.txt)
+therefore still resolves 0.29.7. Verify the mirror before updating that
+pin. The [provider tracks the mirror](https://git.uibcdf.org/MolI/pyunitwizard/issues/118).
+
 ## Periodic box inputs on 29 December 2026
 
 The [provider receipt](https://git.uibcdf.org/MolI/molsysmt/issues/26#issuecomment-22696)
