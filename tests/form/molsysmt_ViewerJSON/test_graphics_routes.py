@@ -179,6 +179,19 @@ def test_graphics_getters_and_both_iterators(molsys, form):
         assert all(msm.get_form(chunk) == NATIVE for chunk in chunks)
 
 
+def test_partial_charge_system_query_preserves_zero_and_missing_values(molsys):
+    item = msm.convert(molsys, to_form=JSON)
+    assert not msm.has_attribute(item, "partial_charge")
+    charges = [0.0, -0.2, None, 0.2, 0.3, -0.3]
+    item.data["atoms"]["partial_charge"] = charges.copy()
+    assert msm.has_attribute(item, "partial_charge")
+    actual = msm.get(item, partial_charge=True)
+    assert actual == charges
+    actual[0] = 1.0
+    assert msm.get(item, partial_charge=True, n_atoms=True) == [charges, 6]
+    assert msm.get(item, selection=[2, 0, 2], partial_charge=True) == [None, 0.0, None]
+
+
 def test_editing_a_snapshot_cannot_desynchronize_a_live_view(molsys):
     with ExitStack() as stack:
         view = _source(molsys, VIEW, stack)

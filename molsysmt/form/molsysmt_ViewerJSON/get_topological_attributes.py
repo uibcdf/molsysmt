@@ -271,6 +271,27 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
 
 
 @arg_digest(form=form)
+def get_partial_charge_from_system(item, skip_digestion=False):
+    """Reading all stored partial charges in ViewerJSON atom order.
+
+    Parameters
+    ----------
+    item : molsysmt.ViewerJSON
+        Viewer document with an optional partial charge column.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    list or None
+        One value per atom in elementary charge units, or None for an absent column.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_partial_charge_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form=form)
 def get_bond_index_from_bond(item, indices="all", skip_digestion=False):
     """
     Getting bond index from bond in form molsysmt.ViewerJSON.
