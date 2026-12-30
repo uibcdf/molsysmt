@@ -41,6 +41,15 @@ def _parent_atoms(item, parent, indices):
     return [lookup(i, packed).tolist() for i in selected]
 
 
+def _component_molecule_count(item, indices, kind):
+    """Count distinct molecule parents of the selected legacy components."""
+    atoms = "all"
+    if not is_all(indices):
+        rows = get_atom_index_from_component(item, indices=indices, skip_digestion=True)
+        atoms = list(chain.from_iterable(rows))
+    return _legacy_typed_count(item, "atom", atoms, "molecule", kind)
+
+
 def _get_atom_state_attribute(item, attribute, indices="all"):
     from molsysmt.form.molsysmt_ChemicalStates import get_chemical_attributes
 
@@ -10286,7 +10295,7 @@ def get_group_index_from_component(item, indices="all", skip_digestion=False):
 
     del group_index_from_atom, component_index_from_atom, aux_dict
 
-    output = [list(ii) for ii in output]
+    output = [sorted(ii) for ii in output]
 
     return output
 
@@ -12533,19 +12542,7 @@ def get_n_polysaccharides_from_component(item, indices="all", skip_digestion=Fal
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_polysaccharides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("polysaccharide")
-
-    return output
+    return _component_molecule_count(item, indices, "polysaccharide")
 
 
 @arg_digest(form=form)
@@ -12601,19 +12598,7 @@ def get_n_peptides_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_peptides_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("peptide")
-
-    return output
+    return _component_molecule_count(item, indices, "peptide")
 
 
 @arg_digest(form=form)
@@ -12665,19 +12650,7 @@ def get_n_proteins_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_proteins_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("protein")
-
-    return output
+    return _component_molecule_count(item, indices, "protein")
 
 
 @arg_digest(form=form)
@@ -12729,19 +12702,7 @@ def get_n_dnas_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_dnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("dna")
-
-    return output
+    return _component_molecule_count(item, indices, "dna")
 
 
 @arg_digest(form=form)
@@ -12793,19 +12754,7 @@ def get_n_rnas_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if indices == "all":
-        output = get_n_rnas_from_system(item, skip_digestion=True)
-    else:
-        molecule_indices = get_molecule_index_from_group(
-            item, indices=indices, skip_digestion=True
-        )
-        molecule_indices = np.unique(molecule_indices).tolist()
-        molecule_type = get_molecule_type_from_molecule(
-            item, indices=molecule_indices, skip_digestion=True
-        )
-        output = molecule_type.count("rna")
-
-    return output
+    return _component_molecule_count(item, indices, "rna")
 
 
 @arg_digest(form=form)

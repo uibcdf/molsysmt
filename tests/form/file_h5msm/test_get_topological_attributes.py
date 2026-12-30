@@ -11226,18 +11226,7 @@ def test_get_group_index_from_component():
         190,
     ]
     assert len(all_group_index_Hk2[2]) == 21
-    assert all_group_index_Hk2[2][10:20] == [
-        501,
-        502,
-        503,
-        504,
-        505,
-        506,
-        507,
-        508,
-        509,
-        510,
-    ]
+    assert all_group_index_Hk2[2] == list(range(494, 515))
     assert all_group_index_Hk2[-1] == [1870]
     assert len(all_group_index_BB[0]) == 108
     assert all_group_index_BB[0][40:50] == [40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
@@ -14110,8 +14099,9 @@ def test_get_n_proteins_from_component():
 
     assert all_n_proteins_Hk2 == 2
     assert all_n_proteins_BB == 6
-    assert list_n_proteins_Hk2 == 1
-    assert list_n_proteins_BB == 1
+    # These component positions span both proteins in 2NZT and only water in 1BRS.
+    assert list_n_proteins_Hk2 == 2
+    assert list_n_proteins_BB == 0
 
 
 def test_get_total_n_proteins_from_component():
@@ -14131,8 +14121,8 @@ def test_get_total_n_proteins_from_component():
 
     assert all_total_n_proteins_Hk2 == 2
     assert all_total_n_proteins_BB == 6
-    assert list_total_n_proteins_Hk2 == 1
-    assert list_total_n_proteins_BB == 1
+    assert list_total_n_proteins_Hk2 == 2
+    assert list_total_n_proteins_BB == 0
 
 
 def test_get_n_dnas_from_component():
