@@ -130,6 +130,92 @@ def test_n_atoms_agrees_with_matching_prmtop(inpcrd, prmtop):
     assert msm.get(inpcrd, n_atoms=True) == msm.get(prmtop, n_atoms=True)
 
 
+def test_openmm_reader_distinguishes_absent_and_stored_restart_fields(
+    tiny_inpcrd, monkeypatch
+):
+    app = pytest.importorskip("openmm.app")
+    source = app.AmberInpcrdFile(tiny_inpcrd)
+    assert not msm.has_attribute(source, "velocities")
+    assert msm.has_attribute(source, "velocities", include_none=True)
+    assert not msm.has_attribute(source, "box")
+    assert not msm.has_attribute(source, "box_lengths")
+    assert not msm.has_attribute(source, "structure_id")
+    assert not msm.has_attribute(tiny_inpcrd, "velocities")
+    assert not msm.has_attribute(tiny_inpcrd, "box")
+    assert msm.get(source, velocities=True) is None
+    expected = puw.get_value(source.getPositions(), to_unit="nm")
+    np.testing.assert_allclose(
+        puw.get_value(msm.get(source, coordinates=True), to_unit="nm"), [expected]
+    )
+
+    # Append an AMBER restart velocity block and orthogonal cell.
+    path = Path(tiny_inpcrd)
+    records = ([1, 2, 3, 4, 5, 6], [7, 8, 9], [20, 30, 40, 90, 90, 90])
+    with path.open("a") as handle:
+        for record in records:
+            handle.write("".join(f"{x:12.7f}" for x in record) + "\n")
+    source = app.AmberInpcrdFile(tiny_inpcrd)
+    assert msm.has_attribute(source, "velocities")
+    assert msm.has_attribute(source, "box_lengths")
+    observed = msm.get(
+        source,
+        structure_indices=[0, 0],
+        coordinates=True,
+        velocities=True,
+        box=True,
+        output_type="dictionary",
+    )
+    for name, unit, quantity in (
+        ("coordinates", "nm", source.getPositions()),
+        ("velocities", "nm/ps", source.getVelocities()),
+        ("box", "nm", source.getBoxVectors()),
+    ):
+        values = puw.get_value(quantity, to_unit=unit)
+        np.testing.assert_allclose(
+            puw.get_value(observed[name], to_unit=unit), [values, values]
+        )
+
+    opens = []
+    original = app.AmberInpcrdFile.__init__
+
+    def counted(reader, filename, *args, **kwargs):
+        opens.append(filename)
+        original(reader, filename, *args, **kwargs)
+
+    monkeypatch.setattr(app.AmberInpcrdFile, "__init__", counted)
+    atoms = [2, 0, 2]
+    for item in (source, tiny_inpcrd):
+        blocks = list(
+            msm.Iterator(
+                item,
+                selection=atoms,
+                structure_indices=[0, 0, 0],
+                chunk=2,
+                coordinates=True,
+                velocities=True,
+                box=True,
+                structure_index=True,
+                output_type="dictionary",
+            )
+        )
+        assert [block["structure_index"] for block in blocks] == [[0, 0], [0]]
+        for block in blocks:
+            size = len(block["structure_index"])
+            for name, unit in (
+                ("coordinates", "nm"),
+                ("velocities", "nm/ps"),
+                ("box", "nm"),
+            ):
+                expected = puw.get_value(observed[name], to_unit=unit)[:size]
+                if name != "box":
+                    expected = expected[:, atoms]
+                np.testing.assert_allclose(
+                    puw.get_value(block[name], to_unit=unit), expected
+                )
+        assert list(msm.Iterator(item, structure_indices=[], coordinates=True)) == []
+    assert opens == [tiny_inpcrd, tiny_inpcrd]
+
+
 def test_matching_prmtop_and_inpcrd_are_one_molecular_system(prmtop, inpcrd):
     assert msm.basic.is_a_molecular_system([prmtop, inpcrd]) is True
 

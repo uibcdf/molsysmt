@@ -113,6 +113,9 @@ class Iterator:
     - A GRO file or native GRO handler supplies a resident snapshot of
       the first entry. Repeating structure zero repeats that entry.
       Inventory and coordinate rows selected by index require no bonds.
+    - An AMBER INPCRD path or OpenMM AmberInpcrdFile supplies one structure.
+      Repeat position zero to repeat that record. Positions and available
+      velocities use the selected atoms. A path is opened once per cursor.
     - An OpenMM GromacsGroFile can hold multiple structures. Coordinate
       blocks retain each requested structure position and its matching
       box. On this reader and on an OpenMM CharmmCrdFile, request

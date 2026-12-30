@@ -24,3 +24,24 @@ def get_atom_ff_type_from_atom(item, indices="all", skip_digestion=False):
     from molsysmt._private.pdbqt_adapter import atom_attribute
 
     return atom_attribute(item, "atom_ff_type", indices, text=True)
+
+
+@arg_digest(form="string:pdbqt_text")
+def get_atom_ff_type_from_system(item, skip_digestion=False):
+    """Reading all stored AutoDock types in source atom order.
+
+    Parameters
+    ----------
+    item : molecular system
+        PDBQT text with its form prefix.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    numpy.ndarray
+        One value per atom.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_atom_ff_type_from_atom(item, skip_digestion=True)

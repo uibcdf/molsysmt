@@ -212,6 +212,56 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
     return None
 
 
+@arg_digest(form=form)
+def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading positions in nm for all atoms.
+
+    Parameters
+    ----------
+    item : molecular system
+        Parsed AMBER coordinates or restart.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Structure positions in the requested order, including repetitions.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    quantity or None
+        Selected values in source atom order, or None when unavailable.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_coordinates_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
+
+
+@arg_digest(form=form)
+def get_velocities_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading velocities in nm/ps for all atoms.
+
+    Parameters
+    ----------
+    item : molecular system
+        Parsed AMBER coordinates or restart.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Structure positions in the requested order, including repetitions.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    quantity or None
+        Selected values in source atom order, or None when unavailable.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_velocities_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
+
+
 # List of functions to be imported
 __all__ = [
     name

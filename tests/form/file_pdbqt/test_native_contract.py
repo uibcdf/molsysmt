@@ -50,6 +50,37 @@ def native(source):
     return msm.convert(source, to_form="molsysmt.MolSys", discard_torsion_tree=True)
 
 
+def test_system_queries_keep_all_pdbqt_values_in_source_order(source):
+    from molsysmt.native import PDBQTFileHandler
+
+    with PDBQTFileHandler(source) as handler:
+        for item in (source, "pdbqt_text:" + source.read_text(), handler):
+            fields = msm.get(
+                item,
+                coordinates=True,
+                b_factor=True,
+                partial_charge=True,
+                atom_ff_type=True,
+                structure_indices=[0, 0],
+                output_type="dictionary",
+            )
+            np.testing.assert_array_equal(
+                fields["atom_ff_type"], ["C", "A", "OA", "HD"]
+            )
+            np.testing.assert_allclose(
+                fields["partial_charge"], [0.125, -0.1, -0.25, 0.225]
+            )
+            np.testing.assert_allclose(
+                msm.pyunitwizard.get_value(fields["b_factor"], to_unit="angstrom**2"),
+                np.full((2, 4), 20),
+            )
+            xyz = [[1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6]]
+            np.testing.assert_allclose(
+                msm.pyunitwizard.get_value(fields["coordinates"], to_unit="angstrom"),
+                [xyz, xyz],
+            )
+
+
 def test_public_forms_getters_and_native_units(source):
     assert msm.get_form(source) == "file:pdbqt"
     text = msm.convert(source, to_form="string:pdbqt_text")

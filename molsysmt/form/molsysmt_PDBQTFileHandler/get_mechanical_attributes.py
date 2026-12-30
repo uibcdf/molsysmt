@@ -66,3 +66,45 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
     return np.asarray(
         [item._document.first["atoms"][atom]["partial_charge"] for atom in selected]
     )
+
+
+@arg_digest(form="molsysmt.PDBQTFileHandler")
+def get_atom_ff_type_from_system(item, skip_digestion=False):
+    """Reading all stored AutoDock types in source atom order.
+
+    Parameters
+    ----------
+    item : molecular system
+        Open PDBQT handler.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    numpy.ndarray
+        One value per atom.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_atom_ff_type_from_atom(item, skip_digestion=True)
+
+
+@arg_digest(form="molsysmt.PDBQTFileHandler")
+def get_partial_charge_from_system(item, skip_digestion=False):
+    """Reading all stored partial charges in source atom order.
+
+    Parameters
+    ----------
+    item : molecular system
+        Open PDBQT handler.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    numpy.ndarray
+        One value per atom, in elementary charge units.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_partial_charge_from_atom(item, skip_digestion=True)

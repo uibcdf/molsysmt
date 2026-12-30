@@ -3,10 +3,16 @@
 from .attributes import attributes
 from .copy import copy
 from .extract import extract
-from .get_atom_ff_type_from_atom import get_atom_ff_type_from_atom
+from .get_atom_ff_type_from_atom import (
+    get_atom_ff_type_from_atom,
+    get_atom_ff_type_from_system,
+)
 from .get_n_atoms_from_system import get_n_atoms_from_system
 from .get_n_structures_from_system import get_n_structures_from_system
-from .get_partial_charge_from_atom import get_partial_charge_from_atom
+from .get_partial_charge_from_atom import (
+    get_partial_charge_from_atom,
+    get_partial_charge_from_system,
+)
 from .get_structural_attributes import *  # noqa: F403
 from .get_torsion_tree import get_torsion_tree
 from .has_attribute import has_attribute

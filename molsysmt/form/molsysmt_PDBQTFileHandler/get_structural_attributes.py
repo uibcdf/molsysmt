@@ -198,3 +198,53 @@ def get_structure_id_from_system(item, structure_indices="all", skip_digestion=F
     selected = item._axis(structure_indices, item.n_structures, "structure_indices")
     values = item._document.labels[selected].copy()
     return values if any(v is not None for v in item._document.labels) else None
+
+
+@arg_digest(form="molsysmt.PDBQTFileHandler")
+def get_coordinates_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading positions in length units for all atoms.
+
+    Parameters
+    ----------
+    item : molecular system
+        Open PDBQT handler.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Structure positions in the requested order, including repetitions.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    quantity or None
+        Selected values in source atom order, or None when unavailable.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_coordinates_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )
+
+
+@arg_digest(form="molsysmt.PDBQTFileHandler")
+def get_b_factor_from_system(item, structure_indices="all", skip_digestion=False):
+    """Reading B factors in area units for all atoms.
+
+    Parameters
+    ----------
+    item : molecular system
+        Open PDBQT handler.
+    structure_indices : int, list, tuple or numpy.ndarray, default='all'
+        Structure positions in the requested order, including repetitions.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    quantity or None
+        Selected values in source atom order, or None when unavailable.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_b_factor_from_atom(
+        item, structure_indices=structure_indices, skip_digestion=True
+    )

@@ -24,3 +24,24 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
     from molsysmt._private.pdbqt_adapter import atom_attribute
 
     return atom_attribute(item, "partial_charge", indices, text=False)
+
+
+@arg_digest(form="file:pdbqt")
+def get_partial_charge_from_system(item, skip_digestion=False):
+    """Reading all stored partial charges in source atom order.
+
+    Parameters
+    ----------
+    item : molecular system
+        PDBQT path.
+    skip_digestion : bool, default=False
+        Whether to skip MolSysMT's internal argument digestion mechanism.
+
+    Returns
+    -------
+    numpy.ndarray
+        One value per atom, in elementary charge units.
+
+    .. versionadded:: 1.0.0
+    """
+    return get_partial_charge_from_atom(item, skip_digestion=True)

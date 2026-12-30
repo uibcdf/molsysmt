@@ -31,9 +31,12 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
-
-    if not include_none:
-        pass
-
-    return output
+    if include_none or not attributes[attribute]:
+        return attributes[attribute]
+    if attribute == "structure_id":
+        return False
+    if attribute == "velocities":
+        return molecular_system.velocities is not None
+    if attribute == "box" or attribute.startswith("box_"):
+        return molecular_system.boxVectors is not None
+    return True

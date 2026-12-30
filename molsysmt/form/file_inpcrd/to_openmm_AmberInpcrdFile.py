@@ -47,6 +47,8 @@ def to_openmm_AmberInpcrdFile(
 
     from openmm.app import AmberInpcrdFile
 
+    from molsysmt._private.query_readers import read_input
+
     if not is_all(structure_indices) and (
         len(structure_indices) != 1 or structure_indices[0] != 0
     ):
@@ -54,7 +56,7 @@ def to_openmm_AmberInpcrdFile(
             method="file:inpcrd to openmm.AmberInpcrdFile",
             message="The AMBER coordinate reader requires the single source structure.",
         )
-    reader = AmberInpcrdFile(str(item))
+    reader = read_input(str(item), AmberInpcrdFile)
     if not is_all(atom_indices) and (
         len(atom_indices) != len(reader.getPositions())
         or any(index != position for position, index in enumerate(atom_indices))

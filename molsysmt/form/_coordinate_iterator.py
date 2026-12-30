@@ -52,7 +52,7 @@ class CoordinateIterator:
         for name, enabled in (requested or {"coordinates": True}).items():
             if not enabled:
                 continue
-            atom_field = name in {"coordinates", "b_factor"}
+            atom_field = name in {"coordinates", "b_factor", "velocities"}
             getter = getattr(
                 module, f"get_{name}_from_{'atom' if atom_field else 'system'}", None
             )

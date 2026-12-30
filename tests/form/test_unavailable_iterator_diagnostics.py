@@ -25,12 +25,6 @@ ROUTES = [
     ("molsysmt.form.file_gro.iterators", "StructuresIterator", "__next__", "file:gro"),
     ("molsysmt.form.file_gro.iterators", "TopologyIterator", "__next__", "file:gro"),
     (
-        "molsysmt.form.file_inpcrd.iterators",
-        "StructuresIterator",
-        "__next__",
-        "file:inpcrd",
-    ),
-    (
         "molsysmt.form.file_mdcrd.iterators",
         "StructuresIterator",
         "__next__",
@@ -145,12 +139,6 @@ ROUTES = [
         "TopologyIterator",
         "__next__",
         "openff.Topology",
-    ),
-    (
-        "molsysmt.form.openmm_AmberInpcrdFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "openmm.AmberInpcrdFile",
     ),
     (
         "molsysmt.form.openmm_AmberPrmtopFile.iterators",

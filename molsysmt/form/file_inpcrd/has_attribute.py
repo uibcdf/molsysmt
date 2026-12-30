@@ -31,9 +31,17 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if include_none or not attributes[attribute]:
+        return attributes[attribute]
+    if attribute == "structure_id":
+        return False
+    if attribute in {"velocities", "box"} or attribute.startswith("box_"):
+        from molsysmt.form.openmm_AmberInpcrdFile.has_attribute import (
+            has_attribute as reader_has,
+        )
 
-    if not include_none:
-        pass
+        from .to_openmm_AmberInpcrdFile import to_openmm_AmberInpcrdFile
 
-    return output
+        reader = to_openmm_AmberInpcrdFile(molecular_system, skip_digestion=True)
+        return reader_has(reader, attribute, skip_digestion=True)
+    return True
