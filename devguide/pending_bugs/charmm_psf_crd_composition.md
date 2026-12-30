@@ -45,5 +45,6 @@ box, a nonzero test charge, a mismatch outside the selected atoms,
 strict loss handling and Recorda. A swap of positions without any
 change to row labels cannot be detected by these checks. Keep the
 PSF for its original masses. The [development receipt](../release_1_0_status.md#graphs-and-charmm-cards-on-27-december-2026)
-covers the bundled lipid. Confirmation with the larger MembraneMT pair
-remains open.
+covers the bundled lipid. The [CHARMM-GUI replay](../release_1_0_status.md#charmm-gui-replay-on-29-december-2026)
+also passed on the larger pair in both orders, as paths and as OpenMM
+readers. MembraneMT's consumer confirmation remains open.

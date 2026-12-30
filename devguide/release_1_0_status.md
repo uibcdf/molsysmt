@@ -37,8 +37,8 @@ Forgejo showed 120 open issues and one PR at the handoff. The three 1.0
 issues are [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42),
 [#43](https://git.uibcdf.org/MolI/molsysmt/issues/43) and #49. Keep the
 installed interaction and chemical-state checks with the final producers.
-The larger [#783](pending_bugs/charmm_psf_crd_composition.md) input needs
-MembraneMT reception. The bundled control passed. Defer [PR #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765)
+The [larger #783 replay](#charmm-gui-replay-on-29-december-2026) passed.
+MembraneMT reception remains open. Defer [PR #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765)
 until a workflow demonstrates a net gain. MolSysViewer opened
 [#824](https://git.uibcdf.org/MolI/molsysmt/issues/824) for a separate
 performance control on `Interactions.query` with
@@ -49,6 +49,31 @@ The 15 fast gates passed. The docstring check covered 309 public
 functions. The 14 edited notebooks retain their code and outputs. The
 [resident MDTraj recipe](../docs/content/user/cookbook/delivering_coordinates.md#editing-and-iterating-a-resident-mdtraj-trajectory)
 ran against the bundled pentalanine file, including the repeated bond pair.
+
+#### CHARMM-GUI replay on 29 December 2026
+
+For [#783](https://git.uibcdf.org/MolI/molsysmt/issues/783), replayed
+[5c78d3e4d](https://git.uibcdf.org/MolI/molsysmt/commit/5c78d3e4d5f860fd208d8692dfeb791105ca796a)
+with Python 3.14.10 and OpenMM 8.6.1. The [MembraneMT archive](https://git.uibcdf.org/MolI/membranemt/src/commit/94147496f634a28062c327e197b07ab23136b147/legacy/README.md)
+`charmm-gui-step6` matched SHA-256
+`d6def82b5144c554d88ba979a01085af4de8eea773bdd0035fccadf75485eab2`.
+Use the paired `openmm/step5_charmm2omm` files from its
+`charmm-gui-0131725207` directory.
+
+| Member | SHA-256 |
+| --- | --- |
+| PSF | `8afb2dda334a2fc69ac307a7e1d287b4235a15273650a3ce17cdb98f60204af3` |
+| CRD | `27f9da23851e0b463217b65c48d56cf4013ddbf6b434629579a33c35b1087000` |
+
+The single pytest-receptor control passed in 58.32 s. Apply the
+[bundled pair checks](../tests/basic/convert/mult_to_one/test_charmm_psf_crd.py)
+to both orders of these paths and both orders of the corresponding
+OpenMM readers. Compare all 78,917 atom IDs, names, force-field labels,
+charges and 65,404 bond pairs against the PSF. All four conversions
+agreed. The largest absolute coordinate difference against the OpenMM
+CRD was 1.78 × 10⁻¹⁵ nm. Each report listed only `particle_mass`.
+Retain the original PSF for masses. This is a provider replay on a
+second preparation. MembraneMT owns its consumer confirmation.
 
 ### Consolidation on 29 December 2026
 
