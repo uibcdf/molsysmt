@@ -162,7 +162,7 @@ impl WorkingBudget {
     fn charge_output(&self, entries: usize) -> KernelResult<()> {
         // Both per-query vectors and the final packed CSR can coexist during flattening.
         let bytes = checked_mul(entries, 32)?;
-        self.used.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
+        self.used.try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
             used.checked_add(bytes).filter(|&total| total <= self.limit)
         }).map_err(|used| format!("Neighbor CSR output needs {bytes} additional working bytes after {used}; numerical budget is {}", self.limit))?;
         Ok(())
