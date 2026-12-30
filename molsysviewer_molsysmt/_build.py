@@ -1234,6 +1234,8 @@ class _BuildTools:
         to_form="molsysmt.MolSys",
         return_report=False,
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         return self._call(
             "add_ions",
@@ -1252,6 +1254,7 @@ class _BuildTools:
                 "to_form": to_form,
                 "return_report": return_report,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 

@@ -127,6 +127,19 @@ def test_zero_counts_still_return_an_independent_result(view):
     unchanged(view, before)
 
 
+def test_recorda_keeps_the_ion_report_and_the_original_view(view, monkeypatch, tmp_path):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    before = snapshot(view)
+    result, record = view.addons.molsysmt.build.add_ions(
+        n_cations=1, random_seed=3, return_report=True, return_recorda=True
+    )
+    assert record.operations
+    assert result["report"]["added"]["cation"] == 1
+    assert msm.get(result["molecular_system"], n_ions=True) == 1
+    unchanged(view, before)
+
+
 def test_neutralization_requires_explicit_charge_and_returns_native_evidence(view):
     before = snapshot(view)
     result = view.addons.molsysmt.build.add_ions(

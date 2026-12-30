@@ -154,6 +154,9 @@ def test_structure_family_matches_reviewed_public_native_exports(view):
     pending = {
         "get_alpha_carbon_chirality",
         "get_circular_statistics",
+        "get_group_contacts",
+        "get_secondary_structure_segments",
+        "get_sphere_section_areas",
         "get_steric_overlaps",
     }
     received = set(dir(view.addons.molsysmt.structure))

@@ -50,6 +50,16 @@ def nm2(value):
     return puw.get_value(value, to_unit="nm**2")
 
 
+def test_sasa_forwards_recorda_with_selected_axes(view, tmp_path, monkeypatch):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    options = dict(CPU, selection=[7, 1, 7], structure_indices=[2, 0], pbc=False)
+    areas, record = view.addons.molsysmt.physchem.get_sasa(**options, return_recorda=True)
+    expected = msm.physchem.get_sasa(view.molsys, **options)
+    np.testing.assert_allclose(nm2(areas), nm2(expected))
+    assert record.operations
+
+
 def test_signature_help_and_integration_controls(view):
     method = view.addons.molsysmt.physchem.get_sasa
     native = inspect.signature(msm.physchem.get_sasa)

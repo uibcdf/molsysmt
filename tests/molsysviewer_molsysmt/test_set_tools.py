@@ -51,6 +51,18 @@ def _values(quantity):
     return None if quantity is None else puw.get_value(quantity, to_unit="nm")
 
 
+def test_managed_set_returns_recorda_after_the_edit(view, tmp_path, monkeypatch):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    box = puw.quantity(np.tile(np.eye(3) * 4, (3, 1, 1)), "nm")
+    result, record = view.addons.molsysmt.basic.set(box=box, return_recorda=True)
+    assert result is None and record.operations
+    np.testing.assert_array_equal(
+        puw.get_value(view.molsys.structures.box, to_unit="nm"),
+        puw.get_value(box, to_unit="nm"),
+    )
+
+
 def test_signature_matches_native_plus_explicit_keyword_control(view):
     native = list(inspect.signature(msm.basic.set).parameters.values())[1:]
     bound = inspect.signature(view.addons.molsysmt.basic.set)

@@ -775,6 +775,7 @@ class _StructureTools:
         skip_digestion=False,
         *,
         heavy_mode="auto",
+        return_recorda=False,
     ):
         return self._call(
             "get_secondary_structure",
@@ -786,6 +787,7 @@ class _StructureTools:
                 "engine": engine,
                 "heavy_mode": heavy_mode,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 

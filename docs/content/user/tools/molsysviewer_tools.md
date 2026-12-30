@@ -4271,6 +4271,8 @@ to -1. Complete waters, including extra sites, are replaced; coordinates of
 retained atoms and the cell stay native. New ions have known formal charges,
 not automatically assigned partial charges or force-field parameters. Native
 reports retain seed, placement bounds, distances in nm and charge evidence.
+With `return_report=True, return_recorda=True`, unpack `result, record` and
+read the ion placement report from `result["report"]`.
 Neutralization requires an explicit declared total or the selected complete
 charge source. The optional `physical_pH7` source is a tabulated approximation.
 
@@ -5269,6 +5271,8 @@ returns an independent result and leaves the view unchanged. Pass
 `in_place=True` to modify the current primary and return `None`.
 `update_view=True` synchronizes an admitted in-place edit; False performs the
 science now and leaves a pending scene update for `tools.sync_view()`.
+With `return_recorda=True`, both structure joins return the ordinary result
+and its operation record. An in-place append returns `(None, record)`.
 
 ```python
 import molsysviewer as msv

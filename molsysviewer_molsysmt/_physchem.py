@@ -90,6 +90,8 @@ class _PhyschemTools:
         water_model=None,
         syntax="MolSysMT",
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         return self._call(
             "get_charge",
@@ -101,6 +103,7 @@ class _PhyschemTools:
                 "water_model": water_model,
                 "syntax": syntax,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -275,6 +278,8 @@ class _PhyschemTools:
         syntax="MolSysMT",
         definition="collantes",
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         return self._call(
             "get_surface_area",
@@ -284,6 +289,7 @@ class _PhyschemTools:
                 "syntax": syntax,
                 "definition": definition,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
             },
         )
 
@@ -365,6 +371,7 @@ class _PhyschemTools:
         skip_digestion=False,
         *,
         pbc=True,
+        return_recorda=False,
     ):
         return self._call(
             "get_sasa",
@@ -382,6 +389,7 @@ class _PhyschemTools:
                 "parallel": parallel,
                 "num_threads": num_threads,
                 "skip_digestion": skip_digestion,
+                "return_recorda": return_recorda,
                 "pbc": pbc,
             },
         )

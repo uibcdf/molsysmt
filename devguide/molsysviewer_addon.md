@@ -5,6 +5,13 @@
 uibcdf/molsysviewer#186; redesigned tools under uibcdf/molsysmt#421 /
 uibcdf/molsysviewer#264
 
+The bound `basic.set`, `basic.append_structures`, `basic.concatenate_structures`,
+`build.add_ions`, `physchem.get_charge`, `physchem.get_surface_area`,
+`physchem.get_sasa` and `structure.get_secondary_structure` operations forward
+`return_recorda=True` to their native owners. The caller receives the ordinary
+result and the operation record. Managed edits retain their scene synchronization
+rules. An independent result stays with the caller.
+
 MolSysMT supplies the native molecular-system, scientific calculation and H5MSM
 backend used by MolSysViewer. The source now ships a redesigned
 `molsysviewer_molsysmt` integration, discovered through the new

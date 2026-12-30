@@ -326,7 +326,8 @@ print('label-import-order-ok')
 def test_inherited_standard_name_examples_remain_executable():
     with msv.new_view() as view:
         native = msm.element.group.amino_acid.get_standard_name
-        example = doctest.DocTestParser().get_doctest(
+        parser = doctest.DocTestParser()
+        example = parser.get_doctest(
             inspect.getdoc(
                 view.addons.molsysmt.element.group.amino_acid.get_standard_name
             ),
@@ -335,6 +336,11 @@ def test_inherited_standard_name_examples_remain_executable():
             None,
             0,
         )
+        expected = parser.get_examples(inspect.getdoc(native))
+        assert expected
+        assert [(e.source, e.want) for e in example.examples] == [
+            (e.source, e.want) for e in expected
+        ]
         result = doctest.DocTestRunner().run(example)
-        assert result.attempted == 7
+        assert result.attempted == len(expected)
         assert result.failed == 0

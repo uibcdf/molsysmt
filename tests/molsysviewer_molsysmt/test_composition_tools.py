@@ -466,3 +466,20 @@ def test_merge_forwards_reports_for_repeated_explicit_inputs(
     assert record.operations
     assert result["molecular_system"].get_n_atoms() == 2 * view.molsys.get_n_atoms()
     np.testing.assert_array_equal(xyz(view.molsys), before)
+
+
+def test_structure_joins_forward_recorda_and_keep_view_ownership(
+    view, monkeypatch, tmp_path
+):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    tools = view.addons.molsysmt.basic
+    source = msm.copy(view.molsys)
+    before = xyz(source).copy()
+    joined, record = tools.concatenate_structures([source, source], return_recorda=True)
+    assert record.operations
+    np.testing.assert_array_equal(xyz(joined), np.concatenate([before, before]))
+    np.testing.assert_array_equal(xyz(view.molsys), before)
+    result, record = tools.append_structures(source, in_place=True, return_recorda=True)
+    assert result is None and record.operations
+    same_system(view.molsys, joined)

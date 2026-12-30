@@ -176,9 +176,10 @@ def _native_documentation(name, module="basic", *, bind_primary=True):
                 function.__doc__ += (
                     "The destination to_molecular_system is the current view.molsys; "
                     "from_molecular_system stays explicit, including complementary "
-                    "items interpreted as one source. Native in_place=True remains "
-                    "the default and returns None. False returns an independent "
-                    "system without adoption, under the serialized reader.\n"
+                    "items interpreted as one source. By default the serialized "
+                    "reader returns an independent system without adoption. "
+                    "Native in_place=True edits the bound system and returns None "
+                    "as the ordinary result.\n"
                     "update_view : bool, keyword-only, default=True\n"
                     "    Reconcile an admitted in-place prefix addition; False leaves "
                     "declared pending work for sync_view(), without deferring science. "
@@ -1782,6 +1783,7 @@ class _BasicTools:
         attribute_policy="intersection",
         skip_digestion=False,
         *,
+        return_recorda=False,
         update_view=True,
     ):
         from ._composition import _compose_bound
@@ -1797,6 +1799,7 @@ class _BasicTools:
                 in_place=in_place,
                 attribute_policy=attribute_policy,
                 skip_digestion=skip_digestion,
+                return_recorda=return_recorda,
             ),
             update_view,
         )
@@ -1844,6 +1847,8 @@ class _BasicTools:
         syntax="MolSysMT",
         attribute_policy="intersection",
         skip_digestion=False,
+        *,
+        return_recorda=False,
     ):
         from molsysmt.basic import concatenate_structures
 
@@ -1856,6 +1861,7 @@ class _BasicTools:
             syntax=syntax,
             attribute_policy=attribute_policy,
             skip_digestion=skip_digestion,
+            return_recorda=return_recorda,
         )
 
     @_native_documentation("remove")
@@ -1982,6 +1988,7 @@ class _BasicTools:
         chemical_state="reference",
         skip_digestion=False,
         *,
+        return_recorda=False,
         update_view=True,
         **kwargs,
     ):
@@ -2007,6 +2014,7 @@ class _BasicTools:
             "syntax": syntax,
             "chemical_state": chemical_state,
             "skip_digestion": skip_digestion,
+            "return_recorda": return_recorda,
         }
         return coordinator.execute(
             lambda target: _prepare_geometry_set(target, parameters, kwargs),

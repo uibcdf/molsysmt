@@ -171,6 +171,20 @@ def test_pca_reconstructs_independent_weighted_covariance(
     assert peptide.molsys.interactions["preserve"] is analysis
 
 
+def test_secondary_structure_forwards_recorda(peptide, tmp_path, monkeypatch):
+    pytest.importorskip("mdtraj")
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    options = dict(selection=[3, 1, 3], structure_indices=SCOPE)
+    codes, record = peptide.addons.molsysmt.structure.get_secondary_structure(
+        **options, return_recorda=True
+    )
+    np.testing.assert_array_equal(
+        codes, msm.structure.get_secondary_structure(peptide.molsys, **options)
+    )
+    assert record.operations
+
+
 @pytest.mark.parametrize("simplified", [False, True])
 @pytest.mark.parametrize("selection", ["all", [3, 1, 3], np.array([3, 1, 3])])
 def test_secondary_structure_preserves_mdtraj_codes_group_scope_and_structures(

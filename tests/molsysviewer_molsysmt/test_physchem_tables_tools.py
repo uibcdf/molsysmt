@@ -364,6 +364,16 @@ def test_unsupported_levels_reject_before_interpreting_invalid_selection(
     )
 
 
+def test_bound_reference_lookups_forward_recorda(view, tmp_path, monkeypatch):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    tools = view.addons.molsysmt.physchem
+    for name in ("get_charge", "get_surface_area"):
+        values, record = getattr(tools, name)(selection=[3, 1, 3], return_recorda=True)
+        same(values, getattr(msm.physchem, name)(view.molsys, selection=[3, 1, 3]))
+        assert record.operations
+
+
 def test_bound_protor_report_and_journal_match_native_selection(
     view, tmp_path, monkeypatch
 ):
