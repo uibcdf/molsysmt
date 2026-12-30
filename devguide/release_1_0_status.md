@@ -2,6 +2,21 @@
 
 ## Resume from here
 
+### Source and consumer follow-up on 30 December 2026
+
+Use the [verified PyUnitWizard 0.29.8 source](pending_proposals/adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md#controlled-source-on-30-december-2026)
+for the documentation review. The maintainer scheduled numerical
+dependency bounds and package availability for 1.0 qualification.
+The local editable package tree matched the tag.
+
+The [ion inventory](archive/resolved_bugs/openmm_monatomic_charmm_ions.md),
+[ion identifiers](archive/resolved_bugs/ion_replacement_identifiers.md)
+and [endpoint series](archive/resolved_bugs/concatenated_structure_observables.md)
+reports include MembraneMT confirmation. The focused pytest-receptor run
+on Linux and Python 3.14.10 covered those three fixes, the dependency audit
+and box units. It passed 274 cases. Eight optional `quantities` cases
+were skipped locally. See the separate isolated results below.
+
 ### Documentation review baseline on 30 December 2026
 
 Use the [0.26.0 source tag](https://git.uibcdf.org/MolI/molsysmt/src/tag/0.26.0)
@@ -1181,7 +1196,7 @@ covers those routes and the new bound reader.
   The bundled POPC control preserves 134 atoms and 133 bonds. The
   standalone CRD reader also keeps equal group numbers in distinct
   segments separate. The larger MembraneMT input awaits reception.
-* MembraneMT received [#780](pending_bugs/concatenated_structure_observables.md),
+* MembraneMT received [#780](archive/resolved_bugs/concatenated_structure_observables.md),
   [#781](pending_proposals/charmm_force_switch.md) and
   [#782](pending_proposals/wrapped_harmonic_restraints.md).
   The switch agreement leaves four bonded torsion discrepancies in the
@@ -1259,12 +1274,12 @@ includes 98 forms. It describes candidates for tests.
   [The H5MSM controls](../tests/form/file_h5msm/test_lj_trajectory.py)
   compare all coordinates, boxes and times of the original 20,000 structures.
   The retired TRJPK form has no reader, writer or registry entry.
-* [#780](pending_bugs/concatenated_structure_observables.md) has a
+* [#780](archive/resolved_bugs/concatenated_structure_observables.md) has a
   [provider fix](https://git.uibcdf.org/MolI/molsysmt/commit/e1889eded63b83d966a3fe8a600b5a1f4fd52c5c)
   and two real OpenMM Reference endpoints. MembraneMT subsequently
   verified the 13 selected endpoints.
-  MembraneMT has confirmed [#778](pending_bugs/openmm_monatomic_charmm_ions.md)
-  and [#779](pending_bugs/ion_replacement_identifiers.md). Both are ready
+  MembraneMT has confirmed [#778](archive/resolved_bugs/openmm_monatomic_charmm_ions.md)
+  and [#779](archive/resolved_bugs/ion_replacement_identifiers.md). Both are ready
   for closure review. Keep [#777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
   pending BindingMT confirmation.
 * The board check found 105 open issues and one open PR, #765. At this point
@@ -1294,10 +1309,10 @@ rose from 16 to 17. The structure count remains 26. Direct getters,
 native import, traversal and the periodic-box setter were exercised.
 This topology provides no coordinate series.
 
-* [#778](pending_bugs/openmm_monatomic_charmm_ions.md) recognizes
+* [#778](archive/resolved_bugs/openmm_monatomic_charmm_ions.md) recognizes
   isolated POT and CLA groups before selection. Two POPC PSFs (78,917
   and 78,974 atoms) each retained 34 K and 34 Cl sites with their charges.
-* [#779](pending_bugs/ion_replacement_identifiers.md) reserves the
+* [#779](archive/resolved_bugs/ion_replacement_identifiers.md) reserves the
   source IDs for both replacement populations. The [implementation](https://git.uibcdf.org/MolI/molsysmt/commit/3b093053e0999fdced6d70350560e43112e02437)
   also exposes keyword-only `return_recorda` on `build.add_ions`.
   MembraneMT subsequently confirmed both published fixes on `5be89fb6e`.

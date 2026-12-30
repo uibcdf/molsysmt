@@ -1,9 +1,9 @@
 ---
 summary: Recognize isolated CHARMM ions in OpenMM queries and native conversions.
 issue: MolI/molsysmt#778
-status: partial
+status: resolved
 opened: 2026-12-26
-closed:
+closed: 2026-12-30
 severity: high
 verification: reproduced
 area: [form, convert, get, iterator]
@@ -21,8 +21,8 @@ small molecules on the OpenMM topology and the native copy. Changing
 the atom names had no effect. Changing the group names to K and CL
 restored the count. This could hide existing salt during preparation.
 
-Run the [inventory tests](../../tests/form/openmm_Topology/test_inventory_ions.py)
-and the [PSF read tests](../../tests/form/file_psf/test_contract.py).
+Run the [inventory tests](../../../tests/form/openmm_Topology/test_inventory_ions.py)
+and the [PSF read tests](../../../tests/form/file_psf/test_contract.py).
 The [implementation](https://git.uibcdf.org/MolI/molsysmt/commit/1c7374cf0d2a857ab248f9121909a9e4d3a46d70)
 checks the complete source group and its edges in both paths. Test a
 mismatched or missing element, a bond across groups, partial selection
@@ -30,7 +30,7 @@ of a larger group and a charge supplied by the source. Restrict Recorda
 evidence to the final selection, including when the chemical and
 mechanical inputs must be aligned before extraction.
 
-The [shared receipt](../release_1_0_status.md#ion-inventory-and-replacement-on-26-december-2026)
+The [shared receipt](../../release_1_0_status.md#ion-inventory-and-replacement-on-26-december-2026)
 includes a replay against each PSF. Both sources gave 34 POT and 34 CLA
 through the OpenMM topology, its iterator and conversion of the parsed
 PSF to MolSys. Atom positions, element symbols, names, force-field types
@@ -47,3 +47,10 @@ The receipt records its checksum and member path. It does not redistribute
 that archive. Provider tests are complete. [MembraneMT confirmed](https://git.uibcdf.org/MolI/molsysmt/issues/778#issuecomment-17072)
 the inventory from both PSFs on `5be89fb6e`. The open issue is ready for
 closure review.
+
+## Resolution
+
+The regression requires two ions in the source OpenMM topology and both native projections. It checks that the original names, IDs and elements survive classification, including a repeated group selection.
+
+The [30 December checks](../../release_1_0_status.md#source-and-consumer-follow-up-on-30-december-2026)
+passed with the consumer confirmation above.

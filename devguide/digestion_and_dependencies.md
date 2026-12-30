@@ -165,10 +165,12 @@ selects the reviewed PyUnitWizard revision for CI and the installed-wheel
 smoke test. Verify the imported file and revision as well as the version
 string when working with an editable provider.
 
-Use PyUnitWizard 0.29.7 or later for the optional `quantities` path.
+Use the verified PyUnitWizard 0.29.8 source for development and review.
+See the [client decision](https://git.uibcdf.org/MolI/MolSysSuite/issues/160#issuecomment-22719).
 Verify scaled input against the original measurement before reusing
-older results. Keep Pint as the output form when the angular standard
-is in radians pending [PyUnitWizard #113](https://git.uibcdf.org/MolI/pyunitwizard/issues/113).
+older results. For mixed data declare both radians and dimensionless
+standards. The [angular controls](pending_proposals/adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md#pyunitwizard-0298-in-moli_dev-on-29-december-2026)
+cover the optional `quantities` path.
 The [box checks](../tests/pbc/test_unit_bearing_arrays.py) distinguish
 plain NumPy arrays in nm from unit-bearing subclasses. Normalize the
 physical value before obtaining a float array for a numerical kernel.

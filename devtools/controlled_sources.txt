@@ -1,9 +1,9 @@
 # Exact sibling sources used by CI while the coordinated Conda pair is staged.
-# PyUnitWizard 0.29.7 refers to a verified source tag.
+# PyUnitWizard 0.29.8 refers to a verified source tag.
 # Runtime dependencies of these projects belong in the calling Conda environment;
 # workflows install this file with --no-deps so the solver cannot silently substitute
 # stale MolSysSuite packages from the uibcdf channel.
 git+https://github.com/uibcdf/smonitor@066b69cad8896cdc126d5586fd53268af4ea6490
 git+https://github.com/uibcdf/depdigest@13cc73780a7cb645546ae3f396177f98b86a8792
-git+https://github.com/uibcdf/pyunitwizard@9438a918b25ea453e5ccfd63a9b161aa2bf9f1c7
+git+https://github.com/uibcdf/pyunitwizard@45f60c0c8ff266c5e0a7ba22fdc10198f849275e
 git+https://github.com/uibcdf/argdigest@57447cc4ec1f7ce85078f8a939892efd075bc919

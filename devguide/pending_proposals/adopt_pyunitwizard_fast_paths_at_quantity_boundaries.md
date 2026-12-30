@@ -19,6 +19,17 @@ fast paths for coordinates, box vectors, and box lengths.
 **Status.** The first measured paths and the periodic box input correction
 are covered. Classification of the remaining boundaries is pending.
 
+## Controlled source on 30 December 2026
+
+GitHub now resolves `refs/tags/0.29.8` to the annotated object
+`8c64c6f35b18228011cdcd13dc7e63e52cf6b6d6` and its peeled target
+`45f60c0c8ff266c5e0a7ba22fdc10198f849275e`. Both match the
+[Forgejo receipt](https://git.uibcdf.org/MolI/pyunitwizard/issues/118#issuecomment-22656).
+The [controlled source manifest](../../devtools/controlled_sources.txt)
+uses the peeled commit. The [client decision](https://git.uibcdf.org/MolI/MolSysSuite/issues/160#issuecomment-22719)
+supersedes the earlier minimum below. Review package requirements and
+distribution routes during 1.0 qualification.
+
 ## PyUnitWizard 0.29.8 in MolI_dev on 29 December 2026
 
 At MolSysMT `02cc0e455`, the shared Python 3.14.10 interpreter imported
