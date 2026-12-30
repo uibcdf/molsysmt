@@ -7,6 +7,12 @@ Biopython supplies internal coordinates for the missing segment and the
 adjacent amino acid. MolSysMT fits the three backbone anchors to the
 receiver. Install Biopython in the same environment as MolSysMT.
 
+The receiver needs one coordinate structure and one chemical state. A
+{ref}`Bio.PDB structure <Tutorial_Form_biopython_PDBStructure>` supplies
+coordinates and atom labels but no bond graph. If you start from that
+form, provide a chemical state with the verified connectivity of the
+observed segment before modeling the extension.
+
 ```python
 import molsysmt as msm
 

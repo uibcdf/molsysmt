@@ -3,6 +3,7 @@
 import importlib
 import json
 import re
+from io import BytesIO
 
 import pytest
 
@@ -67,7 +68,7 @@ def test_string_merge_is_documented_as_an_unavailable_hook(name):
 
 
 @pytest.mark.parametrize("name", tuple(_STRING_OPERATIONS))
-def test_string_iterator_matches_the_documented_behavior(name):
+def test_string_iterator_matches_the_documented_behavior(name, monkeypatch):
     module = importlib.import_module(f"molsysmt.form.{name}.iterators")
     item = _SAMPLES[name]
     assert importlib.import_module(f"molsysmt.form.{name}").is_form(item)
@@ -82,6 +83,19 @@ def test_string_iterator_matches_the_documented_behavior(name):
             3,
         )
         assert "inventory" in row and "structure blocks" in row
+        return
+    if name == "string_uniprot_id":
+        calls = []
+
+        def fetch(request, **kwargs):
+            calls.append(request.full_url)
+            return BytesIO(b">sp|P05067|TEST Synthetic sequence\nACD\n")
+
+        monkeypatch.setattr("urllib.request.urlopen", fetch)
+        cursor = module.TopologyIterator(item, group_name=True, chunk=2)
+        assert list(cursor) == [["ALA", "CYS"], ["ASP"]]
+        assert calls == ["https://rest.uniprot.org/uniprotkb/P05067.fasta"]
+        assert "inventory" in row and "one FASTA record" in row
         return
     with pytest.raises(NotImplementedIteratorError):
         next(module.TopologyIterator(item))

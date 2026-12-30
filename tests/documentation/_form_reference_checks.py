@@ -280,7 +280,7 @@ _MDTRAJ_CLASS_OPERATIONS = {
 _EXTERNAL_CLASS_OPERATIONS.update(_MDTRAJ_CLASS_OPERATIONS)
 _MDANALYSIS_CLASS_OPERATIONS = {
     "MDAnalysis_AtomGroup": _FILE_HOOKS
-    - {"add", "merge", "append_structures", "set", "iterators"},
+    - {"add", "merge", "append_structures", "set"},
     "MDAnalysis_Topology": _FILE_HOOKS,
     "MDAnalysis_Universe": _FILE_HOOKS,
     "MDAnalysis_topology_PDBParser": _FILE_HOOKS,

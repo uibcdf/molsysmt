@@ -61,20 +61,21 @@ def test_stored_coordinate_recipe_preserves_source_and_independent_outputs(
         "\n## ", 1
     )[0]
     blocks = re.findall(r"```python\n(.*?)\n```", section, re.S)
-    assert len(blocks) == 1
+    assert len(blocks) == 2
     namespace = {}
     try:
         with msm.pyunitwizard.context(
             standard_units=[length_unit, time_unit, "radians", "elementary_charge"]
         ):
-            exec(
-                compile(
-                    blocks[0],
-                    "copying_disk_systems.md#extracting-stored-coordinates-safely",
-                    "exec",
-                ),
-                namespace,
-            )
+            for block in blocks:
+                exec(
+                    compile(
+                        block,
+                        "copying_disk_systems.md#extracting-stored-coordinates-safely",
+                        "exec",
+                    ),
+                    namespace,
+                )
     finally:
         for name in ("whole", "selected"):
             if name in namespace:

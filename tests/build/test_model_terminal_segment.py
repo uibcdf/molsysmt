@@ -92,14 +92,24 @@ def test_terminal_screen_keeps_contacts_with_untyped_environment_atoms():
     assert len(unknown["fixed_environment_contact_atom_pairs"]) > 0
 
 
-def test_c_terminal_candidate_on_an_ideal_flank():
+def _ideal_flank(sequence, selection):
+    """Supply the peptide graph explicitly because Bio.PDB only provides sites."""
     from Bio.PDB.PICIO import read_PIC_seq
     from Bio.Seq import Seq
     from Bio.SeqRecord import SeqRecord
 
-    reference = read_PIC_seq(SeqRecord(Seq("ASMA"), id="MODEL:A"))
+    reference = read_PIC_seq(SeqRecord(Seq(sequence), id="MODEL:A"))
     reference.internal_to_atom_coordinates()
-    source = msm.extract(msm.convert(reference), selection="group_index < 2")
+    source = msm.extract(msm.convert(reference), selection=selection)
+    assert source.chemical_states is None
+    source.chemical_states = msm.ChemicalStates(n_atoms=source.topology.n_atoms)
+    source.chemical_states.append_state()
+    msm.build.add_missing_bonds(source, in_place=True)
+    return source
+
+
+def test_c_terminal_candidate_on_an_ideal_flank():
+    source = _ideal_flank("ASMA", "group_index < 2")
     result = msm.build.model_terminal_segment(source, {(0, 2): ["MET", "ALA"]})
     assert result["report"]["status"] == "passes_geometry_screen", result["report"][
         "reasons"
@@ -110,15 +120,9 @@ def test_c_terminal_candidate_on_an_ideal_flank():
 
 def _crowded_methionine(n_terminal):
     """Place a receiver atom just beyond the initially modeled CG."""
-    from Bio.PDB.PICIO import read_PIC_seq
-    from Bio.Seq import Seq
-    from Bio.SeqRecord import SeqRecord
-
     sequence = "MASL" if n_terminal else "LSMA"
-    reference = read_PIC_seq(SeqRecord(Seq(sequence), id="MODEL:A"))
-    reference.internal_to_atom_coordinates()
     selection = "group_index >= 2" if n_terminal else "group_index < 2"
-    source = msm.extract(msm.convert(reference), selection=selection)
+    source = _ideal_flank(sequence, selection)
     key = (0, 0 if n_terminal else 2)
     gap = {key: ["MET", "ALA"]}
     clear = msm.build.model_terminal_segment(source, gap, max_attempts=6)
