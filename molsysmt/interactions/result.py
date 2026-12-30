@@ -1059,6 +1059,34 @@ class Interactions(NativeQueries):
             self.participant_atom_offsets[first] : self.participant_atom_offsets[last]
         ]
 
+    def _matching_relations(self, candidates, atoms, mode):
+        """Reduce membership by relation, using only the candidate atom spans."""
+        if not len(candidates) or not len(atoms):
+            return candidates[:0]
+        if len(atoms) == self.n_atoms:
+            return candidates[:0] if mode == "across_selection_boundary" else candidates
+
+        offsets = self.relation_participant_offsets
+        starts = self.participant_atom_offsets[offsets[candidates]]
+        ends = self.participant_atom_offsets[offsets[candidates + 1]]
+        if candidates[-1] - candidates[0] + 1 == len(candidates):
+            members = self.participant_atoms[starts[0] : ends[-1]]
+            boundaries = starts - starts[0]
+        else:
+            # Do not scan intervening relations outside the requested frames.
+            lengths = ends - starts
+            boundaries = np.cumsum(lengths) - lengths
+            indices = np.repeat(starts - boundaries, lengths) + np.arange(lengths.sum())
+            members = self.participant_atoms[indices]
+        membership = np.isin(members, atoms)
+        if mode == "within_selection":
+            keep = np.logical_and.reduceat(membership, boundaries)
+        else:
+            keep = np.logical_or.reduceat(membership, boundaries)
+            if mode == "across_selection_boundary":
+                keep &= ~np.logical_and.reduceat(membership, boundaries)
+        return candidates[keep]
+
     def _build_indexes(self):
         if self._atom_relation_offsets is not None:
             return
@@ -1196,32 +1224,28 @@ class Interactions(NativeQueries):
                 if isinstance(interaction_types, str)
                 else set(interaction_types)
             )
-            retained = []
-            for relation in candidates:
-                if allowed is not None and self.relation_types[relation] not in allowed:
-                    continue
-                if atoms is not None:
-                    membership = np.isin(self._relation_atoms(relation), atoms)
-                    matches = (
-                        membership.any()
-                        if mode == "involving_selection"
-                        else membership.all()
-                        if mode == "within_selection"
-                        else membership.any() and not membership.all()
-                    )
-                    if not matches:
-                        continue
-                retained.append(relation)
+            retained = candidates
+            if allowed is not None:
+                retained = candidates[
+                    [
+                        self.relation_types[relation] in allowed
+                        for relation in candidates
+                    ]
+                ]
+            if atoms is not None:
+                retained = self._matching_relations(retained, atoms, mode)
             positions = scoped._positions[
                 np.isin(self.occurrence_relations[scoped._positions], retained)
             ]
             return self._view(positions, coverage)
-        self._build_indexes()
         if atom_indices is None:
             relations = np.arange(len(self.relation_types), dtype=np.int64)
         else:
             atoms = np.unique(_indices(atom_indices, self.n_atoms, "atom_indices"))
-            if len(atoms):
+            if len(atoms) == self.n_atoms:
+                incident = np.arange(len(self.relation_types), dtype=np.int64)
+            elif len(atoms):
+                self._build_indexes()
                 incident = np.unique(
                     np.concatenate(
                         [
@@ -1239,19 +1263,7 @@ class Interactions(NativeQueries):
             if mode == "involving_selection":
                 relations = incident
             else:
-                internal = np.asarray(
-                    [
-                        relation
-                        for relation in incident
-                        if np.all(np.isin(self._relation_atoms(relation), atoms))
-                    ],
-                    dtype=np.int64,
-                )
-                relations = (
-                    internal
-                    if mode == "within_selection"
-                    else np.setdiff1d(incident, internal, assume_unique=True)
-                )
+                relations = self._matching_relations(incident, atoms, mode)
         if interaction_types is not None:
             allowed = (
                 {interaction_types}
@@ -1263,6 +1275,9 @@ class Interactions(NativeQueries):
             ]
         if not len(coverage) or not len(relations):
             return self._view([], coverage)
+        if len(relations) == len(self.relation_types):
+            return self._view(self._positions, coverage)
+        self._build_indexes()
         relevant = np.unique(
             np.concatenate(
                 [
