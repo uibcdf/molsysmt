@@ -116,6 +116,20 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/molsysmt_MolSysBuilder/to_molsysmt_MolSysBuilder.py:to_molsysmt_MolSysBuilder": {
+      "reason": "MolI/molsysmt#29 adds explicit atom and structure selections to the staged copy. The default still copies the full builder. See tests/form/molsysmt_MolSysBuilder/test_cross_domain_access.py.",
+      "added_keyword_only": {
+        "atom_indices": "all",
+        "structure_indices": "all"
+      }
+    },
+    "molsysmt/structure/get_steric_overlaps.py:get_steric_overlaps": {
+      "reason": "MolI/molsysmt#821 adds optional limiting-pair evidence. The default report and witness limit are preserved. See tests/structure/test_get_steric_overlaps.py.",
+      "after_keyword_only": "max_witnesses",
+      "added_keyword_only": {
+        "pair_minima": false
+      }
+    },
     "molsysmt/form/openmm_GromacsTopFile/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
       "reason": "MolI/molsysmt#29 preserves the optional static cell on its selected structure axis. The full axis remains the default.",
       "added_keyword_only": {

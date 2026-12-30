@@ -256,10 +256,18 @@ def is_waiver_matched(
                 or defaults.keys() & (old_sig["pos_args"] + old_sig["kwonly_args"])
             ):
                 return False, ""
+            position = len(old_sig["kwonly_args"])
+            if "after_keyword_only" in entry:
+                anchor = entry["after_keyword_only"]
+                if anchor not in old_sig["kwonly_args"]:
+                    return False, ""
+                position = old_sig["kwonly_args"].index(anchor) + 1
+            keywords = old_sig["kwonly_args"].copy()
+            keywords[position:position] = defaults.keys()
             expected = {
                 **old_sig,
                 "lineno": new_sig["lineno"],
-                "kwonly_args": [*old_sig["kwonly_args"], *defaults],
+                "kwonly_args": keywords,
                 "kwonly_defaults": {
                     **old_sig["kwonly_defaults"],
                     **{name: repr(value) for name, value in defaults.items()},
@@ -279,12 +287,15 @@ def _delegated_getters(path, relative, names):
         raise RuntimeError(
             f"Getter module loaded from outside the checkout: {relative}"
         )
+    owners = {module.__name__}
+    if module.__package__ == "molsysmt.form.molsysmt_MolSysBuilder":
+        owners.add(f"{module.__package__}._delegated_getter")
     result = {}
     for name in names.intersection(module.__all__):
         getter = getattr(module, name, None)
         if (
             not isfunction(getter)
-            or getter.__module__ != module.__name__
+            or getter.__module__ not in owners
             or getter.__name__ != name
         ):
             continue
@@ -344,7 +355,14 @@ def validate_api_stability(
             and rel_path.startswith("molsysmt/form/")
             and any(
                 isinstance(node, ast.ImportFrom)
-                and node.module == "molsysmt.form._query_delegation"
+                and (
+                    node.module == "molsysmt.form._query_delegation"
+                    or (
+                        node.level == 1
+                        and node.module == "_delegated_getter"
+                        and parts[2] == "molsysmt_MolSysBuilder"
+                    )
+                )
                 for node in new_tree.body
             )
         ):

@@ -41,6 +41,36 @@ def test_review_only_accepts_the_named_keyword_addition(parameters, accepted):
     assert matched is accepted
 
 
+@pytest.mark.parametrize(
+    "args, accepted",
+    [
+        ("*, limit=1, report=False, syntax='MolSysMT'", True),
+        ("*, limit=1, syntax='MolSysMT', report=False", False),
+        ("*, report=False, limit=1, syntax='MolSysMT'", False),
+        ("*, limit=1, report=True, syntax='MolSysMT'", False),
+    ],
+)
+def test_keyword_extension_must_follow_the_reviewed_anchor(args, accepted):
+    def signature(parameters):
+        return extract_function_signatures(ast.parse(f"def read({parameters}): pass"))[
+            "read"
+        ]
+
+    review = {
+        "reason": "Keep reporting options together.",
+        "after_keyword_only": "limit",
+        "added_keyword_only": {"report": False},
+    }
+    matched, _ = is_waiver_matched(
+        "adapter.py",
+        "read",
+        {"adapter.py:read": review},
+        old_sig=signature("*, limit=1, syntax='MolSysMT'"),
+        new_sig=signature(args),
+    )
+    assert matched is accepted
+
+
 def test_failure_count_excludes_information_about_waived_changes(monkeypatch, capsys):
     import sys
 
@@ -274,6 +304,31 @@ def test_private_module_is_not_frozen_and_public_method_remains_protected(
         "MolSys.copy" in message and "Dropped positional" in message
         for message in messages
     )
+
+
+def test_builder_getter_is_checked_at_its_public_adapter(monkeypatch):
+    from pathlib import Path
+
+    from devtools.scripts import validate_public_api_stability as guard
+    from molsysmt.form.molsysmt_MolSysBuilder import (
+        get_topological_attributes as adapter,
+    )
+
+    path = Path(adapter.__file__).resolve()
+    root = path.parents[3]
+    monkeypatch.setattr(guard, "get_changed_python_files", lambda *_: [path])
+    monkeypatch.setattr(
+        guard,
+        "get_git_file_content",
+        lambda *_: (
+            "def get_atom_name_from_atom(item, indices='all', skip_digestion=False): pass"
+        ),
+    )
+    assert guard.validate_api_stability(repo_root=root)[0] == 0
+    monkeypatch.delattr(adapter, "get_atom_name_from_atom")
+    status, messages = guard.validate_api_stability(repo_root=root)
+    assert status == 1
+    assert "get_atom_name_from_atom" in messages[0]
 
 
 def test_delegated_getter_must_still_be_exported_with_its_original_signature(
