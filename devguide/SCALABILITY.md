@@ -13,6 +13,14 @@ The public heavy path is currently integrated into these structure operations:
 - `molsysmt.structure.get_rmsd`;
 - `molsysmt.structure.get_distances`.
 - `molsysmt.structure.get_least_squares_plane`.
+- `molsysmt.structure.get_sphere_section_areas`.
+
+Sphere sections stream coordinate blocks on forms supporting the requested
+fields. The result and patch geometry stay resident. Each patch uses at most
+4,194,304 tiles and sends at most 16,384 centers per Rust neighbor query.
+The numerical budget reserves work for the search separately from the
+coordinate blocks. The native kernel checks its own allocation against the
+remaining budget as the neighbor list grows.
 
 `molsysmt.interactions.ionic.get_ionic_interactions` also uses this executor
 for native MolSys and H5MSM 0.5 paths with atom-index selections or `"all"`.

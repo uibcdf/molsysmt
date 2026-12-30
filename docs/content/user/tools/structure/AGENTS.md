@@ -35,6 +35,7 @@ Houses tutorial units for structural coordinate operations, spatial measurements
 - `get_neighbors.ipynb` ➔ `get_neighbors.ipynb.AGENTS.md`
 - `get_principal_axes.ipynb` ➔ `get_principal_axes.ipynb.AGENTS.md`
 - `get_least_squares_plane.ipynb` ➔ `get_least_squares_plane.ipynb.AGENTS.md`
+- `get_sphere_section_areas.md` ➔ `get_sphere_section_areas.md.AGENTS.md`
 - `get_radius_of_gyration.ipynb` ➔ `get_radius_of_gyration.ipynb.AGENTS.md`
 - `get_rmsd.ipynb` ➔ `get_rmsd.ipynb.AGENTS.md`
 - `get_rmsf.ipynb` ➔ `get_rmsf.ipynb.AGENTS.md`

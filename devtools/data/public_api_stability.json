@@ -972,6 +972,13 @@
       "documentation": "docs/content/user/tools/structure/get_circular_statistics.md",
       "contract_tests": "tests/structure/test_get_circular_statistics.py"
     },
+    "molsysmt.structure.get_sphere_section_areas": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/get_sphere_section_areas.md",
+      "contract_tests": "tests/structure/test_get_sphere_section_areas.py"
+    },
     "molsysmt.structure.get_steric_overlaps": {
       "stability": "experimental",
       "introduced": "pre-1.0",

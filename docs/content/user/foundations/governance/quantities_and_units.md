@@ -36,6 +36,11 @@ While MolSysMT accepts input quantities expressed in any valid physical unit (e.
 - **Mass**: `daltons` (`Da`)
 - **Energy**: `kilojoules / mole` (`kJ/mol`)
 
+For {ref}`sphere sections <Tutorial_Get_sphere_section_areas>`, the
+origin, both patch edges, the radii and grid spacing are lengths.
+The area and its bounds use squared length units. Convert a result
+to square angstroms with `puw.get_value(result["area"], to_unit="angstrom**2")`.
+
 ---
 
 ## Input quantities

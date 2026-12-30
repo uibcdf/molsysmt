@@ -485,6 +485,10 @@ sections:
           - name: get_least_squares_plane
             file: docs/content/user/tools/structure/get_least_squares_plane.ipynb
             agents_file: docs/content/user/tools/structure/get_least_squares_plane.ipynb.AGENTS.md
+          - name: get_sphere_section_areas
+            file: docs/content/user/tools/structure/get_sphere_section_areas.md
+            agents_file: docs/content/user/tools/structure/get_sphere_section_areas.md.AGENTS.md
+            description: Finite plane patches, union area and bounds, periodic images and selected structure axes.
       - name: pbc
         path: docs/content/user/tools/pbc
         agents_file: docs/content/user/tools/pbc/AGENTS.md

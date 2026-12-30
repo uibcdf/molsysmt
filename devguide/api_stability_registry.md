@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 223 |
+| experimental | 224 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -168,8 +168,8 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.structure.get_rotation_matrix_from_axis_angle` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_secondary_structure` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_secondary_structure_segments` | experimental | active | pre-1.0 |
-| `molsysmt.structure.get_steric_overlaps` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_sphere_section_areas` | experimental | active | pre-1.0 |
+| `molsysmt.structure.get_steric_overlaps` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_symmetry_corrected_rmsd` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_vectors` | experimental | active | pre-1.0 |
 | `molsysmt.structure.least_rmsd_align` | stable | active | pre-1.0 |

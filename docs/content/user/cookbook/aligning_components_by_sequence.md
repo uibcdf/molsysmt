@@ -222,6 +222,27 @@ assert typed_screen["radius_assignment"]["n_atoms"] == 2 * len(screen["selection
 Pass the same `radius_definition` when ranking rotamers under that convention.
 The following example uses the elemental default throughout.
 
+The two coincident copies also give a useful control for
+{ref}`sphere sections <Tutorial_Get_sphere_section_areas>`.
+Use the same plane for both calls. The union covers the same area
+as one copy even when both copies contribute spheres.
+
+```python
+from molsysmt import pyunitwizard as puw
+
+xyz = puw.get_value(msm.get(unit, coordinates=True), to_unit="nm")[0]
+center = xyz.mean(axis=0)
+origin = puw.quantity(center - [2, 2, 0], "nm")
+edges = puw.quantity([[4, 0, 0], [0, 4, 0]], "nm")
+def section(system):
+    radii = msm.physchem.get_atomic_radius(system, definition="vdw")
+    return msm.structure.get_sphere_section_areas(system, origin, edges, radii)
+
+single, combined = section(unit), section(pair)
+for key in ("lower_bound", "area", "upper_bound"):
+    assert single[key][0, 0] == combined[key][0, 0]
+```
+
 ## Inspect alternative side chains
 
 Supply a whole Cartesian structure with the interacting groups present.

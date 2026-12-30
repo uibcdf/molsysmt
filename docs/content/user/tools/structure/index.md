@@ -14,6 +14,7 @@
 | [Get contacts](get_contacts.ipynb) | Finding atom contacts or binary group contacts in a molecular system |
 | [Count contacts between groups](distance_family.md#contacts-between-groups) | Identifying the closest atoms and counting all contacts per group pair |
 | [Measure steric overlaps](get_steric_overlaps.md) | Measuring radius overlaps with explicit exclusions and bounded witnesses |
+| [Measure sphere sections](get_sphere_section_areas.md) | Measuring the union of atomic sphere sections on finite plane patches |
 | [Get dihedral angles](get_dihedral_angles.ipynb) | Getting the dihedral angles of a molecular system |
 | [Summarize periodic angles](get_circular_statistics.md) | Measuring the mean direction and concentration of one torsion series |
 | [Distance-family contracts](distance_family.md) | Keeping endpoints, weights, indices and result storage aligned |
@@ -56,6 +57,7 @@
    get_center.ipynb
    get_contacts.ipynb
    get_steric_overlaps.md
+   get_sphere_section_areas.md
    get_dihedral_angles.ipynb
    get_circular_statistics.md
    distance_family.md

@@ -11,20 +11,22 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Review the [MembraneMT request](https://git.uibcdf.org/MolI/molsysmt/issues/823)
-with the consumer. Its local estimator samples a finite parallelogram
-parallel to the first two cell vectors. For an oblique plane, agree on
-the finite sampling domain and periodic image convention before defining
-the public result. Check a half-radius offset, a duplicate across two
-seams, an empty plane and refinement. Keep leaflet placement and lipid
-counts in MembraneMT.
-
-Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
+**Next batch.** Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
 under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with the
 resident MDTraj trajectory and topology. Compare graph rows, selected
 structure order and edits with the corresponding native domains.
 Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### Plane sections on 29 December 2026
+
+The [MembraneMT request](pending_proposals/sphere_section_areas.md)
+has an experimental provider at `ca5f32148`. The 2K9J overlay replay
+matched both section areas and all four numerical limits. The requested
+corner and two full edge vectors define a finite patch. The Rust neighbor
+search applies the periodic cell to the distances. The union counts shared
+coverage once. MembraneMT owns leaflet placement and lipid interpretation.
+Consumer reception remains pending.
 
 #### ParmEd access on 29 December 2026
 

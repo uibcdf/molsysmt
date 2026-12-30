@@ -211,6 +211,7 @@ after reviewing each operation's claim and available evidence.
 - `molsysmt.structure.get_group_contacts`
 - `molsysmt.structure.get_least_squares_plane`
 - `molsysmt.structure.get_pairwise_rmsd`
+- `molsysmt.structure.get_sphere_section_areas`
 - `molsysmt.structure.get_steric_overlaps`
 - `molsysmt.structure.get_symmetry_corrected_rmsd`
 - `molsysmt.structure.get_vectors`

@@ -12,6 +12,8 @@ _NATIVE_EXPERIMENTS = {
     "build.load_structure_prediction": "explicit_inputs",
     "build.model_terminal_segment": "primary",
     "build.sample_side_chain_rotamers": "primary",
+    "interactions.check_declared_limits": "explicit_inputs",
+    "interactions.check_stored_geometry": "primary",
     "molecular_mechanics.check_particle_charge": "explicit_inputs",
     "molecular_mechanics.get_non_bonded_pair_parameters": "explicit_inputs",
     "molecular_mechanics.get_non_bonded_partition_energies": "explicit_inputs",
@@ -26,6 +28,7 @@ _NATIVE_EXPERIMENTS = {
     "structure.get_circular_statistics": "explicit_inputs",
     "structure.get_group_contacts": "primary",
     "structure.get_secondary_structure_segments": "primary",
+    "structure.get_sphere_section_areas": "primary",
     "structure.get_steric_overlaps": "primary",
     "topology.assess_sequence_alignment_region": "primary",
     "topology.get_invariant_sequence_pairs": "primary",
@@ -143,7 +146,6 @@ def test_inventory_records_real_complete_and_missing_public_routes():
         "interactions.water_bridges.get_water_bridges",
     ]:
         assert rows[path]["exposed"]
-    assert inventory["modules"]["interactions"]["missing"] == []
     assert rows["basic.view"]["exposed"]
     assert inventory["modules"]["basic"]["missing"] == []
     assert rows["build.make_water_box"]["exposed"]
@@ -153,6 +155,7 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     # Check each full list, including gaps predating the native additions.
     for scope, existing in {
         "build": [],
+        "interactions": [],
         # The original document can declare a construct absent from the scene.
         "topology": ["topology.get_deposited_sequence"],
         "structure": [],

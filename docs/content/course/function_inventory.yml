@@ -16,6 +16,12 @@ molsysmt.structure.get_circular_statistics:
   summary: "Summarizes one periodic angle series with its effective denominator."
   doc_ref: "{func}`molsysmt.structure.get_circular_statistics`"
 
+molsysmt.structure.get_sphere_section_areas:
+  name: "msm.structure.get_sphere_section_areas"
+  first_introduced_in: "Common_Core/16_Structural_Operations.ipynb"
+  summary: "Measures the area covered by atomic spheres on bounded planes."
+  doc_ref: "{func}`molsysmt.structure.get_sphere_section_areas`"
+
 molsysmt.structure.get_steric_overlaps:
   name: "msm.structure.get_steric_overlaps"
   first_introduced_in: "Common_Core/16_Structural_Operations.ipynb"

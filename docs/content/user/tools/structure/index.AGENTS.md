@@ -25,6 +25,7 @@ Governance rules for `docs/content/user/tools/structure/index.md` (the Structure
       get_minimum_distances.ipynb
       get_neighbors.ipynb
       get_least_squares_plane.ipynb
+      get_sphere_section_areas.md
       get_principal_axes.ipynb
       get_radius_of_gyration.ipynb
       get_rmsd.ipynb
