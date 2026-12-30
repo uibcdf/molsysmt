@@ -55,6 +55,55 @@ def interactions():
     )
 
 
+@pytest.mark.parametrize("frames", [None, [4, 1, 0, 4, 3], [2, 0]])
+@pytest.mark.parametrize("selection", [[], [0, 0, 3, 4, 5, 6, 7, 8], list(range(12))])
+@pytest.mark.parametrize(
+    "mode", ["involving_selection", "within_selection", "across_selection_boundary"]
+)
+def test_membership_across_variable_arity_and_disjoint_spans(
+    interactions, frames, selection, mode
+):
+    scoped = interactions.query(structure_indices=frames)
+    data = scoped.to_dict()
+    selected = set(selection)
+    expected = []
+    for occurrence, relation in zip(
+        data["occurrence_indices"], data["relation_indices"], strict=True
+    ):
+        members = {
+            int(atom)
+            for participant in interactions.relation(int(relation))["participants"]
+            for atom in participant["atom_indices"]
+        }
+        if {
+            "involving_selection": bool(selected & members),
+            "within_selection": members <= selected,
+            "across_selection_boundary": bool(selected & members)
+            and not members <= selected,
+        }[mode]:
+            expected.append(occurrence)
+    for _ in range(2):
+        result = interactions.query(frames, selection, mode)
+        np.testing.assert_array_equal(result.to_dict()["occurrence_indices"], expected)
+        np.testing.assert_array_equal(
+            result.evaluated_structure_indices, scoped.evaluated_structure_indices
+        )
+
+
+def test_full_axis_and_empty_selections_need_no_index(interactions):
+    full = list(range(12)) + [3, 0]
+    for mode in (
+        "involving_selection",
+        "within_selection",
+        "across_selection_boundary",
+    ):
+        result = interactions.query(atom_indices=full, mode=mode)
+        expected = [] if mode == "across_selection_boundary" else list(range(5))
+        np.testing.assert_array_equal(result.to_dict()["occurrence_indices"], expected)
+        assert interactions.query(atom_indices=[], mode=mode).n_interactions == 0
+        assert interactions._atom_relation_offsets is None
+
+
 def test_nonconsecutive_structure_order_duplicates_and_empty(interactions):
     selected = interactions.query(structure_indices=[4, 1, 0, 4, 3])
     columns = selected.to_dict()
