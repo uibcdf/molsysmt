@@ -80,7 +80,10 @@ to the selection; `within_selection` requires every participating atom;
 These names describe the atom-selection boundary, not a molecular boundary.
 For a ring, every constituent atom participates in these tests; a hydrogen bond
 includes its donor, hydrogen and acceptor. Empty atom selections return no
-observations in all three modes.
+observations in all three modes. A whole-trajectory query with all atoms
+or an empty selection can skip building the atom index. For a partial
+selection, the first query can build that index. Supply `structure_indices`
+to restrict the candidate relations to the structures of interest.
 `between_selections(A, B)` requires at least one atom from each disjoint set. With
 `exclusive=True`, every participant atom must belong to `A` or `B`.
 

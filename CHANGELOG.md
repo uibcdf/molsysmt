@@ -86,4 +86,36 @@ individual entries are finalized as the release is cut.
 - Doctest collection no longer shadows re-exported public symbols under
   `--import-mode=importlib` (e.g. `molsysmt.convert`).
 
-[Unreleased]: https://github.com/uibcdf/MolSysMT/compare/main...HEAD
+## [0.26.0] — Documentation review
+
+This source checkpoint identifies the code and examples for the
+documentation review. See the [review scope](devguide/release_1_0_status.md#preparing-the-0260-documentation-review).
+
+### Changed
+
+- MolSysViewer integration uses the development class `molsysviewer.viewer.View`
+  and the form `molsysviewer.View`. See the [viewer requirements](docs/content/user/foundations/support/viewers.md).
+- `msm.select(..., to_syntax=...)` translates supported selection expressions.
+  Structure and atom selections preserve the documented positional semantics.
+- CIF conversion distinguishes data blocks from structures and can return
+  selected blocks or individual models. The native Rust document reader and
+  writer remain experimental.
+- Shared inventory readers replace duplicated PDB and AlphaFold identifier
+  getters. H5MSM and native atom queries use bulk column projections.
+  Interaction queries batch participant membership tests and preserve
+  occurrence order and evaluated coverage.
+
+### Fixed
+
+- Native ID membership matches scalar equality for integer operands without
+  changing the spelling of stored string labels.
+- MDTraj validates multi-field trajectory edits before writing. Both resident
+  forms traverse bond and component rows. AMBER restart readers expose
+  coordinates and optional velocities in selected blocks.
+- CHARMM PSF and CRD composition checks the entire atom correspondence in
+  either input order. SMILES multiplicities retain their declared provenance.
+- PDBQT and ViewerJSON expose stored partial charges in atom order. H5MSM
+  preserves the source bond-column order on round trips.
+
+[Unreleased]: https://git.uibcdf.org/MolI/molsysmt/compare/0.26.0...main
+[0.26.0]: https://git.uibcdf.org/MolI/molsysmt/compare/0.25.0...0.26.0

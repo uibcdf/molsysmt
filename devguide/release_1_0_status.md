@@ -2,6 +2,47 @@
 
 ## Resume from here
 
+### Preparing the 0.26.0 documentation review
+
+The maintainer selected a MolSysMT source tag for reviewing the
+documentation. Use [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
+for the handoff. Start with [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb),
+**Basic usage**. The 1.0 producer agreement and installed qualification
+remain separate.
+
+* **Interaction queries.** [PR #825](https://git.uibcdf.org/MolI/molsysmt/pulls/825)
+  is integrated at `44d1c8675`. The 269 focused tests passed. In 900
+  comparisons, including nested views and repeated and empty selections,
+  the occurrence, relation and coverage arrays matched. The [#824 receipt](https://git.uibcdf.org/MolI/molsysmt/issues/824#issuecomment-22807)
+  includes the small provider control. The separate MolSysViewer
+  measurements cover 22,495 relations. A first partial query still
+  builds the index.
+* **Public signatures.** The comparison with 0.25.0 initially reported
+  39 missing builder getters and three optional additions. The [corrected guard](../devtools/scripts/validate_public_api_stability.py)
+  inspects the exported delegated getters, verifies the two selected axes
+  on builder copies and checks the exact position and default of
+  `pair_minima` under [#821](pending_proposals/steric_pair_minima.md).
+  The rerun had zero unauthorized changes. The combined selection of
+  guard, builder, steric and interaction tests passed 231 cases.
+* **Examples.** Executed copies of the Convert, Get, Select, Iterator and
+  Set notebooks from Basic using the local Jupyter kernel. The first
+  attempt could not open kernel sockets. All five then ran successfully.
+  The [course correction](../docs/content/course/Common_Core/20_The_Specialized_Domains.ipynb)
+  distinguishes query modes from detector scopes and places bond edits
+  in ChemicalStates. The [installation guide](../docs/content/about/installation.md)
+  explains the review environment. The [view contract](../docs/content/user/foundations/support/viewers.md)
+  uses the development class `View`. MolSysViewer 0.26.0 still exposes
+  `MolSysView`.
+* **Source preparation.** Use the [0.25.0 source receipt](shared_development_data.md#available-inputs)
+  as the precedent. Check the actual imported source trees and fresh
+  version stamps. Use PyUnitWizard 0.29.8 for the angular `quantities`
+  examples. The public GitHub mirror still supplies 0.29.7 for the
+  controlled workflow. Record the exact MolSysViewer source and asset
+  used by Sphinx. Run the signature, fast, scientific and full-suite
+  checks and the strict documentation build on the selected commit.
+  Record the Linux and Python scope, optional omissions and any remaining
+  consumer checks before publishing the source tag.
+
 ### Technical handoff on 29 December 2026
 
 The bounded [consolidation pass](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)

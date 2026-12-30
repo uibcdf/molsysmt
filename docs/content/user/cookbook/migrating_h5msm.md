@@ -14,7 +14,7 @@ be encoded in 0.5.
 (cookbook-h5msm-023-exchange)=
 ## Sharing a system with someone using MolSysMT 0.23.0
 
-MolSysMT 0.24.0 development writes H5MSM 1.0 by default. To share a
+MolSysMT 0.26.0 writes H5MSM 1.0 by default. To share a
 representable native system with a 0.23.0 reader, choose a new file and
 request H5MSM 0.5 explicitly.
 

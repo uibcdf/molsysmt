@@ -35,7 +35,7 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Start with the [current engineering priorities](release_1_0_status.md#resume-from-here).
+Start with the [0.26.0 documentation review](release_1_0_status.md#preparing-the-0260-documentation-review).
 Use the [pre-1.0 consolidation phase](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
 to decide which implementations to share and which direct paths to keep.
 The [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026)

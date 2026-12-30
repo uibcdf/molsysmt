@@ -24,8 +24,12 @@ empty coverage, validation and consumer migration under uibcdf/molsysmt#346.
 
 Explicit structure selections constrain relation candidates before atom or type
 membership tests. They preserve requested nonconsecutive structure order, remove
-duplicate structure requests and retain parallel observations. Trajectory-wide atom
-queries continue to use optional postings rather than scanning dense atom pairs.
+duplicate structure requests and retain parallel observations. Full and empty
+atom selections need no atom index. For a partial trajectory-wide selection,
+postings identify candidate relations. The resident result tests membership
+in a batch and reduces it over each relation's participant span. A scoped
+query gathers only the spans of the selected candidates. This keeps the
+original observation order and avoids scanning dense atom pairs.
 
 `Interactions.to_page(offset=0, limit=50, max_participant_atoms=10000)` exposes the
 experimental typed `molsysmt.interactions.page@1` inspection boundary. The page

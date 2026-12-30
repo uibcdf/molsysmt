@@ -49,6 +49,8 @@ assert columns["evaluated_structure_indices"].tolist() == [3, 1, 0]
 ring_between = interactions.between_selections([3, 4, 5], [6, 7, 8], exclusive=True)
 assert ring_between.n_interactions == 1
 assert interactions.query(atom_indices=[3], mode="across_selection_boundary").n_interactions == 1
+assert interactions.query(atom_indices=[], mode="within_selection").n_interactions == 0
+assert interactions.query(atom_indices=range(9), mode="across_selection_boundary").n_interactions == 0
 
 columns = msm.convert(interactions, to_form="molsysmt.InteractionsDict")
 reconstructed = msm.convert(columns, to_form="molsysmt.Interactions")

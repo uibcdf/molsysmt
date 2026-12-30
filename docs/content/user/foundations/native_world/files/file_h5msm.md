@@ -9,7 +9,7 @@
 
 The `h5msm` file format provides an efficient, portable, and versioned binary persistence format built on top of HDF5 (`h5py`). It is designed to store complex molecular topologies, chemical states, 3D coordinate structure series, and sparse interaction analyses in a single file with explicit precision and unit definitions. Nonempty molecular mechanics is outside schema 0.5.
 
-In MolSysMT 0.24.0 development, ordinary public writes use **schema 1.0**,
+In MolSysMT 0.26.0, ordinary public writes use **schema 1.0**,
 including stored molecular mechanics. For a MolSysMT 0.23.0 reader, request
 an explicit 0.5 export and check its layer support using the
 {ref}`exchange recipe <cookbook-h5msm-023-exchange>`.
