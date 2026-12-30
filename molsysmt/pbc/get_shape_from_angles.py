@@ -7,7 +7,7 @@ from molsysmt._private.argdigest import arg_digest
 @arg_digest()
 def get_shape_from_angles(box_angles, skip_digestion=False):
     """
-    Determining box shape from its angles.
+    Classifying a box by its mean angles across structures.
 
 
     Parameters
@@ -19,8 +19,15 @@ def get_shape_from_angles(box_angles, skip_digestion=False):
 
     Returns
     -------
-    str
-        Box shape label inferred from the angles.
+    str or None
+        One angle-based label for the input, or None for absent angles.
+
+    Notes
+    -----
+    The mean of each angle is compared with the standard angular signatures.
+    Three mean right angles give ``'cubic'``, even for unequal edge lengths
+    or when individual structures have different angles. Inspect each
+    structure's lengths and angles to identify its geometry.
 
     Examples
     --------

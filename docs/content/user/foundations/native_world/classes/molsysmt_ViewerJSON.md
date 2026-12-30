@@ -89,6 +89,10 @@ zero remains a measurement. Native recovery rejects incomplete rows, uneven
 atom columns and time or box series that cover only part of the requested
 structures. Empty optional columns represent absent observations.
 
+Use `msm.get(payload, partial_charge=True)` to read the optional charge
+column in atom order. A zero is a recorded value. An unknown entry is
+`None`. The returned list is independent of the document.
+
 Use `msm.get(payload, time=True, box=True)` to read the two series. To
 change a standalone payload, call `msm.set` with atom labels, positions,
 time or box vectors. Select distinct destinations. Create or clear time

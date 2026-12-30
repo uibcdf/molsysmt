@@ -4,7 +4,7 @@ from molsysmt._private.argdigest import arg_digest
 @arg_digest()
 def get_shape_from_box(box, skip_digestion=False):
     """
-    Inferring the box shape from its matrix.
+    Classifying box matrices by their mean cell angles.
 
 
     Parameters
@@ -17,7 +17,15 @@ def get_shape_from_box(box, skip_digestion=False):
     Returns
     -------
     str or None
-        Shape label inferred from the box angles, or `None` if no box.
+        One angle-based label for the input, or None if no box.
+
+    Notes
+    -----
+    This applies ``get_shape_from_angles`` to the angles of all supplied
+    structures. The label ``'cubic'`` indicates three mean right angles.
+    For example, a box with orthogonal edges of 2, 3 and 4 nm receives
+    that label. Use ``get_lengths_from_box`` and ``get_angles_from_box``
+    to inspect the geometry of each structure.
 
     Examples
     --------

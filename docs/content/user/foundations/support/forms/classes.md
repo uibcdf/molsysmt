@@ -114,6 +114,11 @@ Extracting a subset of a `SeqRecord` would require remapping annotations
 and features, so extraction and conversion require the complete record.
 Export to FASTA or PIR requires defined letters throughout the output.
 
+An `openmm.AmberInpcrdFile` exposes coordinates, optional velocities and
+a possible cell. Its one structure has position zero. Check
+`msm.has_attribute(reader, "velocities")` before requesting velocity
+blocks. See {ref}`Tutorial_Form_openmm_AmberInpcrdFile`.
+
 An `openmm.AmberPrmtopFile` can carry a molecule partition beyond the
 chain labels in `reader.topology`. Pass the reader itself to
 {func}`molsysmt.basic.convert` to retain this information.
@@ -143,6 +148,11 @@ coordinate structures. To extract a protein sequence from an MDTraj topology,
 select atoms in the groups of interest. Each selected group contributes once
 in source order. Water and ions contribute no letters. See
 {ref}`Tutorial_Form_mdtraj_Topology`.
+
+Both resident MDTraj forms support bond and component rows in
+`msm.Iterator`. Only a trajectory supplies structure blocks. When editing
+several fields of one trajectory, MolSysMT validates the entire request
+before updating serials on the shared topology or changing geometry.
 
 MDTraj–ParmEd trajectory conversion preserves the selected coordinate structures
 and available periodic cells. Atom subsets retain source order; explicit structure

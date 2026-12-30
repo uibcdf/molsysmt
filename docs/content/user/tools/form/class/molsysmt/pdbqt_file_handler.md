@@ -57,6 +57,11 @@ honored. B factors carry area units. Partial charges are stored values in
 units of elementary charge; AutoDock labels remain `atom_ff_type`, separate
 from chemical element symbols in `atom_type`.
 
+A system query such as `msm.get(handler, coordinates=True, b_factor=True,
+partial_charge=True, atom_ff_type=True)` reads all atoms in source order.
+The structure selection applies to coordinates and B factors. The charge
+and AutoDock type each appear once per atom.
+
 ## Iterating through the form classes
 
 The three adapters expose `StructuresIterator` in their own `iterators.py`:

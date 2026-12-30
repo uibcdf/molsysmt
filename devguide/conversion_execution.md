@@ -5,6 +5,32 @@ conversion fidelity and scientific accuracy are distinct claims.
 
 ## Comparing conversion and access coverage
 
+At [67cffcc13](https://git.uibcdf.org/MolI/molsysmt/commit/67cffcc13029a7bbff6b7d5ce56d109525c67303)
+the combined report for `resident-files-v54` lists 584 assigned directions
+of 602. Of the 228 external nonidentity directions, 166 have a native
+alternative and 159 have assigned cases for the direct route and both
+native legs. The [unassigned directions](#uniprot-and-alphafold-identifiers-on-28-december-2026)
+remain 15 PyTraj, two CuPy and the tested AlphaFold DB FASTA refusal.
+Keep PyTraj deferred. Resume CuPy with a compatible provider and device.
+
+The 99 forms have 4,005 read declarations, including 1,479 through a
+conversion alone and 245 with partial element coverage. There are 541
+candidate setters, 55 inventory cursors and 60 structure cursors. For the
+91 forms with all outgoing directions assigned, the counts are 3,611
+declarations, 203 partial, 333 setters, 50 inventory and 55 structure
+cursors. These are static routes. See the [execution controls](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-mdtraj-and-system-queries-on-29-december-2026).
+
+Of the remaining system-level gaps, [XYZ](../tests/form/XYZ/test_public_coordinate_delivery.py)
+requires an explicit atom query. CuPy and PyTraj lack a local provider.
+The [entry readers](../molsysmt/form/_structure_entry.py) declare the
+catalogue field but report partial charges absent for PDB and AlphaFold IDs.
+The other gaps concern individual element levels. A coordinate-only record
+does not define groups or chains. An isolated topology cannot assign
+chemical components. Keep the [level review](forms_and_conversions.md#four-checks-per-form)
+under #29 for documented levels with missing evidence.
+
+### Previous inventory
+
 The [29 December ParmEd check](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#parmed-access-on-29-december-2026)
 used `resident-files-v54`. Across 99 forms, 584 of 602 directions
 had assigned cases. The 91 forms with every outgoing direction assigned

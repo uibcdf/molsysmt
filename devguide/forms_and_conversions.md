@@ -131,8 +131,12 @@ distinguish serial edits on the shared topology from trajectory edits.
 Select distinct destinations for writes. Convert units before assigning
 float32 positions or times in ps. Preserve the clock's fractional part.
 Check the round trip through lengths and angles before assigning a cell.
-Creating or removing cells requires the entire structure axis. Inventory
-iteration snapshots its selected fields. Coordinate blocks read from the
+Creating or removing cells requires the entire structure axis. On one
+trajectory, prepare all fields before publishing any edit. A rejected
+cell leaves shared serials, positions, times and RMSD traces intact.
+Both forms use the same inventory cursor. It snapshots its selected
+fields, including repeated bond pairs and component memberships.
+Inventory predicates request an empty structure axis. Coordinate blocks read from the
 live trajectory, so keep the input stable until traversal ends. All
 implicit structure indices are generated one block at a time. The
 `mdtraj.Trajectory` output route converts a fresh object for each block,
@@ -236,8 +240,11 @@ cells, B factors and working atom assignments. Compare
 on the two-copy input. Check cell lengths separately from `box_shape`,
 which currently classifies mean angles only. The existing
 [add-on contract](../tests/molsysviewer_molsysmt/test_pbc_tools.py)
-includes this convention. Review the treatment of unequal lengths and
-mixed shapes in PBC and the add-on together before changing the label.
+includes this convention. Retain it for 1.0. Three mean right angles yield
+`cubic`, including for the 2 × 3 × 4 nm orthogonal cell and for two
+structures with compensating deviations from right angles. Inspect the
+lengths and angles of each structure to determine its geometry. A change
+to the label requires a separate decision with MolSysViewer.
 
 A complete reader copy keeps independent templates where supplied.
 Project to a different form for atom subsets. A plain ParmEd Structure
@@ -248,6 +255,16 @@ cells after construction. Preserve order and repeats on the structure axis.
 An empty structure selection drops both fields. Record original positions
 and effective pair defaults. A rebuilt topology cannot recover original
 include files, molecule declarations or the original parameterization recipe.
+
+### Reading AMBER INPCRD records
+
+The [restart control](../tests/form/file_inpcrd/test_getters.py)
+compares both a path and an OpenMM reader against the original positions,
+velocities and box. Position zero is the single stored structure.
+The path opens once per cursor. The selected atoms, including repetitions,
+apply to both particle arrays. Presence checks distinguish optional fields
+from their declarations. An absent velocity array returns None on read.
+Keep the restart record separate from its molecular topology.
 
 ### Reading AMBER MDCRD records
 
@@ -2410,6 +2427,11 @@ area boundaries explicitly use angstrom and angstrom squared through PyUnitWizar
 AutoDock labels decode to chemical element `atom_type`; they remain separate
 `atom_ff_type` data. Formal charges and aromaticity are not inferred.
 
+For a path, text or open handler, a system query returns one stored charge
+and AutoDock label per source atom. Coordinates and B factors follow the
+requested structure positions. The [controls](../tests/form/file_pdbqt/test_native_contract.py)
+use nonconsecutive serials to distinguish file order from label order.
+
 Only the explicit `read_hydrated_poses` file and text readers accept
 generated `W` rows. Validate the original ligand grammar and unique
 serials before removing any row. Check the complete physical ensemble
@@ -2633,6 +2655,8 @@ exercise the following boundaries independently.
   inconsistent atom columns, malformed coordinate rows and a time or
   box series covering only some selected structures. A request for
   zero rows of a populated field retains its trailing dimensions.
+  A ViewerJSON system query for `partial_charge` returns a detached list
+  in atom order, preserving zeros and missing entries.
 * **Editing.** On standalone ViewerJSON, `msm.set` validates all requested
   changes to atom IDs, names, coordinates, time and box before committing
   any. Require distinct destinations. Create or clear optional series

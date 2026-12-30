@@ -14,8 +14,8 @@ NumPy array, its lengths are in nanometers. See
 | [Crystal symmetry and neighbors](crystal_neighbors.md) | Reading crystallographic operations and mapping neighboring images |
 | [Get lengths and angles from box](get_lengths_and_angles_from_box.ipynb) | Getting the lengths and angles of a PBC box |
 | [Get lengths from box](get_lengths_from_box.ipynb) | Getting the lengths of a PBC box |
-| [Get shape from angles](get_shape_from_angles.ipynb) | Getting the shape of a PBC box defined by its angles |
-| [Get shape from box](get_shape_from_box.ipynb) | Getting the shape of a PBC box |
+| [Get shape from angles](get_shape_from_angles.ipynb) | Classifying the mean angles across structures |
+| [Get shape from box](get_shape_from_box.ipynb) | Classifying the mean angles derived from box vectors |
 | [Get volume from box](get_volume_from_box.ipynb) | Getting the volume of a PBC box |
 | [Get volume from lengths and angles](get_volume_from_lengths_and_angles.ipynb) | Getting the volume of a PBC box defined by its lengths and angles |
 | [Has PBC](has_pbc.ipynb) | Checking if a molecular system has PBC |

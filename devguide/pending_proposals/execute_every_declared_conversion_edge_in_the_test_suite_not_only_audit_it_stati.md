@@ -2342,3 +2342,65 @@ python -B -m pytest --receptor=llm -q -m "not network" tests/form/parmed_Structu
     molsysmt/form/parmed_Structure/get_mechanical_attributes.py \
     molsysmt/form/parmed_Structure/get_structural_attributes.py
 ```
+
+## Resident MDTraj and system queries on 29 December 2026
+
+[MDTraj 1.11.2](https://git.uibcdf.org/MolI/molsysmt/commit/887a2d001012670afaf11656c11346339717d0ce)
+uses one inventory cursor for both resident forms. On two waters, the
+[raw bond pairs](../../tests/form/mdtraj_Topology/test_inventory_values.py)
+follow positions `[3, 1, 3, 0]`. The component rows for `[1, 0, 1]`
+give the second water, the first and the second again. Individual
+getters, grouped queries and blocks agree. The 52 topology and 61
+trajectory declarations have routes on every listed level. An
+inventory predicate requests zero structures.
+
+The [five-structure control](../../tests/form/mdtraj_Trajectory/test_resident_access.py)
+first rejected a rotated cell after changing the time. The revised
+assignment validates every field on one trajectory before publishing
+changes. The invalid call preserves the XYZ buffer, time, cell, serials
+and RMSD traces. A valid call updates the shared topology and selected
+positions and invalidates those traces. Retain the [direct pose exports](../../tests/conversion_truth/test_resident_sequence_and_pose_exports.py)
+and the [measured route decisions](../release_1_0_status.md#inventory-and-first-route-decisions).
+
+[AMBER and PDBQT](https://git.uibcdf.org/MolI/molsysmt/commit/a3503ac66de132a881dc8905b89738492e7e481b)
+now deliver the stored arrays on the system axis. The [restart fixture](../../tests/form/file_inpcrd/test_getters.py)
+uses three atoms first without velocities or cell and then with both.
+The source path and OpenMM reader preserve `[2, 0, 2]` on both particle
+arrays and `[0, 0, 0]` in two blocks. Each path cursor opens the restart
+once. An empty structure selection yields no blocks. The [PDBQT controls](../../tests/form/file_pdbqt/test_native_contract.py)
+compare written values with serials 17, 3, 45 and 90 on the path, text
+and handler. The charge and AutoDock arrays remain one value per atom.
+Positions and B factors repeat with the selected structure.
+
+[ViewerJSON](https://git.uibcdf.org/MolI/molsysmt/commit/67cffcc13029a7bbff6b7d5ce56d109525c67303)
+preserves the optional charge column on a [system query](../../tests/form/molsysmt_ViewerJSON/test_graphics_routes.py)
+including zero and None. Editing the returned list leaves the payload
+unchanged. The [PBC control](../../tests/molsysviewer_molsysmt/test_pbc_tools.py)
+confirms that `cubic` classifies mean angles, including for unequal lengths
+and mixed structures. Use the stored vectors for geometry.
+
+Linux, Python 3.14.10, PyUnitWizard 0.29.8 and an isolated Recorda
+source at `90017534c0d4019111f143f5b25c0301a901bb5a`. The five runs
+below use `python -B -m pytest --receptor=llm -q -m "not network"`.
+Deduplicating JUnit class and case names gives 2,686 passing nodes.
+One PyTraj and eleven Vina nodes skipped. These are focused checks on
+successive revisions. The first run preceded the extra selection test.
+After moving the new OpenMM getters before the adapter export list,
+the initially failing restart test passed individually and in both
+subsequent runs.
+
+| Scope | Passed | Skipped |
+| --- | ---: | ---: |
+| Both MDTraj forms and selection | 1,272 | 0 |
+| MDTraj, access, conversions and doctests | 792 | 1 |
+| Box classification, add-on, CHARMM, physchem and doctests | 125 | 0 |
+| Restart, PDBQT and shared access | 938 | 11 |
+| Graphics, provider regressions and adapter checks | 347 | 0 |
+
+```bash
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/mdtraj_Trajectory tests/form/mdtraj_Topology tests/basic/select --tb=short
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/mdtraj_Trajectory/test_resident_access.py tests/form/mdtraj_Topology/test_inventory_values.py tests/form/test_parent_bond_queries.py tests/form/test_unavailable_iterator_diagnostics.py tests/basic/get tests/basic/iterator tests/basic/test_set_contracts.py tests/basic/test_recorda_call_provenance.py tests/conversion_truth/test_declared_native_edges.py tests/conversion_truth/test_resident_mdtraj_labels.py tests/conversion_truth/test_resident_sequence_and_pose_exports.py devtools/tests/test_form_consolidation.py devtools/tests/test_validate_form_adapters.py --doctest-modules molsysmt/basic/set.py molsysmt/basic/iterator.py --tb=short
+python -B -m pytest --receptor=llm -q -m "not network" tests/scientific_truth/pbc/test_box_classification.py tests/molsysviewer_molsysmt/test_pbc_tools.py tests/form/parmed_GromacsTopologyFile/test_reader_fields.py tests/basic/convert/mult_to_one/test_charmm_psf_crd.py tests/form/file_crd/test_card_access.py tests/physchem/test_reference_provenance.py tests/physchem/test_collantes_legacy_contract.py --doctest-modules molsysmt/pbc/get_shape_from_box.py molsysmt/pbc/get_shape_from_angles.py --tb=short
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/file_inpcrd tests/form/test_coordinate_only_atom_indices.py tests/form/test_unavailable_iterator_diagnostics.py tests/native/test_pdbqt_file_handler.py tests/form/file_pdbqt tests/basic/test_recorda_call_provenance.py tests/basic/get tests/basic/iterator tests/form/XYZ/test_public_coordinate_delivery.py tests/basic/convert/mult_to_one/test_charmm_psf_crd.py devtools/tests/test_form_consolidation.py devtools/tests/test_validate_form_adapters.py --doctest-modules molsysmt/basic/iterator.py molsysmt/basic/get.py --tb=short
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/molsysmt_ViewerJSON tests/basic/test_declarative_access.py tests/form/XYZ/test_public_coordinate_delivery.py tests/form/file_inpcrd/test_getters.py tests/form/file_pdbqt/test_native_contract.py tests/form/mdtraj_Trajectory/test_resident_access.py tests/form/mdtraj_Topology/test_inventory_values.py tests/basic/test_recorda_call_provenance.py devtools/tests/test_form_consolidation.py devtools/tests/test_validate_form_adapters.py --tb=short
+```

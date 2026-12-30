@@ -373,6 +373,11 @@ assert a.xyz.shape == (2, 2, 3) and b.xyz.shape == (1, 2, 3)
 assert (a.xyz[0] == traj.xyz[2, [1, 3]]).all()
 msm.set(b, time="0 ps")
 assert a.time[0] == traj.time[2] == 1.25
+
+pairs = list(msm.Iterator(traj.topology, element="bond", selection=[1, 0, 1],
+                          bonded_atom_pairs=True, chunk=2))
+expected = msm.get(traj, element="bond", selection=[1, 0], bonded_atom_pairs=True)
+assert pairs == [expected, [expected[0]]]
 ```
 
 Coordinate blocks retain all three requested columns. Each trajectory
@@ -381,7 +386,12 @@ destination once. A coordinate assignment uses every combination of
 selected structures and atoms. A cell assignment must survive conversion
 to MDTraj lengths and angles with its orientation intact. Use lower-triangular
 vectors with positive diagonal entries. Create or clear the box on the
-complete structure axis.
+complete structure axis. With several edits to one trajectory, an invalid
+cell also prevents the time or serial edits in the same call.
+
+The bond iterator returns one pair per selected occurrence, including the
+repeated bond. To read the atoms of each connected component, use
+`element="component", atom_index=True` on the trajectory or its topology.
 
 ## Reading two structures from MDTraj HDF5
 

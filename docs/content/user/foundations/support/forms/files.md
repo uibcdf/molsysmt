@@ -151,7 +151,9 @@ returns positions on the source coordinate-file axis. A selection such as
 `[2, 0, 2]` retains that order and repetition without renumbering. An index-only
 query uses header metadata without loading coordinates. These positions do not
 provide atom IDs, names, groups, bonds or chemical assignments; those require
-a compatible topology. See {ref}`Tutorial_Form_file_inpcrd`.
+a compatible topology. Use `msm.Iterator(path, coordinates=True)` for
+the single stored structure. Request velocities and the cell only when
+present. The iterator reads the record once. See {ref}`Tutorial_Form_file_inpcrd`.
 
 FASTA and PIR record axes use zero-based chain, molecule and entity indices. Source record
 IDs are string labels, independent of their positions. Index queries preserve

@@ -2,10 +2,9 @@
 
 **Role:** operational completion plan under uibcdf/molsysmt#334.
 **Accepted objective:** maintainer decision of 2026-11-12.
-**State on 28 December 2026.** Both reviews remain paused. Complete
-[architectural simplification and consolidation](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
-within technical preparation. Include the decisions for direct and native
-paths and the evidence for reads, edits and iterators in the handoff.
+**State on 29 December 2026.** The [technical handoff](release_1_0_status.md#technical-handoff-on-29-december-2026)
+records the route decisions and evidence for reads, edits and iterators.
+Both reviews remain paused pending the maintainer's decision.
 On resumption, review MolSysMT content before agreeing the final producers.
 The [current checkpoint](release_1_0_status.md#resume-from-here) owns the
 schedule. The original checklist below still describes final qualification.

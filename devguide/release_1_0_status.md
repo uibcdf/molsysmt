@@ -2,21 +2,59 @@
 
 ## Resume from here
 
+### Technical handoff on 29 December 2026
+
+The bounded [consolidation pass](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
+is complete. The maintainer can resume the editorial walkthrough at
+[Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb),
+**Basic usage**. Keep [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49)
+paused for that decision. The final MolSysViewer agreement, installed
+qualification and full suite follow the documentation review.
+
+The [access and conversion record](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-mdtraj-and-system-queries-on-29-december-2026)
+links the provider arrays, direct and public routes and negative controls.
+At `67cffcc13`, the [combined inventory](conversion_execution.md#comparing-conversion-and-access-coverage)
+counts 4,005 declarations across 99 forms. The five overlapping focused
+runs cover 2,686 distinct passing nodes. PyTraj and Vina account for the
+12 optional skips. The individual runs cover different checkpoints.
+
+| Area | Decision for the editorial review |
+| --- | --- |
+| Native inventory, attached domains and dictionaries | Keep the [domain boundaries](#native-access-on-29-december-2026) and [staged dictionary writes](forms_and_conversions.md#preserving-staged-builder-data). Component membership belongs to ChemicalStates. Preserve the explicit refusals on standalone Topology. |
+| Deposited structures, identifiers, sequences and graphics | Retain [the identifier routes](conversion_execution.md#uniprot-and-alphafold-identifiers-on-28-december-2026) for sequence, assembly and entry data. Preserve the [graphics contract](forms_and_conversions.md#resident-graphics-forms) for selected atom order, missing charges and detached edits. Preserve raw records when a native projection would combine them. |
+| Resident providers and files | Keep [the measured MDTraj routes](#inventory-and-first-route-decisions) and [GROMACS topology readers](#parsed-gromacs-topologies-on-27-december-2026). Use a shared MDTraj inventory cursor and validate all fields before editing one trajectory. Retain the [MDAnalysis](#mdanalysis-local-positions-on-29-december-2026) and [ParmEd](#parmed-access-on-29-december-2026) axis rules. Keep the [AMBER](forms_and_conversions.md#reading-amber-inpcrd-records) and [PDBQT](forms_and_conversions.md#native-autodock4-pdbqt-subset) limits explicit. |
+| Scientific interpretation | Preserve [the mean-angle label](../tests/molsysviewer_molsysmt/test_pbc_tools.py) and read individual lengths and angles for cell geometry. Use the [evidence matrix](scientific_evidence_matrix.md) for scientific claims. The [ISA convention](pending_bugs/physchem_surface_area_unit_contract.md) remains provisional. [ECI](pending_bugs/collantes_eci_charge_semantics.md) is a polarity descriptor. Keep unverified historical assignments under [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764) pending the original units and atom maps. |
+
+The [admitted profiles](#first-closure-checkpoint-under-forgejo-49)
+retain their dated evidence. [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29)
+owns the remaining catalogue checks and any newly reported data loss.
+The 245 partial declarations span 44 forms. The static count includes
+element levels without a corresponding source axis. The [inventory notes](conversion_execution.md#comparing-conversion-and-access-coverage)
+identify the remaining system cases. Keep each unmeasured direct route
+until a replacement demonstrates fidelity, cost and resource ownership.
+
+Forgejo showed 120 open issues and one PR at the handoff. The three 1.0
+issues are [#42](https://git.uibcdf.org/MolI/molsysmt/issues/42),
+[#43](https://git.uibcdf.org/MolI/molsysmt/issues/43) and #49. Keep the
+installed interaction and chemical-state checks with the final producers.
+The larger [#783](pending_bugs/charmm_psf_crd_composition.md) input needs
+MembraneMT reception. The bundled control passed. Defer [PR #765](https://git.uibcdf.org/MolI/molsysmt/pulls/765)
+until a workflow demonstrates a net gain. MolSysViewer opened
+[#824](https://git.uibcdf.org/MolI/molsysmt/issues/824) for a separate
+performance control on `Interactions.query` with
+`mode="within_selection"`. Reopen the technical pass for a reproduced
+integrity defect in the admitted scope.
+
+The 15 fast gates passed. The docstring check covered 309 public
+functions. The 14 edited notebooks retain their code and outputs. The
+[resident MDTraj recipe](../docs/content/user/cookbook/delivering_coordinates.md#editing-and-iterating-a-resident-mdtraj-trajectory)
+ran against the bundled pentalanine file, including the repeated bond pair.
+
 ### Consolidation on 29 December 2026
 
-**Active phase.** [Architectural simplification and consolidation](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
-is in progress under [#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
-The inventory and a first comparison are complete. Per-family verification
-and implementation decisions remain open. No F4 credit or release approval
-follows from these results. Keep the editorial walkthrough and final
-MolSysViewer agreement paused.
-
-**Next batch.** Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
-under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with the
-resident MDTraj trajectory and topology. Compare graph rows, selected
-structure order and edits with the corresponding native domains.
-Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
-between batches.
+The earlier 29 December checkpoints below precede the
+[final access batch](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-mdtraj-and-system-queries-on-29-december-2026).
+They record the inputs for the [technical handoff](#technical-handoff-on-29-december-2026).
 
 #### Plane sections on 29 December 2026
 

@@ -45,6 +45,13 @@ payload and its supported profile. See {ref}`Tutorial_Get_form`.
 
 ## Reading explicit data
 
+Use `msm.get(source, partial_charge=True, atom_ff_type=True)` on a PDBQT
+path, explicit text or open handler. Both arrays follow source atom order.
+The first contains the written charges in elementary charge units. The
+second contains the AutoDock labels. For repeated poses, select structures
+when reading positions and B factors. The two mechanical arrays remain
+one value per source atom.
+
 If you already have a prepared source and only need new geometry, use the
 {ref}`mapped coordinate projection <Tutorial_Project_Prepared_PDBQT>` through
 the file/text adapter or `PDBQTFileHandler.project_coordinates()`. It preserves
