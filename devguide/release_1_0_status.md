@@ -11,16 +11,38 @@ and implementation decisions remain open. No F4 credit or release approval
 follows from these results. Keep the editorial walkthrough and final
 MolSysViewer agreement paused.
 
-**Next batch.** Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
-under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). Start with
-the two [ParmEd Structure iterators](../molsysmt/form/parmed_Structure/iterators.py)
-that currently refuse traversal. Compare with the
-[GROMACS topology adapter](../molsysmt/form/parmed_GromacsTopologyFile/iterators.py)
-before sharing any code. Check parent rows, retained connectivity, absent
-coordinates and reordered structures. Continue to check conversion fidelity
-and edit support independently.
+**Next batch.** Review the [MembraneMT request](https://git.uibcdf.org/MolI/molsysmt/issues/823)
+with the consumer. Its local estimator samples a finite parallelogram
+parallel to the first two cell vectors. For an oblique plane, agree on
+the finite sampling domain and periodic image convention before defining
+the public result. Check a half-radius offset, a duplicate across two
+seams, an empty plane and refinement. Keep leaflet placement and lipid
+counts in MembraneMT.
+
+Continue the [four checks per form](forms_and_conversions.md#four-checks-per-form)
+under [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29) with the
+resident MDTraj trajectory and topology. Compare graph rows, selected
+structure order and edits with the corresponding native domains.
 Revisit [incoming requests](#engineering-priorities-after-the-audit-on-27-december-2026)
 between batches.
+
+#### ParmEd access on 29 December 2026
+
+Both ParmEd adapters now support inventory and coordinate iteration.
+The [ParmEd checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#parmed-access-on-29-december-2026)
+cover repeated positions, retained bonds, optional chemistry, read-only
+sources and live coordinates after an edit. All 69 declarations per
+adapter have routes on their declared axes. The combined inventory counts
+4,005 declarations across 99 forms, 256 with partial element coverage.
+There are 541 setter candidates, 55 inventory and 58 structural iterator
+candidates. The execution profile assigns 584 of 602 direct directions.
+Two overlapping offline runs passed 1,586 distinct tests and doctests.
+Amber LEaP and PyTraj were unavailable for 48 and one cases respectively.
+
+The [PyUnitWizard 0.29.8 receipt](https://git.uibcdf.org/MolI/molsysmt/issues/26#issuecomment-22696)
+reports the fix for the affected unit conversions in Forgejo. Keep the
+[local checks](pending_proposals/adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md#periodic-box-inputs-on-29-december-2026)
+on the adoption path.
 
 #### MDAnalysis local positions on 29 December 2026
 
@@ -29,7 +51,7 @@ recovered local AtomGroup positions in selections, inventory rows and
 structure chunks. A source without bonds or charges no longer produces
 one isolated component per atom. Across three overlapping offline runs,
 1,829 distinct tests and doctests passed. PyTraj remains on hold.
-The combined inventory now has 3,988 read declarations, 257 with partial
+That inventory had 3,988 read declarations, 257 with partial
 element coverage, 541 candidate setters and 54 inventory and 57 structure
 iterator candidates. Of 602 conversion directions, 584 have assigned cases.
 

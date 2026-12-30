@@ -152,6 +152,13 @@ These bridges do not parameterize the system. See {ref}`Cookbook_Form_Teleportat
 for an executable example and {ref}`Tutorial_Form_parmed_Structure` for the
 ParmEd adapter scope.
 
+For an in-memory ParmEd structure, `msm.Iterator` reads selected atom,
+group, component, molecule, chain, entity and bond rows. A coordinate
+block keeps repeated positions. A native MolSys block retains each atom
+once, in source order. The parsed GROMACS topology can also supply
+separate molecule occurrences from its templates. See
+{ref}`Tutorial_Form_parmed_GromacsTopologyFile`.
+
 Independent copying and subsetting of `MDAnalysis.Universe` and `MDAnalysis.AtomGroup`
 preserve represented source data. This includes atom labels and formal charges,
 numerical bond orders, long or unknown stored bond type labels and per-bond guessed

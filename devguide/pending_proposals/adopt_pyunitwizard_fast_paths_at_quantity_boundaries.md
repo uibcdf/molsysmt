@@ -21,6 +21,14 @@ are covered. Classification of the remaining boundaries is pending.
 
 ## Periodic box inputs on 29 December 2026
 
+The [provider receipt](https://git.uibcdf.org/MolI/molsysmt/issues/26#issuecomment-22696)
+announces PyUnitWizard 0.29.8 at `45f60c0c8` in Forgejo. See the
+[source and wheel checks](https://git.uibcdf.org/MolI/pyunitwizard/issues/118#issuecomment-22656)
+for the angle array and six MolSysMT boundaries on `950998d1e`.
+The suite minimum remains 0.29.7. For the affected conversions verify
+0.29.8 or later in the active environment. Repeat the local controls
+against the exact source before changing the controlled dependency.
+
 [Forgejo #26](https://git.uibcdf.org/MolI/molsysmt/issues/26#issuecomment-22008)
 prompted two independent checks.
 

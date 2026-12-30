@@ -5,11 +5,11 @@ conversion fidelity and scientific accuracy are distinct claims.
 
 ## Comparing conversion and access coverage
 
-The [29 December MDAnalysis check](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-local-positions-on-29-december-2026)
+The [29 December ParmEd check](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#parmed-access-on-29-december-2026)
 used `resident-files-v54`. Across 99 forms, 584 of 602 directions
 had assigned cases. The 91 forms with every outgoing direction assigned
-still accounted for 3,594 read declarations, 333 candidate setters and
-49 inventory and 52 structure iterator candidates. Each needs its own
+still accounted for 3,611 read declarations, 333 candidate setters and
+50 inventory and 53 structure iterator candidates. Each needs its own
 access checks. The [18 remaining directions](#uniprot-and-alphafold-identifiers-on-28-december-2026)
 include the AlphaFold DB to FASTA refusal.
 

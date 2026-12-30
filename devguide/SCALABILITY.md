@@ -197,6 +197,20 @@ dictionary need separate accounting. This contract concerns attribute
 iteration. It does not extend the set of operations admitted by
 `ChunkedExecutor`. See the [file-backed and in-memory checks](../tests/form/MDAnalysis_Universe/test_structural_contract.py).
 
+## ParmEd inventory and structure iteration
+
+Both ParmEd forms read inventory fields once, including retained bond
+and component rows. For coordinates, the iterator gathers the requested
+structure and atom positions together. The [reader controls](../tests/form/parmed_Structure/test_inventory_iteration.py)
+verify repeated positions, a short final block and a shared or per-structure
+cell. A cell alone also supplies a structure axis. An absent coordinate
+series cannot satisfy a coordinate request.
+
+ParmEd holds its trajectory in memory. Each read checks the live atom
+positions against the stored first structure. Allow for this atom-sized
+check, provider storage and the selected output. A native MolSys block
+uses unique source atoms and retains the requested structure order.
+
 ## Local PDB iteration
 
 Opening a public iterator on a PDB path, gzip PDB path or native handler

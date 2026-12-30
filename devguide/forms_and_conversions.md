@@ -2961,6 +2961,22 @@ conversions retain their existing scope.
 
 ### ParmEd structural projections
 
+Both ParmEd forms expose element symbols as `atom_type` and assigned
+force-field labels as `atom_ff_type`. The [inventory and structure iterators](SCALABILITY.md#parmed-inventory-and-structure-iteration)
+use the same retained graph as the native projection. Use
+`element="bond", bonded_atom_pairs=True` to inspect both endpoints.
+Component and entity rows follow the reconstructed hierarchy. A declared
+component name or type can be absent. The GROMACS reader can recover
+multiple molecule occurrences from its templates. A plain Structure
+uses the available group inventory.
+
+An atom query preserves repeated positions. A native MolSys keeps
+each retained atom once in source order and gathers the requested
+structures directly. A shared cell is broadcast. Distinct cells require
+one row per coordinate structure. A system B-factor query returns the
+atomic column on the selected structure axis. Both providers reject
+edits of names, partial charges and coordinates through `set`.
+
 Ordinary `parmed.Structure` to MolSys conversion carries working partial
 charges and atom force-field labels. It imports no effective particle
 table. The [provider inspection](../molsysmt/form/parmed_Structure/_projection.py)

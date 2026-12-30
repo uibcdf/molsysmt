@@ -2274,3 +2274,71 @@ python -B -m pytest --receptor=llm -q -m "not network" tests/form/MDAnalysis_Ato
     tests/_private/argdigest/test_quantity_digesters.py --doctest-modules \
     molsysmt/form/MDAnalysis_Universe/get_structural_attributes.py --tb=short
 ```
+
+## ParmEd access on 29 December 2026
+
+[Implementation](https://git.uibcdf.org/MolI/molsysmt/commit/6ad36f45b26bc50c8370a0b96ea0eafd8cdbd16c)
+for [#29](https://git.uibcdf.org/MolI/molsysmt/issues/29). The original
+`parmed.Structure` cursors rejected the arguments passed by `msm.Iterator`.
+The GROMACS reader could already traverse coordinates and stable inventory.
+Both now use the same inventory cursor, including bond and component rows.
+The [two-copy control](../../tests/form/parmed_Structure/test_inventory_iteration.py)
+checks `[7, 1, 7]` on structures `[2, 0, 2]`. An attribute block retains
+each occurrence. An independent MolSys retains atoms `[1, 7]` and all
+three structure positions. A guarded coordinate array verifies that native
+conversion selects both axes together. Inventory predicates request zero
+coordinate structures.
+
+Both forms expose 69 attributes. The [GROMACS field check](../../tests/form/parmed_GromacsTopologyFile/test_reader_fields.py)
+covers the new entity and component declarations, including missing labels.
+Plain Structure now supplies force-field labels and bond pairs. Both forms
+read B factors on the system axis. When the provider has only a cell, a
+box block is available and coordinates are absent. A mismatched cell count
+raises before returning an apparently valid subset. Edits of atom names,
+charges and coordinates through `set` raise and preserve the source.
+
+The [MOL2 report control](../../tests/form/parmed_Structure/test_file_projections.py)
+checks stored poses after an atom edit. The live pose determines the
+available coordinate structures. The report counts omitted stored poses.
+Availability checks must leave ParmEd's cache intact. The [Recorda tests](../../tests/form/parmed_GromacsTopologyFile/test_resident_readers.py)
+reopen the original molecule occurrence evidence after atom selection.
+
+The exploratory comparison used the [two-copy topology](../../tests/form/parmed_GromacsTopologyFile/data/two_copies.top)
+and its detached Structure. For each inventory field and compatible source
+element, compare `get` with flattened blocks of two using NumPy equality
+and elementary charge units. Omit unavailable values, aggregate atom-level
+`n_atoms` and pair lists, and bond-level `bonded_atoms`. Each form matched
+267 combinations. Each rejected 49 aggregate counts for iteration.
+The combined inventory assigns 584 of 602 conversion directions. The
+[access counts](../conversion_execution.md#comparing-conversion-and-access-coverage)
+describe declared routes.
+
+On Linux x86-64, Python 3.14.10, ParmEd 4.3.1 and isolated Recorda
+source `90017534c`, both selections below passed. The first includes
+the MOL2 regression and the second covers the two provider families and
+the declared native routes. The runs passed 1,106 and 566 cases. JUnit
+class and case names give 1,586 distinct passes. The second run skipped
+48 cases requiring Amber LEaP and one requiring PyTraj.
+
+```bash
+python -B -m pytest --receptor=llm -q -m "not network" \
+    tests/form/parmed_Structure/test_inventory_iteration.py \
+    tests/form/parmed_Structure/test_file_projections.py \
+    tests/form/parmed_GromacsTopologyFile/test_reader_fields.py tests/basic/select \
+    tests/basic/get tests/basic/iterator tests/form/MDAnalysis_AtomGroup \
+    tests/form/MDAnalysis_Universe --doctest-modules molsysmt/basic/get.py \
+    molsysmt/basic/iterator.py --tb=short
+
+python -B -m pytest --receptor=llm -q -m "not network" tests/form/parmed_Structure \
+    tests/form/parmed_GromacsTopologyFile \
+    tests/form/test_unavailable_iterator_diagnostics.py \
+    tests/form/test_parent_bond_queries.py tests/basic/get/test_piped_attributes.py \
+    tests/basic/iterator tests/basic/test_recorda_call_provenance.py \
+    devtools/tests/test_form_consolidation.py devtools/tests/test_validate_form_adapters.py \
+    --tb=short tests/conversion_truth/test_declared_native_edges.py \
+    tests/conversion_truth/test_resident_inventory_coordinates.py \
+    tests/basic/get/test_mixed_mechanical_pipes.py \
+    tests/basic/get/test_tier1_attribute_pipes.py --doctest-modules \
+    molsysmt/form/parmed_Structure/get_mechanical_attributes.py \
+    molsysmt/form/parmed_Structure/get_structural_attributes.py
+```
