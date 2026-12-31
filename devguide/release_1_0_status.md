@@ -74,6 +74,21 @@ position below. The complete suite belongs at the end of the plan.
   [#830](pending_proposals/protein_xtc_correspondence.md) records the
   legacy TPR boundary and outstanding ATLAS correspondence. Retain the
   completeness guard for graph-based donors.
+* `5d574809a` repairs a regression in the CIF file preflight after the
+  getter changes. Four strict ModelCIF cases exposed unwanted chemistry
+  projection warnings. The report now inspects one deposited block
+  without inferring missing bonds. The focused run passed 409 checks.
+* [Native CIF and BinaryCIF](pending_proposals/native_cif_and_binarycif.md#first-native-binarycif-checkpoint-on-31-december-2026)
+  now supports native document I/O and explicit Structures projections.
+  The ten bundled BinaryCIF files passed both readers after rewriting.
+  Keep the ordinary provider in place. Profile increased peak memory
+  with all 4V4Z tables, then remove the intermediate PDBx tables on
+  selected paths and extend native inventory checks. Keep native MolSys
+  export under [#23](https://git.uibcdf.org/MolI/molsysmt/issues/23).
+* `45447cd43` handles the [last PDB connectivity record](archive/resolved_bugs/pdb_terminal_conect.md)
+  for BindingMT #2. The unchanged 3K97 fragment preserves all 23 atoms
+  and 25 declared edges. The 169 focused PDB checks passed, including
+  the required continuation diagnostic for split database references.
 * The only open pull request at this checkpoint was
   [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765). Measure
   discovery and the first scientific operation together before adoption.

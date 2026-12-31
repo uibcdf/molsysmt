@@ -4,7 +4,7 @@ issue: MolI/molsysmt#771
 status: partial
 opened: 2026-12-21
 closed:
-verification: inspected
+verification: measured
 area: [form, convert, performance]
 guard: tests/native/test_cif_file_handler.py::test_repacking_real_cif_preserves_document_and_molecular_data
 normative: devguide/forms_and_conversions.md
@@ -75,6 +75,94 @@ Do not infer a physical interpretation from B values.
    switch before retiring a path.
 
 ## Acceptance evidence
+
+### First native BinaryCIF checkpoint on 31 December 2026
+
+Revisions `b2bae17c7` and `e8fd6f801` add the [column codecs](../../rust/src/bcif/mod.rs)
+and share the [Structures projection](../../molsysmt/form/file_cif/_structures.py)
+with text CIF. The MessagePack envelope uses `rmpv`. Rust decodes
+ByteArray, FixedPoint, IntervalQuantization, RunLength, Delta,
+IntegerPacking and StringArray. The writer emits signed or unsigned
+32-bit integers, 64-bit floats, dictionary strings and optional masks.
+The document API distinguishes literal strings from missing values.
+Repacking preserves the logical data with fresh encodings. Both transports
+support atomic creation, with or without gzip.
+
+The materialized BinaryCIF path limits a category to 16,777,216 rows,
+the document to 67,108,864 declared cells and expanded string data to
+256 MiB. A tag selection skips payload decoding for omitted columns.
+It still materializes the envelope, checks names and counts every
+declared cell. The Python boundary currently builds PDBx tables for
+the requested items. See the [conversion contract](../forms_and_conversions.md#cif-primary-observations)
+for public routing, block and model axes and inspection behavior.
+
+The Linux x86-64 release extension built from `e8fd6f801` had SHA-256
+`2f910d7d5a0fd1db066c0485a58c9fb8e27285fbc730daed209597ebf2d1e86a`.
+The test binary needs `molsysmt/data/xtc/md_1u19.xtc` from the same
+revision alongside the Rust tree. All 104 library tests passed with
+`cargo test --manifest-path rust/Cargo.toml --release --locked --offline --no-default-features --lib`.
+The Python checks used `7e81962b1`, Python 3.14.10, mmcif 1.1.1 and
+pytest-receptor. The two focused runs passed 119 codec, projection and
+metadata checks and 37 access, chemical fidelity and doctest checks.
+The sets overlap. The [benchmark checks](../../devtools/tests/test_benchmark_cif_documents.py)
+also reject a missing category, altered alternate identity and changed
+assembly translation.
+
+The [comparison tool](../../devtools/scripts/benchmark_cif_documents.py)
+at `27e4080d4` runs the reference and native readers in separate
+processes. It verifies input and extension digests and checks results
+after timing. For tables it includes every cell and the category and
+column order. For Structures it checks structure IDs, positions, box,
+occupancy, B, alternate sites and assembly operations. Both routes
+call `msm.convert` for Structures, with `cif_block_index=0` on the native
+side. The two timing stages are independent. Do not subtract one from
+the other. To repeat from the checkout, run both stages for each input.
+
+```bash
+python -B -m devtools.scripts.benchmark_cif_documents molsysmt/data/bcif_gz/1tcd.bcif.gz --stage tables --repeats 3
+python -B -m devtools.scripts.benchmark_cif_documents molsysmt/data/bcif_gz/1tcd.bcif.gz --stage structures --repeats 3
+```
+
+Each cell shows reference → native. Times in ms include transport.
+Warm medians use three repeats after the first call, two for 4V4Z.
+Peak resident memory in MiB includes the process up to the result
+digest. The OS file cache was uncontrolled. For text, write the original
+BCIF provider tables to a new plain file with
+`mmcif.io.PdbxWriter.PdbxWriter(stream).write(handler.read_containers())`.
+
+| Source | Stage | First ms | Warm ms | Peak MiB |
+| --- | --- | ---: | ---: | ---: |
+| 1VII BCIF gzip | Tables | 99.1 → 7.6 | 9.44 → 4.91 | 119 → 112 |
+| 1VII BCIF gzip | Structures | 824.9 → 609.7 | 62.35 → 7.75 | 170 → 157 |
+| 1TCD BCIF gzip | Tables | 147.2 → 22.1 | 32.38 → 15.63 | 122 → 117 |
+| 1TCD BCIF gzip | Structures | 896.8 → 658.4 | 151.86 → 36.63 | 176 → 162 |
+| 4V4Z BCIF gzip | Tables | 985.1 → 608.4 | 850.73 → 554.54 | 245 → 361 |
+| 4V4Z BCIF gzip | Structures | 4725.7 → 1930.3 | 4022.93 → 1374.57 | 427 → 354 |
+| 1VII CIF | Tables | 109.0 → 6.8 | 19.10 → 4.42 | 119 → 112 |
+| 1VII CIF | Structures | 743.2 → 607.7 | 72.78 → 7.54 | 164 → 151 |
+| 1TCD CIF | Tables | 196.1 → 28.4 | 101.51 → 20.56 | 122 → 117 |
+| 1TCD CIF | Structures | 910.3 → 564.2 | 221.34 → 41.97 | 170 → 154 |
+
+All ten bundled BinaryCIF documents also survived native writing and
+readback through both readers with the same table and Structures digests.
+Repeat this check separately from timing.
+
+```python
+from pathlib import Path
+from devtools.scripts.benchmark_cif_documents import verify_round_trip
+
+for path in sorted(Path("molsysmt/data/bcif_gz").glob("*.bcif.gz")):
+    print(verify_round_trip(path))
+```
+
+The full 4V4Z table projection used about 116 MiB more peak memory.
+Profile the envelope, column lists and row conversion before promotion.
+The Structures gain includes selecting relevant fields. Repeat against
+independent sources and Gemmi before changing defaults. A document
+round trip does not cover de novo MolSys export (#23), complete native
+inventory construction, or unrestricted chemistry and selection parity.
+
+### Form access inventory
 
 Use the [access inventory](../conversion_execution.md#comparing-conversion-and-access-coverage)
 to locate the affected paths. The 31 December inventory assigns all 24

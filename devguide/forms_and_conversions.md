@@ -583,6 +583,13 @@ the chemical history. An exact reverse alone adds no bond-order warning.
 Additional repetitions still trigger the adapter limitation. For ligand
 parameterization verify order and charge with a chemical format.
 
+A PDB fragment can end after its last complete record, including
+`CONECT`, with or without a final newline. Keep the final declaration
+and apply the caller's connectivity policy. A record that requires
+continuation, such as `DBREF1`, still needs its matching second part.
+The [end-of-file check](archive/resolved_bugs/pdb_terminal_conect.md)
+compares the original fragment with a copy containing `END`.
+
 PDB ATOM and HETATM readers treat blank occupancy and B-factor fields as
 missing observations. A mixed series retains numeric zero and NaN on the
 same site axis. Use H5MSM when a selected observation array contains
@@ -615,6 +622,31 @@ and aligned with the container. Use `include_none=True` for a capability
 check without I/O. Ordinary availability depends on the source values.
 Reject assignments through `set` before changing the file. Inventory
 and structure iterators retain repeated selections and partial chunks.
+
+For an explicit conversion to `molsysmt.Structures` from one CIF or
+BinaryCIF file, including gzip, `cif_block_index` addresses the original
+zero-based data block. `"all"` returns a dictionary in file order keyed
+by block name and skips blocks without atom sites. `structure_indices`
+addresses models inside each chosen block. Set `cif_split_models=True`
+to return a list per block with independent atom axes, including for
+repeated models. When only splitting models, read the first block.
+
+An explicit block or model request with all atoms or integer atom
+positions uses the [native readers](pending_proposals/native_cif_and_binarycif.md)
+when no naming override, conversion audit or other projection options
+are needed. The materialized readers limit decompressed input to 512 MiB.
+Topology-dependent selections, strict checks and conversion reports use
+the mmCIF provider on the requested inventory. Keep the ordinary file
+route unchanged when both arguments have their default values. Recorda
+records the effective reader and bounded evidence for selected models.
+
+Inspect supplied fields on one parsed block for a conversion report.
+When the inspection needs a molecular projection, suppress missing-bond
+inference and conversion events. Keep the actual conversion responsible
+for its own warnings, losses and Recorda evidence. The [ModelCIF
+checks](../tests/form/mmcif_PdbxContainers_DataContainer/test_modelcif_quality.py)
+cover this distinction. A supplied connection with unknown order must
+remain distinguishable from an absent connection.
 
 The shared mmCIF DataContainer converter supplies primary dimensionless occupancy
 on the same `(n_structures, n_atoms)` axes as native coordinates. CIF/BinaryCIF

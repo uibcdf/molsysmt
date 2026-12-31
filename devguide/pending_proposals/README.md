@@ -105,7 +105,7 @@ Entries carrying front matter under
 - [`local_molecule_names_and_external_enrichment.md`](local_molecule_names_and_external_enrichment.md) — [#25](https://github.com/uibcdf/molsysmt/issues/25) — Separate supported local molecule labels from future database enrichment. *(inspected)*
 - [`molsysviewer_tools_addon.md`](molsysviewer_tools_addon.md) — [#421](https://github.com/uibcdf/molsysmt/issues/421) — Implement a bound MolSysMT tools addon with a scientific API mirror. *(measured)*
   Blocked by uibcdf/molsysviewer#304, uibcdf/molsysviewer#314, uibcdf/molsysmt#666.
-- [`native_cif_and_binarycif.md`](native_cif_and_binarycif.md) — [#771](https://git.uibcdf.org/MolI/molsysmt/issues/771) — Move CIF and BinaryCIF reading and writing into the bundled Rust extension. *(inspected)*
+- [`native_cif_and_binarycif.md`](native_cif_and_binarycif.md) — [#771](https://git.uibcdf.org/MolI/molsysmt/issues/771) — Move CIF and BinaryCIF reading and writing into the bundled Rust extension. *(measured)*
 - [`native_query_shortcuts.md`](native_query_shortcuts.md) — [#128](https://github.com/uibcdf/molsysmt/issues/128) — Native objects query their domains without universal form dispatch *(measured)*
 - [`neighbor_allocation_safety_performance_followup.md`](neighbor_allocation_safety_performance_followup.md) — [#692](https://github.com/uibcdf/molsysmt/issues/692) — Profile allocation-safe neighbor search overhead without weakening resource guards. *(measured)*
 - [`openmm_openmmtools_capability_review_20261117.md`](openmm_openmmtools_capability_review_20261117.md) — [#12](https://github.com/uibcdf/molsysmt/issues/12) — Review reusable capabilities in the OpenMM and OpenMMTools source trees *(measured)*
