@@ -9,6 +9,8 @@ CALLER = "molsysmt.form.mmcif_PdbxContainers_DataContainer"
 
 def model_axis(item):
     """Return per-atom integer model keys and original label spelling by key."""
+    from ._structure_observations import column_values
+
     category = item.getObj("atom_site")
     columns = category.getAttributeList()
     size = len(category.data)
@@ -18,8 +20,7 @@ def model_axis(item):
     numbers = np.zeros(size, dtype=np.int64)
     original_labels = {}
     missing = False
-    for atom_index, row in enumerate(category.data):
-        value = row[column]
+    for atom_index, value in enumerate(column_values(category.data, column)):
         if value is None or str(value).strip() in {"", ".", "?"}:
             missing = True
             continue

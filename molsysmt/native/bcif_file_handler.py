@@ -2,7 +2,12 @@
 
 from os import fspath
 
-from .cif_file_handler import _read_document_bytes, _write_document_bytes
+from .cif_file_handler import (
+    _ProjectionBlock,
+    _provider_block,
+    _read_document_bytes,
+    _write_document_bytes,
+)
 
 
 class BinaryCifFileHandler:
@@ -44,19 +49,24 @@ class BinaryCifFileHandler:
 
     def read_native_containers(self, *, tags=None):
         """Adapt decoded columns to the existing molecular projection boundary."""
+        blocks = self.read_document(tags=tags)
         return [
-            self.container_from_block(block) for block in self.read_document(tags=tags)
+            _provider_block(block[0], self._tables(block, None, consume=True))
+            for block in blocks
         ]
 
-    @staticmethod
-    def container_from_block(block, *, fields=None):
-        """Apply the column masks once, at the PDBx projection boundary."""
-        from mmcif.api.DataCategory import DataCategory
-        from mmcif.api.PdbxContainers import DataContainer
+    @classmethod
+    def container_from_block(cls, block, *, fields=None):
+        """Project a caller-owned block without modifying its masks or values."""
+        return _provider_block(block[0], cls._tables(block, fields))
 
-        header, categories = block
-        container = DataContainer(header)
-        for name, _, columns in categories:
+    @classmethod
+    def projection_block(cls, block, fields):
+        return _ProjectionBlock(block[0], cls._tables(block, fields, lazy=True))
+
+    @staticmethod
+    def _tables(block, fields, *, consume=False, lazy=False):
+        for name, size, columns in block[1]:
             attributes, data = [], []
             category = name[1:]
             for field, values, mask in columns:
@@ -64,17 +74,47 @@ class BinaryCifFileHandler:
                     category, field = fields[f"{name}.{field}".lower()]
                 attributes.append(field)
                 if mask is not None:
-                    values = values.copy()
+                    if not consume:
+                        values = values.copy()
                     for index, code in enumerate(mask):
                         if code:
                             values[index] = "." if code == 1 else "?"
                 data.append(values)
-            container.append(
-                DataCategory(
-                    category,
-                    attributeNameList=attributes,
-                    rowList=list(map(list, zip(*data, strict=True))),
-                    copyInputData=False,
-                )
+            if consume and size > 4096:
+                # Restore sharing for repetitive atom labels after the Rust-to-Python
+                # transfer. Bound the per-column dictionary even for unique IDs.
+                for values in data:
+                    _share_repeated_labels(values)
+            rows = (
+                _ColumnRows(data, size)
+                if lazy
+                else list(map(list, zip(*data, strict=True)))
             )
-        return container
+            yield category, True, attributes, rows
+
+
+class _ColumnRows:
+    """Expose indexed observations without keeping a transposed row matrix."""
+
+    def __init__(self, columns, size):
+        self.columns = columns
+        self.size = size
+
+    def __len__(self):
+        return self.size
+
+    def __getitem__(self, index):
+        return tuple(column[index] for column in self.columns)
+
+    def __iter__(self):
+        return zip(*self.columns, strict=True)
+
+
+def _share_repeated_labels(values):
+    sample = values[:512]
+    if not all(isinstance(v, str) for v in sample):
+        return
+    labels = {v: v for v in sample if len(v) > 1}
+    if not labels or len(labels) > 128:
+        return
+    values[:] = [labels.get(v, v) for v in values]

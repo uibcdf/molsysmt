@@ -49,6 +49,14 @@ class Observations(NamedTuple):
     b_factor: np.ndarray
 
 
+def column_values(rows, index):
+    """Use decoded columns directly and fall back to provider rows."""
+    columns = getattr(rows, "columns", None)
+    if columns is not None:
+        return columns[index]
+    return (row[index] for row in rows)
+
+
 def read_observations(rows, columns):
     """Read source rows in order, keeping numeric coordinates and B in angstrom units."""
     ids = columns["id"]
@@ -57,22 +65,25 @@ def read_observations(rows, columns):
     occ = columns.get("occupancy")
     bf = columns.get("B_iso_or_equiv")
 
-    coordinates = np.asarray(
-        [(row[x], row[y], row[z]) for row in rows], dtype=float
-    ).reshape(1, len(rows), 3)
-    atom_ids = np.asarray([str(row[ids]) for row in rows], dtype=object)
-    alternate_ids = np.asarray([row[alt] for row in rows], dtype=object)
+    coordinates = np.empty((1, len(rows), 3), dtype=float)
+    for axis, field in enumerate((x, y, z)):
+        coordinates[0, :, axis] = np.fromiter(
+            column_values(rows, field), dtype=float, count=len(rows)
+        )
+    atom_ids = np.fromiter(
+        map(str, column_values(rows, ids)), dtype=object, count=len(rows)
+    )
+    alternate_ids = np.fromiter(column_values(rows, alt), dtype=object, count=len(rows))
     occupancy = np.full(len(rows), np.nan)
     if occ is not None:
-        for index, row in enumerate(rows):
-            value = row[occ]
+        for index, value in enumerate(column_values(rows, occ)):
             if value is not None and str(value).strip() not in {"", ".", "?"}:
                 occupancy[index] = float(value)
 
     b_factor = np.full((1, len(rows)), np.nan)
     if bf is not None:
-        for index, row in enumerate(rows):
-            b_factor[0, index] = _site_b_factor(row[bf], atom_ids[index])
+        for index, value in enumerate(column_values(rows, bf)):
+            b_factor[0, index] = _site_b_factor(value, atom_ids[index])
 
     return Observations(atom_ids, coordinates, occupancy, alternate_ids, b_factor)
 

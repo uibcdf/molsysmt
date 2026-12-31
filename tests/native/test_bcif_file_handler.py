@@ -259,3 +259,22 @@ def test_all_category_values_and_molecular_projection_across_readers(
         np.testing.assert_array_equal(
             msm.pyunitwizard.get_value(left), msm.pyunitwizard.get_value(right)
         )
+
+
+def test_repetitive_label_projection_has_independent_rows_and_source_masks(tmp_path):
+    path = tmp_path / "labels.bcif"
+    handler = BinaryCifFileHandler(path)
+    size = 4100
+    values = ["long-label"] * (size - 1) + ["other"]
+    mask = [0] * (size - 2) + [2, 0]
+    handler.write_document([("b", [("_label", size, [("x", values, mask)])])])
+    (block,) = handler.read_document()
+    table = handler.container_from_block(block).getObj("label")
+    (pooled,) = handler.read_native_containers()
+    rows = pooled.getObj("label").data
+    assert rows == table.data
+    assert rows[-2:] == [["?"], ["other"]]
+    assert rows[0][0] is rows[2000][0]
+    rows[0][0] = "changed"
+    assert rows[1][0] == "long-label"
+    assert handler.read_document() == [block]

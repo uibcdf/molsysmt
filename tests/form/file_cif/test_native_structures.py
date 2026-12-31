@@ -631,3 +631,27 @@ def test_recorda_keeps_each_block_model_axis_and_measurement_coverage(
     assert (
         recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
     )
+
+
+@pytest.mark.parametrize("suffix", ["cif", "cif.gz", "bcif", "bcif.gz"])
+def test_explicit_structure_projection_needs_no_provider_table(
+    tmp_path, suffix, monkeypatch
+):
+    source = _container([[1, "."], [0.5, 0.75]])
+    path = _write_cif(source, tmp_path / f"direct.{suffix}")
+    expected = msm.convert(
+        path, to_form="molsysmt.Structures", structure_indices=[1, 0, 1]
+    )
+
+    def reject(*args, **kwargs):
+        pytest.fail("Explicit coordinate projection built an external table")
+
+    monkeypatch.setattr(DataCategory, "__init__", reject)
+    monkeypatch.setattr(DataContainer, "__init__", reject)
+    observed = msm.convert(
+        path,
+        to_form="molsysmt.Structures",
+        cif_block_index=0,
+        structure_indices=[1, 0, 1],
+    )
+    _assert_structures(observed, expected)

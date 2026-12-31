@@ -26,6 +26,7 @@ from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_observations im
     author_group_id,
     b_factor_facts,
     choose_primary_sites,
+    column_values,
     read_observations,
     retained_site_indices,
 )
@@ -188,8 +189,8 @@ def _read_block(
     columns = {name: i for i, name in enumerate(site.getAttributeList())}
     model_numbers, model_labels = model_axis(item)
     observations = read_observations(rows, columns)
-    chain_ids = np.asarray(
-        [row[columns["label_asym_id"]] for row in rows], dtype=object
+    chain_ids = np.fromiter(
+        column_values(rows, columns["label_asym_id"]), dtype=object, count=len(rows)
     )
     chain_index = {name: i for i, name in enumerate(dict.fromkeys(chain_ids))}
     primary = _primary_sites(rows, columns, observations, model_numbers, chain_ids)
@@ -382,7 +383,7 @@ def read_structures(
         summaries = []
         skipped_indices = []
         for position, block in enumerate(blocks):
-            item = handler.container_from_block(block, fields=_ITEMS)
+            item = handler.projection_block(block, fields=_ITEMS)
             if not item.exists("atom_site"):
                 skipped_indices.append(position)
                 continue
@@ -415,7 +416,7 @@ def read_structures(
     else:
         position = index(block_index)
         block = select_cif_container(blocks, position, caller=_CALLER)
-    item = handler.container_from_block(block, fields=_ITEMS)
+    item = handler.projection_block(block, fields=_ITEMS)
     if not item.exists("atom_site"):
         raise FormatError(
             f"Block {block[0]!r} contains no atom-site observations.", caller=_CALLER

@@ -78,11 +78,8 @@ class CifFileHandler:
         ]
 
     @staticmethod
-    def container_from_block(block, *, fields=None):
-        """Project PDBx categories, keeping the order of first appearance."""
-        from mmcif.api.DataCategory import DataCategory
-        from mmcif.api.PdbxContainers import DataContainer
-
+    def _tables(block, fields):
+        """Read row-oriented text loops and consolidate scalar categories."""
         from molsysmt._private.smonitor import FormatError
 
         caller = "molsysmt.native.cif_file_handler.CifFileHandler"
@@ -122,17 +119,15 @@ class CifFileHandler:
                 )
                 columns.append(attributes[0])
                 rows[0].append(_value(values[0]))
-        container = DataContainer(name)
-        for category, _, attributes, rows in tables.values():
-            container.append(
-                DataCategory(
-                    category,
-                    attributeNameList=attributes,
-                    rowList=rows,
-                    copyInputData=False,
-                )
-            )
-        return container
+        yield from tables.values()
+
+    @classmethod
+    def projection_block(cls, block, fields):
+        return _ProjectionBlock(block[0], cls._tables(block, fields))
+
+    @classmethod
+    def container_from_block(cls, block, *, fields=None):
+        return _provider_block(block[0], cls._tables(block, fields))
 
     def write_document(self, document):
         """Write a validated CIF document to a new path without replacing a file.
@@ -186,3 +181,59 @@ def select_cif_container(containers, block_index, *, caller):
             message=f"CIF data block indices must be in [0, {len(containers)}).",
         )
     return containers[position]
+
+
+class _ProjectionBlock:
+    """Read-only category access used by the shared structural projection."""
+
+    def __init__(self, name, tables):
+        self.name = name
+        self.tables = {
+            key: _ProjectionTable(attributes, rows)
+            for key, _, attributes, rows in tables
+        }
+
+    def getName(self):
+        return self.name
+
+    def getObj(self, key):
+        return self.tables.get(key)
+
+    def exists(self, key):
+        return key in self.tables
+
+
+class _ProjectionTable:
+    def __init__(self, attributes, rows):
+        self.attributes = attributes
+        self.data = rows
+
+    def getAttributeList(self):
+        return self.attributes
+
+    def hasAttribute(self, field):
+        return field in self.attributes
+
+    def getValue(self, field):
+        return self.data[0][self.attributes.index(field)]
+
+    def __iter__(self):
+        return iter(self.data)
+
+
+def _provider_block(name, tables):
+    """Build independent mutable tables only for the external container form."""
+    from mmcif.api.DataCategory import DataCategory
+    from mmcif.api.PdbxContainers import DataContainer
+
+    container = DataContainer(name)
+    for category, _, attributes, rows in tables:
+        container.append(
+            DataCategory(
+                category,
+                attributeNameList=attributes,
+                rowList=rows,
+                copyInputData=False,
+            )
+        )
+    return container
