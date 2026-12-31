@@ -122,12 +122,12 @@ class CifFileHandler:
         yield from tables.values()
 
     @classmethod
-    def projection_block(cls, block, fields):
+    def _projection_block(cls, block, fields):
         return _ProjectionBlock(block[0], cls._tables(block, fields))
 
-    @classmethod
-    def container_from_block(cls, block, *, fields=None):
-        return _provider_block(block[0], cls._tables(block, fields))
+    @staticmethod
+    def container_from_block(block, *, fields=None):
+        return _provider_block(block[0], CifFileHandler._tables(block, fields))
 
     def write_document(self, document):
         """Write a validated CIF document to a new path without replacing a file.

@@ -55,13 +55,13 @@ class BinaryCifFileHandler:
             for block in blocks
         ]
 
-    @classmethod
-    def container_from_block(cls, block, *, fields=None):
+    @staticmethod
+    def container_from_block(block, *, fields=None):
         """Project a caller-owned block without modifying its masks or values."""
-        return _provider_block(block[0], cls._tables(block, fields))
+        return _provider_block(block[0], BinaryCifFileHandler._tables(block, fields))
 
     @classmethod
-    def projection_block(cls, block, fields):
+    def _projection_block(cls, block, fields):
         return _ProjectionBlock(block[0], cls._tables(block, fields, lazy=True))
 
     @staticmethod

@@ -158,7 +158,7 @@ def get_peptide_chemical_template(
             digest_stereocenters,
         )
 
-        stereocenters=digest_stereocenters(stereocenters,caller=_CALLER)
+        stereocenters = digest_stereocenters(stereocenters, caller=_CALLER)
     result = assemble(
         residue_names,
         n_terminal_state,

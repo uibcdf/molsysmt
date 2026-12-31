@@ -433,7 +433,6 @@ def _project_molsys(
             aux_dict["comp_types"] = [aux_chem_comp_dict[ii] for ii in aux_dict["seq"]]
             aux_entity_branched_type[entity_index] = aux_dict
 
-
     ## entities
 
     entity_name = []
@@ -458,12 +457,17 @@ def _project_molsys(
                         else:
                             aux_entity_type = "peptide"
                     case "other" if (
-                        (monomers := aux_entity_polymer_type[entity_index]["seq"])
-                        and all(str(aux_chem_comp_dict.get(name)).lower() == "peptide linking"
-                                for _, name in monomers)
+                        monomers := aux_entity_polymer_type[entity_index]["seq"]
+                    ) and all(
+                        str(aux_chem_comp_dict.get(name)).lower() == "peptide linking"
+                        for _, name in monomers
                     ):
                         # A peptide declaration need not specify a handedness.
-                        aux_entity_type = "protein" if len(monomers) >= min_length_protein else "peptide"
+                        aux_entity_type = (
+                            "protein"
+                            if len(monomers) >= min_length_protein
+                            else "peptide"
+                        )
                     case "polysaccharide":
                         aux_entity_type = "polysaccharide"
                     case "polydeoxyribonucleotide":

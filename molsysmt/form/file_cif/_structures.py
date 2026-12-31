@@ -383,7 +383,7 @@ def read_structures(
         summaries = []
         skipped_indices = []
         for position, block in enumerate(blocks):
-            item = handler.projection_block(block, fields=_ITEMS)
+            item = handler._projection_block(block, fields=_ITEMS)
             if not item.exists("atom_site"):
                 skipped_indices.append(position)
                 continue
@@ -416,7 +416,7 @@ def read_structures(
     else:
         position = index(block_index)
         block = select_cif_container(blocks, position, caller=_CALLER)
-    item = handler.projection_block(block, fields=_ITEMS)
+    item = handler._projection_block(block, fields=_ITEMS)
     if not item.exists("atom_site"):
         raise FormatError(
             f"Block {block[0]!r} contains no atom-site observations.", caller=_CALLER

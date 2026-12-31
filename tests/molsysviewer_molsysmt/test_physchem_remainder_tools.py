@@ -383,6 +383,11 @@ def test_explicit_factory_works_without_primary_and_preserves_lifetime(skip):
     with msv.new_view() as view:
         factory = view.addons.molsysmt.physchem.get_peptide_chemical_template
         result = factory(["GLY", "GLY"], "ammonium", "carboxylate", skip_digestion=skip)
+        declared = factory(
+            ["THR"], "ACE", "NME", stereocenters=[(1, "CB", "S")], skip_digestion=skip
+        )
+        assert declared["report"]["n_declared_centers"] == 1
+        assert declared["report"]["n_unassigned_centers"] == 1
         assert result["template"].get_n_atoms() == 9
         assert result["report"]["n_stored_hydrogens"] == 8
         assert (
