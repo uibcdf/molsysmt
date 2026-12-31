@@ -186,6 +186,25 @@ returns None. Stored Boolean settings are still returned as data. Native MolSys
 and basic queries share this rule through the existing value-contract registry.
 Reading does not supply engine defaults, certify support or credit execution.
 
+## Selection and counts on foreign inventories
+
+[Masked group and chain selection](../tests/basic/select/test_masked_inventory.py)
+can share a single unfiltered inventory across two ordinary MolSysMT
+expressions. Project the matching atoms from each expression onto the
+requested axis before intersecting. The two matching atoms need not
+be the same. For resident MDTraj and OpenMM topologies and MDTraj
+trajectories, use the provider's group and chain positions. For a local
+CIF or BinaryCIF file, use the inventory of the same decoded block
+throughout the call. Never reuse that inventory across calls. Spatial,
+bond-neighbour and explicit element expressions retain their own paths.
+
+For [MDTraj and OpenMM nucleotide counts](../tests/form/test_provider_nucleotide_counts.py),
+compute entity membership before slicing the complete inventory. Group
+or atom queries return one aggregate count. Component, molecule, chain
+and entity queries return a count per occurrence. Preserve empty
+selections, order and repetitions through joint queries and iterator
+chunks. The count is derived and has no independent setter.
+
 ## Shared execution
 
 `basic.get._get` and `basic.info._info` contain shared internal execution and

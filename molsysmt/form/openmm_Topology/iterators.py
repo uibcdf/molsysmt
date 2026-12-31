@@ -10,6 +10,8 @@ class TopologyIterator(_InventoryRows):
     Later changes to the provider leave returned values unchanged.
     """
 
+    _elements = _InventoryRows._elements | {"component"}
+
     @arg_digest(form="openmm.Topology", **_INVENTORY_DIGEST)
     def __init__(
         self,

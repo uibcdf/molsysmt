@@ -668,15 +668,13 @@ def get_entity_index_from_atom(item, indices="all", skip_digestion=False):
     if get_n_atoms_from_system(item, skip_digestion=True) == 0:
         return []
 
-    from molsysmt.element.entity import get_entity_index as _get
+    # Derive identity once on the full inventory, as in the multi-field pipe.
+    # Distinct molecules can have identical or missing display names.
+    from ..molsysmt_Topology import get_entity_index_from_atom as native_indices
+    from ._read_native import read_native
 
-    return _get(
-        item,
-        element="atom",
-        selection=indices,
-        redefine_indices=True,
-        skip_digestion=True,
-    )
+    topology = read_native(item, skip_digestion=True).topology
+    return native_indices(topology, indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -4841,38 +4839,28 @@ def get_n_amino_acids_from_component(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_nucleotides_from_component(item, indices="all", skip_digestion=False):
-    """
-    Getting n nucleotides from component in form openmm.Topology.
-
+    """Counting nucleotide groups for each selected component.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Source topology.
+    indices : list of int or 'all', default='all'
+        Ordered component positions, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Whether to skip argument digestion for a trusted call.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Number of nucleotide groups for each requested component.
 
     .. versionadded:: 1.0.0
     """
-    group_indices = get_group_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    group_indices = np.concatenate([np.array(ii) for ii in group_indices])
-    group_indices = np.unique(group_indices)
-    group_types = get_group_type_from_group(
-        item, indices=group_indices, skip_digestion=True
-    )
-    output = (np.array(group_types) == "nucleotide").sum()
+    from ..molsysmt_MolSys import get_n_nucleotides_from_component as count
+    from ._read_native import read_native
 
-    return output
+    return count(read_native(item, skip_digestion=True), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -6617,38 +6605,28 @@ def get_n_amino_acids_from_molecule(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_nucleotides_from_molecule(item, indices="all", skip_digestion=False):
-    """
-    Getting n nucleotides from molecule in form openmm.Topology.
-
+    """Counting nucleotide groups for each selected molecule.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Source topology.
+    indices : list of int or 'all', default='all'
+        Ordered molecule positions, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Whether to skip argument digestion for a trusted call.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Number of nucleotide groups for each requested molecule.
 
     .. versionadded:: 1.0.0
     """
-    group_indices = get_group_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    group_indices = np.concatenate([np.array(ii) for ii in group_indices])
-    group_indices = np.unique(group_indices)
-    group_types = get_group_type_from_group(
-        item, indices=group_indices, skip_digestion=True
-    )
-    output = (np.array(group_types) == "nucleotide").sum()
+    from ..molsysmt_MolSys import get_n_nucleotides_from_molecule as count
+    from ._read_native import read_native
 
-    return output
+    return count(read_native(item, skip_digestion=True), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -8391,38 +8369,28 @@ def get_n_amino_acids_from_entity(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_nucleotides_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting n nucleotides from entity in form openmm.Topology.
-
+    """Counting nucleotide groups for each selected entity.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Source topology.
+    indices : list of int or 'all', default='all'
+        Ordered entity positions, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Whether to skip argument digestion for a trusted call.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Number of nucleotide groups for each requested entity.
 
     .. versionadded:: 1.0.0
     """
-    group_indices = get_group_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    group_indices = np.concatenate([np.array(ii) for ii in group_indices])
-    group_indices = np.unique(group_indices)
-    group_types = get_group_type_from_group(
-        item, indices=group_indices, skip_digestion=True
-    )
-    output = (np.array(group_types) == "nucleotide").sum()
+    from ..molsysmt_MolSys import get_n_nucleotides_from_entity as count
+    from ._read_native import read_native
 
-    return output
+    return count(read_native(item, skip_digestion=True), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -10200,38 +10168,28 @@ def get_n_amino_acids_from_chain(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_nucleotides_from_chain(item, indices="all", skip_digestion=False):
-    """
-    Getting n nucleotides from chain in form openmm.Topology.
-
+    """Counting nucleotide groups for each selected chain.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Source topology.
+    indices : list of int or 'all', default='all'
+        Ordered chain positions, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Whether to skip argument digestion for a trusted call.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Number of nucleotide groups for each requested chain.
 
     .. versionadded:: 1.0.0
     """
-    group_indices = get_group_index_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    group_indices = np.concatenate([np.array(ii) for ii in group_indices])
-    group_indices = np.unique(group_indices)
-    group_types = get_group_type_from_group(
-        item, indices=group_indices, skip_digestion=True
-    )
-    output = (np.array(group_types) == "nucleotide").sum()
+    from ..molsysmt_MolSys import get_n_nucleotides_from_chain as count
+    from ._read_native import read_native
 
-    return output
+    return count(read_native(item, skip_digestion=True), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -12707,7 +12665,7 @@ def get_total_n_nucleotides_from_molecule(item, indices="all", skip_digestion=Fa
 
     .. versionadded:: 1.0.0
     """
-    return get_n_nucleotides_from_molecule(item, indices=indices, skip_digestion=True)
+    return int(sum(get_n_nucleotides_from_molecule(item, indices=indices, skip_digestion=True)))
 
 
 @arg_digest(form=form)
@@ -13162,7 +13120,7 @@ def get_total_n_nucleotides_from_entity(item, indices="all", skip_digestion=Fals
 
     .. versionadded:: 1.0.0
     """
-    return get_n_nucleotides_from_entity(item, indices=indices, skip_digestion=True)
+    return int(sum(get_n_nucleotides_from_entity(item, indices=indices, skip_digestion=True)))
 
 
 @arg_digest(form=form)
@@ -13617,7 +13575,7 @@ def get_total_n_nucleotides_from_component(item, indices="all", skip_digestion=F
 
     .. versionadded:: 1.0.0
     """
-    return get_n_nucleotides_from_component(item, indices=indices, skip_digestion=True)
+    return int(sum(get_n_nucleotides_from_component(item, indices=indices, skip_digestion=True)))
 
 
 @arg_digest(form=form)
@@ -13938,7 +13896,7 @@ def get_total_n_nucleotides_from_chain(item, indices="all", skip_digestion=False
 
     .. versionadded:: 1.0.0
     """
-    return get_n_nucleotides_from_chain(item, indices=indices, skip_digestion=True)
+    return int(sum(get_n_nucleotides_from_chain(item, indices=indices, skip_digestion=True)))
 
 
 @arg_digest(form=form)

@@ -7,8 +7,20 @@ conversion fidelity and scientific accuracy are distinct claims.
 
 The 31 December `resident-files-v55` inventory assigns 588 of 606
 directions. The four new [native file exports](forms_and_conversions.md#native-cif-coordinate-export)
-have independent execution and access tests. The following comparison
-retains its original revision.
+have independent execution and access tests. Out of 228 external
+nonidentity directions, 171 have a native alternative. For 164 the
+direct route and both native legs have assigned cases.
+
+After the [nucleotide and entity controls](native_queries.md#selection-and-counts-on-foreign-inventories),
+`python -B devtools/scripts/audit_form_attributes.py --consolidation`
+counts 4,044 read declarations on 99 forms. Of these, 2,386 are direct,
+153 derived and 1,505 through conversion alone. None is unreachable.
+Review 245 partial levels and 71 unadvertised getters separately.
+There are 541 setter candidates and 55 inventory and 60 structure
+iterator candidates. These counts describe available paths. A numerical
+or identity check still needs an independent reference.
+
+The following comparison retains its original revision.
 
 At [67cffcc13](https://git.uibcdf.org/MolI/molsysmt/commit/67cffcc13029a7bbff6b7d5ce56d109525c67303)
 the combined report for `resident-files-v54` lists 584 assigned directions

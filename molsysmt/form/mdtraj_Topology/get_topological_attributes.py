@@ -699,15 +699,13 @@ def get_entity_index_from_atom(item, indices="all", skip_digestion=False):
     if get_n_atoms_from_system(item, skip_digestion=True) == 0:
         return []
 
-    from molsysmt.element.entity import get_entity_index as _get
+    # Derive identity once on the full inventory, as in the multi-field pipe.
+    # Distinct molecules can have identical or missing display names.
+    from ..molsysmt_Topology import get_entity_index_from_atom as native_indices
+    from ._read_native import read_native
 
-    return _get(
-        item,
-        element="atom",
-        selection=indices,
-        redefine_indices=True,
-        skip_digestion=True,
-    )
+    topology = read_native(item, skip_digestion=True).topology
+    return native_indices(topology, indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -8295,32 +8293,28 @@ def get_n_amino_acids_from_entity(item, indices="all", skip_digestion=False):
 
 @arg_digest(form=form)
 def get_n_nucleotides_from_entity(item, indices="all", skip_digestion=False):
-    """
-    Getting n nucleotides from entity in form mdtraj.Topology.
-
+    """Counting nucleotide groups for each selected entity.
 
     Parameters
     ----------
     item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+        Source topology.
+    indices : list of int or 'all', default='all'
+        Ordered entity positions, including repetitions.
     skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
+        Whether to skip argument digestion for a trusted call.
 
     Returns
     -------
-    object
-        Resulting object in object form.
-
+    list of int
+        Number of nucleotide groups for each requested entity.
 
     .. versionadded:: 1.0.0
     """
-    return _count_group_type_per_element(
-        item,
-        get_group_index_from_entity(item, indices=indices, skip_digestion=True),
-        "nucleotide",
-    )
+    from ..molsysmt_MolSys import get_n_nucleotides_from_entity as count
+    from ._read_native import read_native
+
+    return count(read_native(item, skip_digestion=True), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
