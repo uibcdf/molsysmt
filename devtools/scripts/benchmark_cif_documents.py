@@ -2,8 +2,8 @@
 
 Run from the checkout as a module. Each input must be one molecular block.
 Table comparisons include every category and cell. Structures comparisons
-use ordered positions, structure IDs, box, occupancy and B. The latter
-does not establish full chemistry or assembly parity. Timings include file
+use ordered positions, structure IDs, box, occupancy, B, alternate sites
+and assembly operations. Chemistry stays outside this check. Timings include file
 I/O with an uncontrolled OS cache. Hashing is outside the timed intervals.
 """
 
@@ -35,6 +35,16 @@ def _digest(result, stage):
         digest.update(json.dumps(value, ensure_ascii=False, allow_nan=False).encode())
         digest.update(b"\n")
 
+    def numeric(field, value, unit=None):
+        if value is None:
+            record([field, None])
+            return
+        if unit:
+            value = msm.pyunitwizard.get_value(value, to_unit=unit)
+        array = np.ascontiguousarray(value, dtype="<f8")
+        record([field, unit, array.shape])
+        digest.update(array.tobytes())
+
     if stage == "tables":
         (block,) = result
         record(block.getName())
@@ -51,15 +61,26 @@ def _digest(result, stage):
             ("b_factor", "nm**2"),
             ("occupancy", None),
         ):
-            value = getattr(result, field)
-            if value is None:
-                record([field, None])
-                continue
-            if unit:
-                value = msm.pyunitwizard.get_value(value, to_unit=unit)
-            array = np.ascontiguousarray(value, dtype="<f8")
-            record([field, unit, array.shape])
-            digest.update(array.tobytes())
+            numeric(field, getattr(result, field), unit)
+        alternates = result.alternate_location
+        record(["alternate_location", None if alternates is None else len(alternates)])
+        if alternates is not None:
+            for sites in alternates:
+                record(sorted(int(i) for i in sites))
+                for index in sorted(sites):
+                    site = sites[index]
+                    record([site["location_id"].tolist(), site["atom_id"].tolist()])
+                    numeric("occupancy", site["occupancy"])
+                    numeric("coordinates", site["coordinates"], "nm")
+                    numeric("b_factor", site["b_factor"], "nm**2")
+        assembly = result.bioassembly
+        record(["bioassembly", None if assembly is None else len(assembly)])
+        if assembly is not None:
+            for label, operations in assembly.items():
+                record([label, operations["chain_indices"]])
+                numeric("rotations", operations["rotations"])
+                for vector in operations["translations"]:
+                    numeric("translation", vector, "nm")
     return digest.hexdigest()
 
 

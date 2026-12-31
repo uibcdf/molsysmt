@@ -20,6 +20,7 @@ from tests.form.mmcif_PdbxContainers_DataContainer.test_primary_occupancy import
     [
         ("1vii", "all"),
         ("1tcd", [0, 0]),
+        ("1brs", [0]),
         ("1l2y", [25, 0, 2, 25]),
         ("2nzt", [0]),
     ],

@@ -82,19 +82,25 @@ def test_b_range_alone_never_indicates_local_plddt(kind, events):
 
 
 @pytest.mark.parametrize("native_reader", [False, True])
+@pytest.mark.parametrize("form", ["cif", "cif.gz", "bcif", "bcif.gz"])
 def test_conversion_records_block_evidence_without_copying_scores(
-    tmp_path, monkeypatch, events, native_reader
+    tmp_path, monkeypatch, events, native_reader, form
 ):
     recorda = pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
-    source = _as_file(_prediction(), tmp_path, "cif")
-    _, record = msm.convert(
+    source = _as_file(_prediction(), tmp_path, form)
+    series, record = msm.convert(
         source,
         to_form="molsysmt.Structures",
         cif_block_index=0 if native_reader else None,
         return_recorda=True,
     )
     path = record.operations[0]["outputs"]["conversion_path"]
+    if native_reader:
+        assert path[0]["cif_reader"] == {"engine": "rust", "data_block_index": 0}
+    np.testing.assert_allclose(
+        msm.pyunitwizard.get_value(series.b_factor, to_unit="angstrom**2"), [[20, 21]]
+    )
     facts = [leg["modelcif_quality"] for leg in path if "modelcif_quality" in leg]
     assert facts == [
         dict(
