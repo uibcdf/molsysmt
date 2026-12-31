@@ -4,7 +4,6 @@ import pandas as pd
 import pytest
 
 import molsysmt as msm
-from molsysmt._private.conversion_report import build_conversion_report
 from molsysmt._private.smonitor import FormatError
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._bond_state import (
     BondAccumulator,
@@ -182,7 +181,8 @@ def test_real_container_preserves_orders_aromaticity_and_evidence(hp35_bcif_gz_f
     )
 
 
-def test_unknown_order_code_is_reported_and_strictly_rejected():
+@pytest.mark.parametrize("form", ["container", "cif", "cif.gz", "bcif", "bcif.gz"])
+def test_unknown_order_code_is_reported_and_strictly_rejected(form, tmp_path):
     pytest.importorskip("mmcif")
     from mmcif.api.DataCategory import DataCategory
     from mmcif.api.PdbxContainers import DataContainer
@@ -196,16 +196,13 @@ def test_unknown_order_code_is_reported_and_strictly_rejected():
         )
     )
 
-    report = build_conversion_report(
-        container,
-        "mmcif.PdbxContainers.DataContainer",
-        "molsysmt.MolSys",
-    )
+    item = container if form == "container" else _as_file(container, tmp_path, form)
+    report = msm.get_conversion_report(item, to_form="molsysmt.MolSys")
 
     assert report.outcome == "lossy"
     assert [issue.attribute for issue in report.issues] == ["bond_order"]
     with pytest.raises(msm.NotCompatibleConversionError, match="Strict conversion"):
-        msm.convert(container, to_form="molsysmt.Topology", strict=True)
+        msm.convert(item, to_form="molsysmt.Topology", strict=True)
 
 
 def test_undeclared_contextual_group_does_not_gain_edges_or_complete_status():

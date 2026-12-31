@@ -49,18 +49,3 @@ def projection_facts(item):
             extra=context_extra(caller="molsysmt.convert", operation="parse"),
         )
     return evidence
-
-
-def audit_source(item, source):
-    """Inspect the same block as the adapter, only on explicit report requests."""
-    if source in ("file:cif", "file:cif.gz"):
-        from molsysmt.native.cif_file_handler import CifFileHandler
-
-        containers = CifFileHandler(item).read_containers()
-    elif source in ("file:bcif", "file:bcif.gz"):
-        from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
-
-        containers = BinaryCifFileHandler(item).read_containers()
-    else:
-        return local_plddt(item)
-    return local_plddt(containers[0]) if containers else None

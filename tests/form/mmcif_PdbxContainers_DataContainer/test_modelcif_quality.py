@@ -69,6 +69,39 @@ def test_confidence_omission_is_audited_by_metric_id(tmp_path, form, events):
     )
 
 
+@pytest.mark.parametrize("form", ["cif", "cif.gz", "bcif", "bcif.gz"])
+def test_report_inspects_one_block_without_announcing_a_conversion(
+    form, tmp_path, events, monkeypatch
+):
+    from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
+    from molsysmt.native.cif_file_handler import CifFileHandler
+
+    source = _prediction()
+    source.getObj("atom_site").setValue("+1", "pdbx_formal_charge", 0)
+    path = _as_file(source, tmp_path, form)
+    handler = BinaryCifFileHandler if form.startswith("b") else CifFileHandler
+    read = handler.read_containers
+    reads = []
+
+    def observed(instance):
+        reads.append(instance)
+        return read(instance)
+
+    monkeypatch.setattr(handler, "read_containers", observed)
+    assert msm.has_attribute(path, "formal_charge")
+    assert events == []
+    for target in ("molsysmt.MolSys", "molsysmt.Structures"):
+        reads.clear()
+        report = msm.get_conversion_report(path, to_form=target)
+        assert len(reads) == 1
+        reference = msm.get_conversion_report(source, to_form=target)
+        assert report.issues == reference.issues
+        issues = {issue.attribute for issue in report.issues}
+        assert "ma_qa_metric_local" in issues
+        assert ("formal_charge" in issues) == (target == "molsysmt.Structures")
+        assert events == []
+
+
 @pytest.mark.parametrize("kind", ["experimental", "global", "foreign_metric"])
 def test_b_range_alone_never_indicates_local_plddt(kind, events):
     item = _container([[0.8, 1.0]])

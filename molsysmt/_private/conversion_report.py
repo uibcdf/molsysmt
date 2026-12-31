@@ -1831,14 +1831,11 @@ def _supplied_cif_chemistry(item, source, target, structure_indices, state_index
 
     from molsysmt.form import _dict_modules
     from molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys import (
-        to_molsysmt_MolSys,
+        _project_molsys,
     )
 
-    native = to_molsysmt_MolSys(
-        item,
-        structure_indices=structure_indices,
-        get_missing_bonds=False,
-        skip_digestion=True,
+    native = _project_molsys(
+        item, "all", structure_indices, get_missing_bonds=False, inspection=True
     )
     models = native if isinstance(native, list) else (native,)
     form = "molsysmt.MolSys"
@@ -2831,6 +2828,7 @@ def build_conversion_report(
                 issues=(),
             )
 
+    cif_block = None
     if source_item is not None:
         from molsysmt._private.conversion_pdbqt import PDBQT_FORMS, audit_pdbqt
 
@@ -2909,6 +2907,15 @@ def build_conversion_report(
             )
         )
         source_module = _dict_modules[source_form]
+        if source_form == "mmcif.PdbxContainers.DataContainer":
+            cif_block = source_item
+        elif source_form in {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}:
+            # Use a single deposited block for all aspects of this report.
+            # Per-field instance queries can infer bonds and emit projection warnings.
+            if source_form != target_form:
+                cif_block = source_module._native_for_get(
+                    source_item, (), get_missing_bonds=False
+                )
         if target_form == "parmed.Structure" and source_form in {
             "molsysmt.MolSys",
             "molsysmt.Topology",
@@ -2975,16 +2982,16 @@ def build_conversion_report(
                 }.get(target_form, target_form)
             target_attributes = _dict_modules[chemical_target].attributes
             supplied_cif = None
-            if source_form == "mmcif.PdbxContainers.DataContainer":
+            if cif_block is not None:
                 supplied_cif = _supplied_cif_chemistry(
-                    source_item,
+                    cif_block,
                     source_module.attributes,
                     target_attributes,
                     structure_indices,
                     chemical_state_index,
                 )
             for attribute in _CHEMICAL_ATTRIBUTES:
-                if pdbqt_identity:
+                if pdbqt_identity or target_attributes.get(attribute, False):
                     continue
                 if (
                     target_form == "file:sdf"
@@ -3011,7 +3018,7 @@ def build_conversion_report(
                         chemical_state_index,
                     )
                 )
-                if present and not target_attributes.get(attribute, False):
+                if present:
                     issues.append(
                         ConversionIssue(
                             attribute=attribute,
@@ -3097,7 +3104,7 @@ def build_conversion_report(
                         )
                     )
 
-        if source_form == "mmcif.PdbxContainers.DataContainer" and target_form in {
+        if cif_block is not None and target_form in {
             "molsysmt.Topology",
             "molsysmt.MolSys",
         }:
@@ -3105,7 +3112,7 @@ def build_conversion_report(
                 has_unknown_chem_comp_bond_orders,
             )
 
-            if has_unknown_chem_comp_bond_orders(source_item):
+            if has_unknown_chem_comp_bond_orders(cif_block):
                 issues.append(
                     ConversionIssue(
                         attribute="bond_order",
@@ -3500,23 +3507,16 @@ def build_conversion_report(
             issue.scope for issue in (*naming_issues, *analysis_issues)
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, *extra_scopes)))
-    if (
-        source_item is not None
-        and source_form
-        in {
-            "file:cif",
-            "file:cif.gz",
-            "file:bcif",
-            "file:bcif.gz",
-            "mmcif.PdbxContainers.DataContainer",
-        }
-        and target_form in {"molsysmt.MolSys", "molsysmt.Structures", "file:h5msm"}
-    ):
+    if cif_block is not None and target_form in {
+        "molsysmt.MolSys",
+        "molsysmt.Structures",
+        "file:h5msm",
+    }:
         from molsysmt.form.mmcif_PdbxContainers_DataContainer._quality import (
-            audit_source,
+            local_plddt,
         )
 
-        quality = audit_source(source_item, source_form)
+        quality = local_plddt(cif_block)
         if quality:
             reason = "The native projection omits local pLDDT from ma_qa_metric_local."
             if quality["b_iso_or_equiv"] == "semantics_unverified":
