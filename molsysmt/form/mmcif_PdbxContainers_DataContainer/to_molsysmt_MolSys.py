@@ -433,7 +433,6 @@ def _project_molsys(
             aux_dict["comp_types"] = [aux_chem_comp_dict[ii] for ii in aux_dict["seq"]]
             aux_entity_branched_type[entity_index] = aux_dict
 
-    del aux_chem_comp_dict
 
     ## entities
 
@@ -458,6 +457,13 @@ def _project_molsys(
                             aux_entity_type = "protein"
                         else:
                             aux_entity_type = "peptide"
+                    case "other" if (
+                        (monomers := aux_entity_polymer_type[entity_index]["seq"])
+                        and all(str(aux_chem_comp_dict.get(name)).lower() == "peptide linking"
+                                for _, name in monomers)
+                    ):
+                        # A peptide declaration need not specify a handedness.
+                        aux_entity_type = "protein" if len(monomers) >= min_length_protein else "peptide"
                     case "polysaccharide":
                         aux_entity_type = "polysaccharide"
                     case "polydeoxyribonucleotide":
@@ -771,10 +777,12 @@ def _project_molsys(
 
     atom_pairs_bonded_by_struct_conn = []
 
-    for pair in covalent_pairs_from_struct_conn(item, atom_num_model):
+    for pair, metadata in covalent_pairs_from_struct_conn(item, atom_num_model):
         if pair not in bond_accumulator:
             atom_pairs_bonded_by_struct_conn.append(sorted(pair))
-        bond_accumulator.add(pair, bond_type="covalent", evidence="explicit")
+        bond_accumulator.add(
+            pair, bond_type="covalent", evidence="explicit", **metadata
+        )
 
     # alternate locations
 

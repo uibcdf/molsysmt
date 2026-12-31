@@ -68,6 +68,12 @@ first data block. Use `include_none=True` for a check of form support
 without opening the file. To edit an observation, convert to a native
 system first. The source files are read-only through {func}`molsysmt.basic.set`.
 
+A native MolSys can supply a new CIF or BinaryCIF file, optionally compressed
+with gzip. This coordinate exchange profile supports a shared inventory,
+one chemical state and typed covalent connections. A named dataset such
+as H5MSM can retain native annotations that this profile omits. Check
+the conversion report before using an exported copy.
+
 One CIF or BinaryCIF data block can contain several deposited models. To read
 a particular block into `molsysmt.Structures`, pass its zero-based position as
 `cif_block_index` to {func}`molsysmt.basic.convert`. Atom selections and

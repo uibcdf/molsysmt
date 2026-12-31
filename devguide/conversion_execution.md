@@ -5,6 +5,11 @@ conversion fidelity and scientific accuracy are distinct claims.
 
 ## Comparing conversion and access coverage
 
+The 31 December `resident-files-v55` inventory assigns 588 of 606
+directions. The four new [native file exports](forms_and_conversions.md#native-cif-coordinate-export)
+have independent execution and access tests. The following comparison
+retains its original revision.
+
 At [67cffcc13](https://git.uibcdf.org/MolI/molsysmt/commit/67cffcc13029a7bbff6b7d5ce56d109525c67303)
 the combined report for `resident-files-v54` lists 584 assigned directions
 of 602. Of the 228 external nonidentity directions, 166 have a native

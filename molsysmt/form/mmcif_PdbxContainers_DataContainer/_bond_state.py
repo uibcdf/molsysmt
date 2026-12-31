@@ -97,7 +97,11 @@ def covalent_pairs_from_struct_conn(container, model_indices):
                 "A struct_conn covalent declaration has no matching source atom endpoints in a common model.",
                 caller="molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys",
             )
-        pairs.extend([first[model], second[model]] for model in common_models)
+        order = optional(row, fields, "pdbx_value_order").strip().upper()
+        metadata = _ORDER_CODES.get(order, {})
+        pairs.extend(
+            ([first[model], second[model]], metadata) for model in common_models
+        )
     return pairs
 
 

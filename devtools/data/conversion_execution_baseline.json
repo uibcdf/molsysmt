@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v54",
+  "profile": "resident-files-v55",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",
@@ -1514,6 +1514,22 @@
     [
       "string:uniprot_id",
       "string:uniprot_id"
+    ],
+    [
+      "molsysmt.MolSys",
+      "file:cif"
+    ],
+    [
+      "molsysmt.MolSys",
+      "file:cif.gz"
+    ],
+    [
+      "molsysmt.MolSys",
+      "file:bcif"
+    ],
+    [
+      "molsysmt.MolSys",
+      "file:bcif.gz"
     ]
   ]
 }

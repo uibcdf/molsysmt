@@ -2967,7 +2967,22 @@ def build_conversion_report(
                 inspection_item = read_native(source_item, skip_digestion=True)
             inspection_form = "molsysmt.MolSys"
             inspection_module = _dict_modules[inspection_form]
-        if mol2_export:
+        if source_form == "molsysmt.MolSys" and target_form in {
+            "file:cif",
+            "file:cif.gz",
+            "file:bcif",
+            "file:bcif.gz",
+        }:
+            from molsysmt.form.molsysmt_MolSys._cif_export import (
+                audit_export as audit_cif,
+            )
+
+            issues.extend(
+                audit_cif(
+                    source_item, target_form, selection, structure_indices, syntax
+                )
+            )
+        elif mol2_export:
             from molsysmt.form.file_mol2._projection import audit_export
 
             issues.extend(audit_export(source_item, target_form, selection, syntax))
@@ -3495,7 +3510,13 @@ def build_conversion_report(
         audited_scopes = tuple(
             dict.fromkeys((*audited_scopes, *(issue.scope for issue in issues)))
         )
-    if mol2_export and source_item is not None:
+    if (
+        mol2_export
+        or (
+            source_form == "molsysmt.MolSys"
+            and target_form in {"file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
+        )
+    ) and source_item is not None:
         audited_scopes = (
             "chemical_state",
             "topology",

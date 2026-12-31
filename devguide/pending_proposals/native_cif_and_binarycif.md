@@ -92,8 +92,8 @@ The materialized BinaryCIF path limits a category to 16,777,216 rows,
 the document to 67,108,864 declared cells and expanded string data to
 256 MiB. A tag selection skips payload decoding for omitted columns.
 It still materializes the envelope, checks names and counts every
-declared cell. The Python boundary currently builds PDBx tables for
-the requested items. See the [conversion contract](../forms_and_conversions.md#cif-primary-observations)
+declared cell. The mutable table route builds PDBx tables. Explicit Structures
+projections can use read-only columns directly. See the [conversion contract](../forms_and_conversions.md#cif-primary-observations)
 for public routing, block and model axes and inspection behavior.
 
 The Linux x86-64 release extension built from `e8fd6f801` had SHA-256
@@ -171,3 +171,19 @@ is scoped. Four of eight external directions have a native alternative.
 An assignment or registered adapter alone proves neither value fidelity
 nor equivalent cost. Any new discrepancy needs an input, an independently
 computed expectation and a guard on the owning boundary.
+
+### Column projection and native export on 31 December 2026
+
+At `9b19910c4` the explicit Structures path reads the selected categories
+without creating provider tables. The four file routes passed 125 focused
+checks. For 4V4Z BinaryCIF with gzip on Linux/Python 3.14.10, the same
+extension and two timed repeats, table peak RSS decreased from 346.36
+to 327.97 MiB against `18b124b4e`. Median elapsed time increased from
+677.74 to 750.24 ms. The separate Structures run measured 320.32 MiB
+and 1179.14 ms. The field digests remained `8b44071f5451cb0c` and
+`4e58262b0d71ca67`. These local measurements leave the default unchanged.
+
+For [#23](https://git.uibcdf.org/MolI/molsysmt/issues/23) see the
+[coordinate profile](../forms_and_conversions.md#native-cif-coordinate-export).
+Python still assembles the chemical projection. The Rust transport does
+not guarantee full deposition fidelity or unbounded streaming.

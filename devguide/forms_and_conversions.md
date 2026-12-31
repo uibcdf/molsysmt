@@ -725,6 +725,20 @@ H5MSM stores the primary array and sparse alternatives
 without inventing missing values. The owning regression is
 `tests/form/mmcif_PdbxContainers_DataContainer/test_primary_occupancy.py`.
 
+### Native CIF coordinate export
+
+The [writer](../molsysmt/form/molsysmt_MolSys/_cif_export.py) uses one
+PDBx inventory for the two Rust document writers with optional gzip. It
+writes new files, never edits imported documents. Preserve primary sites,
+the first model's atom IDs, representable ordered model labels, one
+conventional cell and explicit covalent connections with supported orders.
+Generate distinct site IDs for the later models. A peptide component
+declaration does not establish handedness. Use `get_missing_bonds=False`
+to read just the declarations. The [four-route
+checks](../tests/conversion_truth/test_native_cif_export.py) cover strict
+losses, repeated models, stored measurements, IDs, per-form access and
+the Recorda conversion path. Use H5MSM for native fidelity.
+
 ### CIF atom identifiers
 
 Native conversion uses each usable author atom or component name and falls back

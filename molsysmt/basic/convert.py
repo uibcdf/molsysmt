@@ -1407,6 +1407,10 @@ def convert(
       Multiple chemical states acquire unknown trajectory associations. Named
       analyses on that reference require an explicit structure mapping and
       otherwise reject; matching selected counts do not establish correspondence.
+    - Writing a MolSys to a new .cif, .bcif or gzip path exports a primary
+      coordinate inventory, a shared cell when present and typed covalent
+      connections. Use return_report=True to inspect field losses. Reading
+      with get_missing_bonds=False keeps only declared connectivity.
     - Reading mmCIF or BinaryCIF into MolSys retains explicit formal zero
       separately from missing charge. Aligned models share their atom
       inventory. Distinct deposited chemical assignments or bond tables

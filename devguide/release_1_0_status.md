@@ -9,6 +9,12 @@ The maintainer paused the editorial walkthrough and final MolSysViewer
 agreement. Retain the 0.26.0 source baseline and the exact tutorial
 position below. The complete suite belongs at the end of the plan.
 
+* [Native CIF and BinaryCIF](pending_proposals/native_cif_and_binarycif.md#column-projection-and-native-export-on-31-december-2026)
+  cover table-free Structures projection and new coordinate files. The
+  125 read checks and 110 export and compatibility checks passed. Keep
+  full native inventory construction, provider comparison and memory
+  profiling open under #771. See [conversion execution](conversion_execution.md)
+  for the independent inventory of 588 assigned directions out of 606.
 * [Folate typing](archive/resolved_bugs/folate_group_typing.md) at
   `7d356d7f0` keeps 1RX2 FOL 161 out of the 159 C-alpha positions.
   The PDB, rebuild and group checks passed 1,085 tests.

@@ -394,3 +394,20 @@ choose selections and a suitable memory budget before loading a large ensemble.
 - {ref}`Native copying <user-foundations-resident-copying>`
 - {ref}`Migrating H5MSM <cookbook-migrating-h5msm>`
 :::
+
+## Writing a coordinate exchange file
+
+Choose a new path ending in `.cif`, `.bcif`, `.cif.gz` or `.bcif.gz`.
+Start with a native system with unique atom IDs, assigned groups and chains,
+a shared conventional cell or no box, and known covalent bond types.
+
+```python
+path, report = msm.convert(molsys, to_form="copy.bcif.gz", return_report=True)
+print([issue.attribute for issue in report.issues])
+copy = msm.convert(path, get_missing_bonds=False)
+```
+
+The reader uses the declared connections. Coordinates are stored in
+angstroms and converted back to the configured length unit. Use
+`strict=True` to reject reported losses before writing. Keep the original
+for alternate conformers, state history and force-field parameters.

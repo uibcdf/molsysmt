@@ -106,7 +106,8 @@ NATIVE_GROMACS_FORMAT_EDGES = (
     tpr_copy_edges | tpr_projection_edges | trr_edges | xtc_writer_edges
 )
 SELECTED_ADAPTER_EDGES = (
-    selected_adapter_edges
+    {("molsysmt.MolSys", target) for target in CIF_FORMS}
+    | selected_adapter_edges
     | deferred_route_edges
     | sequence_edges
     | small_molecule_edges
