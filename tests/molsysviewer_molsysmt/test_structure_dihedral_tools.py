@@ -153,8 +153,11 @@ def test_structure_family_matches_reviewed_public_native_exports(view):
     # Keep the explicit review boundary in devguide/molsysviewer_addon.md.
     pending = {
         "get_alpha_carbon_chirality",
+        "get_backbone_nh_directions",
         "get_circular_statistics",
+        "get_distance_statistics",
         "get_group_contacts",
+        "get_orientational_order",
         "get_secondary_structure_segments",
         "get_sphere_section_areas",
         "get_steric_overlaps",

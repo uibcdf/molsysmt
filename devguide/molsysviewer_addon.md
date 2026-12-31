@@ -75,6 +75,16 @@ This is not a promise that Studio mirrors every public MolSysMT function.
 Viewer owns its GUI, sessions, selections, scene state and reconciliation API;
 MolSysMT owns the scientific operation and molecular data fidelity.
 
+## Discovery and first use
+
+Discovery registers all nine panels and checks compatibility. The
+[per-view factory](../molsysviewer_molsysmt/tools.py) imports the expert
+API on first access to `view.addons.molsysmt`. MolSysViewer owns the
+lifetime of that object. A failure specific to importing the expert
+API can therefore appear at first access. The [cold process check](../tests/molsysviewer_molsysmt/test_read_tools.py)
+also calls a scientific method and verifies reuse in the same view.
+Measure discovery, opening and the first scientific result separately.
+
 ## Native operations awaiting add-on review
 
 The [inventory test](../devtools/tests/test_molsysviewer_tools_api_inventory.py)
@@ -100,6 +110,9 @@ path into the exposed inventory.
 | `topology.assess_sequence_alignment_region`, `topology.get_invariant_sequence_pairs` | Preserve both original group axes, the alignment budget and inconclusive outcomes. |
 | `structure.get_alpha_carbon_chirality`, `structure.get_steric_overlaps` | Check selected structures, group identity, effective chemical state where applicable, missing evidence and bounded witnesses. |
 | `structure.get_group_contacts` | Preserve both selections on the original axes. Check pair orientation, periodicity, contact counts, minimum distances and the optional atom pairs. |
+| `structure.get_distance_statistics` | Retain both atom axes, the structure order and repetitions, the distance units, counts and undefined results. |
+| `chemical_states.get_peptide_links`, `structure.get_backbone_nh_directions` | Verify the primary state and atom map, graph evidence, proline handling and reasons for missing directions. Keep the source unchanged. |
+| `structure.get_orientational_order` | Check unit vector construction, missing directions, second-rank moments and the supplied coordinate reference. |
 | `structure.get_secondary_structure_segments` | Check the selected structures and chemical state, full peptide runs, original group indices and evidence for both ends of each segment. |
 | `structure.get_circular_statistics` | Accept explicit measurements and weights without injecting a scene. Test the wrap boundary, missing values, cancellation and output units. MolSysViewer chooses the displayed observations. |
 | `molecular_mechanics.get_non_bonded_partition_energies` | Use the complete parameterized model and prepared axes explicitly. Preserve signed totals and unsupported profiles. |
