@@ -2,9 +2,11 @@
 
 Run from the checkout as a module. Each input must be one molecular block.
 Table comparisons include every category and cell. Structures comparisons
-use ordered positions, structure IDs, box, occupancy, B, alternate sites
-and assembly operations. Chemistry stays outside this check. Timings include file
-I/O with an uncontrolled OS cache. Hashing is outside the timed intervals.
+time the public convert call on both paths, selecting block zero explicitly
+for the native reader. They use ordered positions, structure IDs, box, occupancy,
+B, alternate sites and assembly operations. Chemistry stays outside this check.
+Timings include file I/O with an uncontrolled OS cache. Hashing is outside
+the timed intervals.
 """
 
 import argparse
@@ -16,6 +18,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 from statistics import median
+from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 import numpy as np
@@ -23,7 +26,6 @@ import numpy as np
 import molsysmt as msm
 from devtools.scripts.benchmark_native_copy import _rss
 from molsysmt import _rust
-from molsysmt.form.file_cif._structures import read_structures
 from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
 from molsysmt.native.cif_file_handler import CifFileHandler
 
@@ -84,12 +86,38 @@ def _digest(result, stage):
     return digest.hexdigest()
 
 
-def _measure(path, stage, reader, repeats):
-    handler = (
+def _handler(path):
+    return (
         BinaryCifFileHandler
         if path.name.lower().endswith((".bcif", ".bcif.gz"))
         else CifFileHandler
     )(path)
+
+
+def verify_round_trip(path):
+    """Read native output with both providers and compare it with the input."""
+    path = Path(path)
+    source = _handler(path)
+    tables = _digest(source.read_containers(), "tables")
+    structures = _digest(msm.convert(path, to_form="molsysmt.Structures"), "structures")
+    with TemporaryDirectory(prefix="cif-check-") as directory:
+        output = Path(directory) / path.name
+        handler = _handler(output)
+        handler.write_document(source.read_document())
+        for read in (handler.read_containers, handler.read_native_containers):
+            if _digest(read(), "tables") != tables:
+                raise ValueError(f"{path.name} tables changed with {read.__name__}.")
+        for block in (None, 0):
+            result = msm.convert(
+                output, to_form="molsysmt.Structures", cif_block_index=block
+            )
+            if _digest(result, "structures") != structures:
+                raise ValueError(f"{path.name} structures changed with block {block}.")
+    return {"source": path.name, "tables": tables, "structures": structures}
+
+
+def _measure(path, stage, reader, repeats):
+    handler = _handler(path)
     if stage == "tables":
         run = (
             handler.read_containers
@@ -101,7 +129,7 @@ def _measure(path, stage, reader, repeats):
         def run():
             if reader == "reference":
                 return msm.convert(path, to_form="molsysmt.Structures")
-            return read_structures(path)
+            return msm.convert(path, to_form="molsysmt.Structures", cif_block_index=0)
 
     initial = _rss()
     samples = []
