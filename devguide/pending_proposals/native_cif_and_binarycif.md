@@ -187,3 +187,50 @@ For [#23](https://git.uibcdf.org/MolI/molsysmt/issues/23) see the
 [coordinate profile](../forms_and_conversions.md#native-cif-coordinate-export).
 Python still assembles the chemical projection. The Rust transport does
 not guarantee full deposition fidelity or unbounded streaming.
+
+### Inventory projection on 31 December 2026
+
+An explicit block or model request to MolSys or Topology can now use
+the same Rust document decoders as Structures. See the [form contract](../forms_and_conversions.md#cif-primary-observations)
+and [independent provider tests](../../tests/form/file_cif/test_native_inventory.py).
+The native route builds only the projected columns. Chemistry and
+stable identity still use the common Python implementation. Ordinary
+file conversion retains the independent reader. The audited conversion
+and the fast path agree on a single selected model from a heterogeneous
+block. All five topology adapters now pass the requested structure
+positions to the shared inventory check. Existing positional arguments
+and the all-model default are unchanged.
+
+Run [the inventory benchmark](../../devtools/scripts/benchmark_cif_documents.py)
+from the checkout with one thread per provider. Use a separate process
+for each side, one first read and two warm reads with an uncontrolled
+file cache. The following development observations used Linux, Python
+3.14.10, mmcif 1.1.1 and release extension SHA-256
+`2f910d7d5a0fd1db066c0485a58c9fb8e27285fbc730daed209597ebf2d1e86a`.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=1
+for entry in 1vii 1tcd 1l2y 4v4z
+do
+    python -B -m devtools.scripts.benchmark_cif_documents \
+        "molsysmt/data/bcif_gz/$entry.bcif.gz" --stage inventory --repeats 2
+done
+```
+
+Each pair gives the ordinary provider followed by the explicit block
+reader. Peak RSS precedes hashing. The digest covers the ordered stable
+tables, stored state atom data, component assignments, bond columns,
+completeness, structure-to-state links and the Structures fields used
+above. Both calls disable missing-bond inference.
+
+| Input | First call (ms) | Warm median (ms) | Peak RSS (MiB) | Matching digest prefix |
+| --- | ---: | ---: | ---: | --- |
+| 1VII | 891.3 / 769.6 | 90.7 / 77.5 | 169.6 / 162.8 | `40cd91fd0ff6b6ed` |
+| 1TCD | 1011.4 / 881.7 | 206.6 / 208.7 | 175.5 / 169.2 | `b45d11db4309da9f` |
+| 1L2Y | 3724.1 / 3692.0 | 2753.8 / 2985.6 | 193.1 / 186.0 | `742a677bc1f88d30` |
+| 4V4Z | 5883.0 / 5786.7 | 5047.6 / 4572.5 | 422.9 / 415.3 | `0ef3294f72ac2525` |
+
+Repeated reads were slower in the 38-model 1L2Y case. These measurements
+do not warrant changing the default. Profile the Python work per model,
+compare independent sources and readers, and check the remaining
+chemistry, memory and export cases before a change of provider.

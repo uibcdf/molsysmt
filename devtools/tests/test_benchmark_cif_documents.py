@@ -42,3 +42,19 @@ def test_matching_coordinates_cannot_hide_loss_of_a_document_category(monkeypatc
     monkeypatch.setattr(BinaryCifFileHandler, "write_document", omit_entry)
     with pytest.raises(ValueError, match="tables changed"):
         verify_round_trip(path)
+
+
+def test_matching_structures_cannot_hide_inventory_or_bond_assignment_changes():
+    path = msm.systems["chicken villin HP35"]["1vii.bcif.gz"]
+    value = msm.convert(path, cif_block_index=0, get_missing_bonds=False)
+    original = _digest(value, "inventory")
+    assert original == _digest(msm.convert(path, get_missing_bonds=False), "inventory")
+    atoms = value.topology.atoms
+    first = atoms.loc[0, "atom_id"]
+    atoms.loc[0, "atom_id"] = "another"
+    assert original != _digest(value, "inventory")
+    atoms.loc[0, "atom_id"] = first
+    assert original == _digest(value, "inventory")
+    bonds = value.chemical_states._states[0].bonds
+    bonds.loc[0, "bond_order"] = 3
+    assert original != _digest(value, "inventory")

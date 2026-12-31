@@ -4,7 +4,10 @@ Run from the checkout as a module. Each input must be one molecular block.
 Table comparisons include every category and cell. Structures comparisons
 time the public convert call on both paths, selecting block zero explicitly
 for the native reader. They use ordered positions, structure IDs, box, occupancy,
-B, alternate sites and assembly operations. Chemistry stays outside this check.
+B, alternate sites and assembly operations. The inventory
+stage adds the five stable tables and ordered chemical states with optional
+bond inference disabled. It compares decoded data, not unrelated extensions
+or the chemical correctness of the deposited parameters.
 Timings include file I/O with an uncontrolled OS cache. Hashing is outside
 the timed intervals.
 """
@@ -46,6 +49,43 @@ def _digest(result, stage):
         array = np.ascontiguousarray(value, dtype="<f8")
         record([field, unit, array.shape])
         digest.update(array.tobytes())
+
+    def table(label, data):
+        record([label, list(data.columns), data.dtypes.astype(str).tolist(), len(data)])
+        for column in data.columns:
+            values = data[column]
+            if values.dtype.kind == "f":
+                numeric(column, values.to_numpy(dtype=float, na_value=np.nan))
+            else:
+                # Preserve nulls, strings and integers as distinct values.
+                digest.update(
+                    values.to_json(orient="values", force_ascii=False).encode()
+                )
+                digest.update(b"\n")
+
+    if stage == "inventory":
+        for name in ("atoms", "groups", "molecules", "chains", "entities"):
+            table(name, getattr(result.topology, name))
+        domain = result.chemical_states
+        record([domain.n_chemical_states, domain.reference_chemical_state_index])
+        numeric(
+            "structure_chemical_state_indices",
+            result._get_structure_chemical_state_indices(),
+        )
+        for state in domain._states:
+            record(
+                [
+                    state.state_id,
+                    state._connectivity_completeness,
+                    state._component_completeness,
+                    state._component_evidence,
+                ]
+            )
+            table("state_atoms", state.atom_attributes)
+            table("bonds", state.bonds)
+            table("components", state.components)
+            table("component_indices", state.component_indices.to_frame(name="index"))
+        result = result.structures
 
     if stage == "tables":
         (block,) = result
@@ -127,9 +167,17 @@ def _measure(path, stage, reader, repeats):
     else:
 
         def run():
-            if reader == "reference":
-                return msm.convert(path, to_form="molsysmt.Structures")
-            return msm.convert(path, to_form="molsysmt.Structures", cif_block_index=0)
+            block = None if reader == "reference" else 0
+            if stage == "inventory":
+                return msm.convert(
+                    path,
+                    to_form="molsysmt.MolSys",
+                    cif_block_index=block,
+                    get_missing_bonds=False,
+                )
+            return msm.convert(
+                path, to_form="molsysmt.Structures", cif_block_index=block
+            )
 
     initial = _rss()
     samples = []
@@ -156,7 +204,9 @@ def _measure(path, stage, reader, repeats):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--stage", choices=("tables", "structures"), required=True)
+    parser.add_argument(
+        "--stage", choices=("tables", "structures", "inventory"), required=True
+    )
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument(
         "--worker", choices=("reference", "native"), help=argparse.SUPPRESS
