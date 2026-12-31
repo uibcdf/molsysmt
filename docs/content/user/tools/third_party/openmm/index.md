@@ -108,6 +108,57 @@ existing working atom or particle parameters and lists their names in
 on the MolSys. To inherit supported settings when assigning new parameters,
 use an explicit recipe for {ref}`Tutorial_Local_energy_minimization`.
 
+(Tutorial_OpenMM_Softcore)=
+### Varying interactions between two atom sets
+
+Use this experimental control to change ordinary direct-space interactions
+between two disjoint selections. Start with the native atoms supplied to
+{func}`molsysmt.third_party.openmm.build_parameterized_system`. Keep the
+original model for endpoint comparisons.
+
+```python
+import molsysmt as msm
+import openmm as mm
+from openmm import unit
+
+api = msm.third_party.openmm
+source = msm.build.build_peptide("AceAlaNme", engine="MolSysMT")
+model = api.build_parameterized_system(source, {})
+pair = api.build_softcore_system(source, model, [0], [10])
+context = mm.Context(pair["system"], mm.VerletIntegrator(0.001),
+                     mm.Platform.getPlatformByName("Reference"))
+xyz = msm.pyunitwizard.get_value(pair["coordinates"], to_unit="nm")[0]
+context.setPositions(xyz * unit.nanometer)
+controls = api.set_softcore_coupling(context, pair, sterics=0.5, electrostatics=0.2)
+saved = context.getState(getParameters=True, getPositions=True)
+api.set_softcore_coupling(context, pair, sterics=1.0, electrostatics=1.0)
+context.setState(saved)
+assert context.getParameter(pair["report"]["sterics_parameter"]) == 0.5
+```
+
+{func}`molsysmt.third_party.openmm.build_softcore_system` verifies the
+original model, retains the particle map and creates an independent System.
+Both strengths default to one. {func}`molsysmt.third_party.openmm.set_softcore_coupling`
+checks ownership and reads both live values back. Use a separate saved
+State to retain active parameters. The construction report holds defaults.
+
+Each ordinary cross term is multiplied by its strength. For sterics use
+$r^6 + (1-s)^2 \max(\sigma^6,10^{-12})/2$ in the denominator of
+the Lennard-Jones ratio, with distances in nm. For electrostatics replace
+the inverse distance by $1/\sqrt{r^2+0.01(1-q)^2}$. With a cutoff, keep
+the reaction-field quadratic term and shift the softened potential to zero
+at the cutoff. The periodic dispersion correction scales the cross part of
+the mean field with the steric strength. It retains volume dependence.
+Exceptions stay at their original strengths, including cross 1–4 terms.
+Consequently zero strengths do not disconnect two bonded selections.
+
+Only unswitched NoCutoff, CutoffNonPeriodic and CutoffPeriodic are covered.
+Periodic dispersion requires OpenMM CustomVolumeForce. PME, Ewald, LJPME,
+custom pair overrides, CHARMM force switching, offsets, implicit solvent
+and incomplete particle maps are rejected. Avoid exactly coincident sites.
+Validate both energy and forces at full strength on the intended platform
+before planning a protocol. The controls do not advance time.
+
 (Tutorial_Verify_parameterized_system)=
 ### Verifying a model before reuse
 

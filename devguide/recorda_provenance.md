@@ -1440,3 +1440,15 @@ PBC, support, block size and optional weight digest. The stored peptide
 graph reports `peptide_links` and selected `endpoints` separately.
 Amide observations use `backbone_nh` and `axes`. The complete site map,
 per-observation failures, tensors and quantities stay in native results.
+
+### Mapped OpenMM coupling
+
+Use `return_recorda=True` on the builder and setter separately. The
+`softcore_system` output records the source and coupled System hashes,
+map hash, profile, exclusions, modified pairs, defaults and generated
+force indices. `coupling_axes` follows the ordinary bounded index policy.
+The live `softcore_coupling` output records both previous and effective
+parameters, platform, version and coupled System identity. Retain a
+parameter-bearing OpenMM State for restart. The [provider
+controls](pending_proposals/openmm_cross_coupling.md) use the Reference
+platform and reopen both operation records.

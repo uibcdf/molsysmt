@@ -781,3 +781,17 @@ molsysmt.structure.get_orientational_order:
   summary: "Reduces weighted unit directions in a common reference."
   doc_ref: "{func}`molsysmt.structure.get_orientational_order`"
   admonition_hint: ":::{hint}\n:class: dropdown\n**msm.structure.get_orientational_order()** Reduces weighted unit directions in a common reference.\n:::"
+
+molsysmt.third_party.openmm.build_softcore_system:
+  name: "msm.third_party.openmm.build_softcore_system"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Builds a verified OpenMM copy for cross-selection coupling."
+  doc_ref: "{func}`molsysmt.third_party.openmm.build_softcore_system`"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.third_party.openmm.build_softcore_system()** Builds a verified OpenMM copy for cross-selection coupling.\n:::"
+
+molsysmt.third_party.openmm.set_softcore_coupling:
+  name: "msm.third_party.openmm.set_softcore_coupling"
+  first_introduced_in: "Common_Core/20_The_Specialized_Domains.ipynb"
+  summary: "Updates the two live coupling parameters with readback."
+  doc_ref: "{func}`molsysmt.third_party.openmm.set_softcore_coupling`"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.third_party.openmm.set_softcore_coupling()** Updates the two live coupling parameters with readback.\n:::"

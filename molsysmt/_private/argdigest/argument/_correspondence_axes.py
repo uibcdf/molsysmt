@@ -61,6 +61,7 @@ CALLERS = {
     "molsysmt.structure.get_symmetry_corrected_rmsd.get_symmetry_corrected_rmsd",
     "molsysmt.molecular_mechanics.get_forces.get_forces",
     "molsysmt.third_party.gromacs.evaluate_tpr.evaluate_tpr",
+    "molsysmt.third_party.openmm.build_softcore_system.build_softcore_system",
 }
 
 

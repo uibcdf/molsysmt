@@ -276,3 +276,24 @@ For the energy convention see {ref}`Tutorial_CHARMM_Force_Switch`.
 - {ref}`Tutorial_Compose_Atom_Maps`: composition of declared preparation/export maps.
 - {ref}`user-foundations-native-world-classes-molsysmt-molsys`: native domain ownership.
 :::
+
+## Checking a pair after particle reordering
+
+For the {ref}`soft-core control <Tutorial_OpenMM_Softcore>`, supply both
+selections on the source axis. Confirm the particle correspondence of each
+side before constructing a Context. For example, for a compatible model
+with at least eleven mapped particles, run the following check.
+
+```python
+pair = msm.third_party.openmm.build_softcore_system(source, model, [0], [10])
+report = pair["report"]
+forward = model["report"]["atom_map"]["source_to_output_atom_indices"]
+for side in ("a", "b"):
+    assert report["particle_indices_" + side] == [
+        forward[i] for i in report["atom_indices_" + side]
+    ]
+print(report["n_coupled_pairs"], report["n_cross_exceptions"])
+```
+
+Read positions from the returned particle-order coordinates. Keep the
+verified original and the coupled copy separate.

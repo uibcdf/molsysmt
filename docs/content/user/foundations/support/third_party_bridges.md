@@ -73,3 +73,10 @@ can be shared across those groups. Use a different named
 mapped particles or torsions that you need to release independently.
 
 Use `msm.view(molsys)` to open a MolSysViewer scene. See {ref}`user-foundations-support-viewers`.
+
+### Prepared models and live parameters
+
+The {ref}`OpenMM cross-selection control <Tutorial_OpenMM_Softcore>` keeps
+a verified source model intact and creates an independent System. The
+map connects prepared atoms to particles. A live Context holds the
+current parameter values, which can be saved in an OpenMM State.
