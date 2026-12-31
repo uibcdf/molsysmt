@@ -9,6 +9,27 @@ The maintainer paused the editorial walkthrough and final MolSysViewer
 agreement. Retain the 0.26.0 source baseline and the exact tutorial
 position below. The complete suite belongs at the end of the plan.
 
+#### Ten implementation checkpoints
+
+The [technical work order](pending_proposals/release_1_0_execution_plan.md#ten-implementation-checkpoints-on-31-december)
+has provider evidence in all ten areas. These are focused Linux/Python
+3.14.10 runs through pytest-receptor. Their selections overlap.
+
+| Work | Evidence | Further checks |
+| --- | --- | --- |
+| 1–4, CIF | `9b19910c4` and `261ab493d`. The read, write, graph partition and signature selection passed 261 tests. After the static handler revision in `f656490e5`, 138 targeted checks passed. | Compare complete native inventory, independent readers and end-to-end costs before any default change. |
+| 5–8, ensemble geometry | `4c1be49c6`. The 94 geometry and graph cases include four doctests. The cross-check at `8ab09a442` passed 144 with optional unyt and Astropy skipped. | [Distance moments](pending_proposals/ensemble_distance_moments.md), [links](pending_proposals/observed_peptide_links.md), [directions](pending_proposals/virtual_amide_directions.md) and [order](pending_proposals/orientational_order.md) await independent use in ElastNetMT #10. |
+| 9, [declared centres](pending_proposals/capped_peptide_references.md#absolute-declarations-on-31-december-2026) | `61c0326bc`. Template, add-on and integration checks passed 320 cases. | BindingMT received the earlier cap control. Confirm rule 3 separately. |
+| 10, [direct-space coupling](pending_proposals/openmm_cross_coupling.md) | `f0e15df06`. 72 controls passed for the experimental builder and setter, identity, reaction field and restraint scales. | MembraneMT owns protocol evaluation. Reciprocal electrostatics and switched/custom pair profiles remain unsupported. |
+
+The code and targeted user examples changed together. The source tag,
+joint review and publication schedules have not changed. The next broad
+tasks remain #771, the #29 access inventory and the [ATLAS source
+correspondence](pending_proposals/protein_xtc_correspondence.md). Keep
+the startup PR #765 independent of the release pair.
+
+#### Supporting measurements
+
 * [Native CIF and BinaryCIF](pending_proposals/native_cif_and_binarycif.md#column-projection-and-native-export-on-31-december-2026)
   cover table-free Structures projection and new coordinate files. The
   125 read checks and 110 export and compatibility checks passed. Keep
@@ -87,10 +108,8 @@ position below. The complete suite belongs at the end of the plan.
 * [Native CIF and BinaryCIF](pending_proposals/native_cif_and_binarycif.md#first-native-binarycif-checkpoint-on-31-december-2026)
   now supports native document I/O and explicit Structures projections.
   The ten bundled BinaryCIF files passed both readers after rewriting.
-  Keep the ordinary provider in place. Profile increased peak memory
-  with all 4V4Z tables, then remove the intermediate PDBx tables on
-  selected paths and extend native inventory checks. Keep native MolSys
-  export under [#23](https://git.uibcdf.org/MolI/molsysmt/issues/23).
+  Keep the ordinary provider in place. See the later measurement and
+  [export profile](forms_and_conversions.md#native-cif-coordinate-export).
 * `45447cd43` handles the [last PDB connectivity record](archive/resolved_bugs/pdb_terminal_conect.md)
   for BindingMT #2. The unchanged 3K97 fragment preserves all 23 atoms
   and 25 declared edges. The 169 focused PDB checks passed, including

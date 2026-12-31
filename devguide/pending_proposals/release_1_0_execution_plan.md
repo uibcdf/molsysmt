@@ -82,6 +82,26 @@ Record progress in the [execution status](../release_1_0_status.md#resume-from-h
 Recheck incoming issues and pull requests between blocks. Reserve the
 complete suite for the end of the plan and wait for explicit resumption of #49.
 
+### Ten implementation checkpoints on 31 December
+
+These are the next bounded deliveries within the engineering milestones.
+See the [receipts and remaining scope](../release_1_0_status.md#ten-implementation-checkpoints).
+
+1. Reduce repeated label storage in BinaryCIF tables and compare peak RSS.
+2. Project selected Structures without intermediate PDBx objects.
+3. Write native coordinate fixtures through both Rust codecs and gzip.
+4. Exercise direct and public export, strict losses, access and iteration.
+5. Reduce ordered distances with bounded centered sums and counts (#791).
+6. Recognize observed peptide links and bounded graph distances (#792).
+7. Distinguish indexed and virtual amide directions (#793).
+8. Measure weighted second-rank order on aligned atom pairs (#794).
+9. Allow explicit absolute configurations in peptide templates (#655).
+10. Control ordinary OpenMM interactions between mapped selections (#827).
+
+Keep #771 active for the remaining native inventory and codec work.
+The independent consumer checks and the release decision have different
+owners. The maintainer has kept the editorial and pairing reviews paused.
+
 ## Architectural simplification and consolidation
 
 The maintainer admitted this [bounded phase](../release_1_0_scope.md#architectural-simplification-before-editorial-review)
