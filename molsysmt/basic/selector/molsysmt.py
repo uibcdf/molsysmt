@@ -12,6 +12,7 @@ from ._query_rows import column_names, query_rows, query_tokens
 _INDEX_MEMBERSHIP = re.compile(
     r"([a-z]+_index)\s+in\s*\[\s*([0-9]+(?:\s*,\s*[0-9]+)*\s*)?\]"
 )
+_ATOM_BOUND = re.compile(r"atom_index\s*(==|!=|<=|>=|<|>)\s*(0|[1-9][0-9]*)")
 
 _RESIDENT_INVENTORY_FORMS = (
     "MDAnalysis.Universe",
@@ -87,6 +88,24 @@ def select_standard(item, selection):
         if key in selection:
             tmp_selection = tmp_selection.replace(key, shortcuts[key])
 
+    from molsysmt.native import ChemicalStates, ChemicalStatesDict, MolSys, Topology
+
+    # A literal position only needs the native atom axis. Spatial expressions
+    # commonly contain two such bounds and never need a pandas query for them.
+    if isinstance(item, (MolSys, Topology)):
+        bound = _ATOM_BOUND.fullmatch(tmp_selection)
+        topology = item.topology if isinstance(item, MolSys) else item
+        if bound and topology is not None:
+            positions = range(len(topology.atoms))
+            op, value = bound[1], int(bound[2])
+            if op == "==":
+                return [value] if value in positions else []
+            if op == "!=":
+                return [*positions[:value], *positions[value + 1 :]]
+            if op in ("<", "<="):
+                return list(positions[: value + (op == "<=")])
+            return list(positions[value + (op == ">") :])
+
     tokens = query_tokens(tmp_selection)
     requested = column_names(tokens)
     form_in = get_form(item)
@@ -103,8 +122,6 @@ def select_standard(item, selection):
         ]
         if len(inventory) == 1:
             item, form_in = inventory[0]
-
-    from molsysmt.native import ChemicalStates, ChemicalStatesDict, MolSys, Topology
 
     chemical_states = None
     native_topologies = []

@@ -42,8 +42,8 @@ def get_contacts(
     """
     Computing a boolean contact map between two sets of atoms (or atom-group centers).
 
-    Internally calls ``get_distances`` and applies a distance threshold to produce
-    a contact map.  When only one selection is provided the contact map is computed
+    A contact includes the distance threshold itself. When only one
+    selection is provided the contact map is computed
     between all pairs within that selection.  When both ``selection`` and
     ``selection_2`` are provided the map is computed between the two sets.
 
@@ -300,15 +300,15 @@ def get_contacts(
         coordinates_2 = None
 
     # Calculate payload size
-    coords_val, length_unit = extract_coordinates_value_and_unit(coordinates)
     if coordinates_2 is None:
+        coords_val, length_unit = extract_coordinates_value_and_unit(coordinates)
         coords_2_val = None
         if pairs:
             payload = coords_val.shape[0] * coords_val.shape[1]
         else:
             payload = coords_val.shape[0] * coords_val.shape[1] * coords_val.shape[1]
     else:
-        _, coords_2_val, _ = align_coordinates_values_and_unit(
+        coords_val, coords_2_val, length_unit = align_coordinates_values_and_unit(
             coordinates, coordinates_2
         )
         if pairs:
@@ -464,21 +464,27 @@ def get_contacts(
             # Supported Rust kernel.
             _use_cell_list = coords_val.shape[1] > 400
 
-        if (
+        use_neighbors = (
             _use_cell_list
             and not pairs
             and cutoff_nm > 0
             and coords_val.shape[0] > 0
             and coords_val.shape[1] > 0
             and (coords_2_val is None or coords_2_val.shape[1] > 0)
-        ):
-            if coords_2_val is None:
-                tmp_coords_2_val = coords_val
-                is_self = True
-            else:
-                tmp_coords_2_val = coords_2_val
-                is_self = False
-
+        )
+        # The two endpoints are already validated and in the same unit.
+        # Reuse them for a single dense structure when the temporary f64
+        # distance matrix fits alongside the output. Keep streaming requests
+        # and all trajectory-sized calculations on the distance executor.
+        reuse_endpoints = (
+            not pairs
+            and coords_2_val is not None
+            and coords_val.shape[0] == 1
+            and 0 < payload <= 400 * 400
+            and config.heavy_mode != "force"
+            and output_bytes + 8 * payload <= config.max_ram_usage
+        )
+        if use_neighbors or reuse_endpoints:
             threshold_val = puw.get_value(threshold, to_unit=length_unit)
 
             box_val = None
@@ -492,9 +498,9 @@ def get_contacts(
                 if box is not None and box[0] is not None:
                     box_val = puw.get_value(box, to_unit=length_unit, dtype=np.float64)
                     _validate_boxes(box_val, len(coords_val))
-                else:
-                    box_val = None
-
+        if use_neighbors:
+            is_self = coords_2_val is None
+            tmp_coords_2_val = coords_val if is_self else coords_2_val
             num_structures = coords_val.shape[0]
             n_elements_1 = coords_val.shape[1]
             n_elements_2 = tmp_coords_2_val.shape[1]
@@ -523,6 +529,16 @@ def get_contacts(
             if is_self:
                 contact_map[:, np.arange(n_elements_1), np.arange(n_elements_1)] = True
             del offsets, indices, _, counts, row_of_entry
+        elif reuse_endpoints:
+            from molsysmt._private import rust_backend
+
+            if box_val is None:
+                distances = rust_backend.get_distances(coords_val, coords_2_val)
+            else:
+                distances = rust_backend.get_mic_distances(
+                    coords_val, coords_2_val, box_val
+                )
+            contact_map = distances <= threshold_val
         else:
             all_dists = get_distances(
                 molecular_system=molecular_system,
