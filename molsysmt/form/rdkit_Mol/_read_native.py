@@ -73,6 +73,7 @@ def read_native(
 
     from molsysmt._private.stereochemistry import assign_cip
     from molsysmt._private.variables import is_all
+    from molsysmt._recorda import captures_outputs, record_conversion_result
     from molsysmt.native import MolSys
 
     item = Chem.Mol(item)
@@ -153,5 +154,17 @@ def read_native(
 
     if not is_all(atom_indices):
         native = native.extract(atom_indices=atom_indices, skip_digestion=True)
+
+    if captures_outputs():
+        selected = atoms if is_all(atom_indices) else [atoms[i] for i in atom_indices]
+        mapped = sum(atom.GetAtomMapNum() != 0 for atom in selected)
+        if mapped:
+            record_conversion_result(
+                "rdkit_atom_maps",
+                status="omitted",
+                n_mapped_atoms=mapped,
+                n_selected_atoms=len(selected),
+                scope="source_metadata",
+            )
 
     return native

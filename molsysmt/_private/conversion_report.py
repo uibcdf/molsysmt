@@ -3500,6 +3500,36 @@ def build_conversion_report(
             issue.scope for issue in (*naming_issues, *analysis_issues)
         )
         audited_scopes = tuple(dict.fromkeys((*audited_scopes, *extra_scopes)))
+    if (
+        source_item is not None
+        and source_form
+        in {
+            "file:cif",
+            "file:cif.gz",
+            "file:bcif",
+            "file:bcif.gz",
+            "mmcif.PdbxContainers.DataContainer",
+        }
+        and target_form in {"molsysmt.MolSys", "molsysmt.Structures", "file:h5msm"}
+    ):
+        from molsysmt.form.mmcif_PdbxContainers_DataContainer._quality import (
+            audit_source,
+        )
+
+        quality = audit_source(source_item, source_form)
+        if quality:
+            reason = "The native projection omits local pLDDT from ma_qa_metric_local."
+            if quality["b_iso_or_equiv"] == "semantics_unverified":
+                reason += " Check the source before interpreting B_iso_or_equiv as physical displacement."
+            issues.append(
+                ConversionIssue(
+                    attribute="ma_qa_metric_local",
+                    scope="source_metadata",
+                    kind="unsupported",
+                    reason=reason,
+                )
+            )
+            audited_scopes = tuple(dict.fromkeys((*audited_scopes, "source_metadata")))
     is_exhaustive = is_conversion_audit_exhaustive(source_form, target_form)
     if pdbqt_identity:
         audited_scopes = ("all",)

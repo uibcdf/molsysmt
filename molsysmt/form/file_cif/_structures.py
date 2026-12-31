@@ -13,6 +13,7 @@ from molsysmt._recorda import (
     record_conversion_result,
 )
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._model_axis import model_axis
+from molsysmt.form.mmcif_PdbxContainers_DataContainer._quality import projection_facts
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_metadata import (
     read_bioassembly,
     read_cell,
@@ -37,6 +38,8 @@ from molsysmt.native.cif_file_handler import (
 _CALLER = "molsysmt.form.file_cif._structures.read_structures"
 
 _STRUCTURE_FIELDS = {
+    "ma_qa_metric": ("id", "type", "mode"),
+    "ma_qa_metric_local": ("metric_id",),
     "atom_site": (
         "id",
         "Cartn_x",
@@ -357,8 +360,11 @@ def _read_block(
             structure_indices=positions, skip_digestion=True
         )
 
+    quality = projection_facts(item)
     facts = {}
     if captures_outputs():
+        if quality:
+            facts["modelcif_quality"] = quality
         if len(models) > 1 or split_models:
             facts["models"] = {
                 "source_count": int(len(models)),

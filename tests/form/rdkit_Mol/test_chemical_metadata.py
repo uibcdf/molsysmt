@@ -8,6 +8,52 @@ import molsysmt as msm  # noqa: E402
 from molsysmt import pyunitwizard as puw  # noqa: E402
 
 
+def test_native_import_distinguishes_atom_maps_from_identifiers(tmp_path):
+    source = Chem.MolFromSmiles("[CH3:1]CO")
+    system, report = msm.convert(source, to_form="molsysmt.MolSys", return_report=True)
+    assert report.outcome == "lossy"
+    assert [(i.kind, i.scope) for i in report.issues if i.attribute == "atom_map"] == [
+        ("unsupported", "source_metadata")
+    ]
+    with pytest.raises(msm.NotCompatibleConversionError, match="atom_map"):
+        msm.convert(source, to_form="molsysmt.MolSys", selection=[2, 0], strict=True)
+    fragment = msm.convert(
+        source, to_form="molsysmt.MolSys", selection=[1, 2], strict=True
+    )
+    assert msm.get(fragment, element="atom", atom_id=True) == ["1", "2"]
+    output = msm.convert(system, to_form=tmp_path / "labels.h5msm")
+    for item in (system, msm.convert(output, to_form="molsysmt.MolSys")):
+        assert msm.get(item, element="atom", atom_id=True) == ["0", "1", "2"]
+        restored = msm.convert(item, to_form="rdkit.Mol")
+        assert [atom.GetAtomMapNum() for atom in restored.GetAtoms()] == [0, 0, 0]
+    assert [atom.GetAtomMapNum() for atom in source.GetAtoms()] == [1, 0, 0]
+
+
+def test_recorda_reports_only_selected_rdkit_map_omissions(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = Chem.MolFromSmiles("[CH3:1]CO")
+    for indices in ([0, 1], [1, 2]):
+        _, receipt = msm.convert(source, selection=indices, return_recorda=True)
+        path = receipt.operations[0]["outputs"]["conversion_path"]
+        omissions = [leg["rdkit_atom_maps"] for leg in path if "rdkit_atom_maps" in leg]
+        if 0 in indices:
+            assert omissions == [
+                dict(
+                    status="omitted",
+                    n_selected_atoms=2,
+                    n_mapped_atoms=1,
+                    scope="source_metadata",
+                )
+            ]
+        else:
+            assert not omissions
+        assert (
+            recorda.inspect_operation(receipt.journal_path, receipt.operation_id)
+            == receipt
+        )
+
+
 def test_rdkit_mol_to_molsys_preserves_bond_order_and_formal_charge():
     mol = Chem.MolFromSmiles("[NH3+]C(=O)O")
 

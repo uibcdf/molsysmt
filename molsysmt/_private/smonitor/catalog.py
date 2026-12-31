@@ -126,6 +126,12 @@ CATALOG = {
             "category": "io",
             "level": "WARNING",
         },
+        "ModelCIFConfidenceWarning": {
+            "code": "MSM-WARN-IO-003",
+            "source": "molsysmt.warning.modelcif_confidence",
+            "category": "data_quality",
+            "level": "WARNING",
+        },
         "AmbiguousStructureWarning": {
             "code": "MSM-WARN-STRUCT-002",
             "source": "molsysmt.warning.ambiguous_structure",
@@ -577,6 +583,17 @@ CODES = {
         "qa_hint": "Verify data integrity for multi-block files. Docs: {doc_url}",
         "agent_message": "Multiple DataContainers detected. Using the first one.",
         "agent_hint": "If multiple blocks are needed, this converter is not suitable. Docs: {doc_url}",
+    },
+    "MSM-WARN-IO-003": {
+        "title": "ModelCIF local confidence and B values",
+        "user_message": "This block declares local pLDDT. The B column may contain confidence scores. Verify its meaning before interpreting it as physical displacement.",
+        "user_hint": "Use the original ModelCIF quality tables for confidence values.",
+        "dev_message": "Local pLDDT is omitted. B_iso_or_equiv retains the conventional B conversion with unverified semantics.",
+        "dev_hint": "Check the source metric IDs and preserve the original block.",
+        "qa_message": "Local pLDDT and B_iso_or_equiv coexist in the source block.",
+        "qa_hint": "Verify raw B transport separately from the pLDDT table.",
+        "agent_message": "Local pLDDT is omitted and the B column has unverified semantics.",
+        "agent_hint": "Consult the source ModelCIF quality tables.",
     },
     "MSM-WARN-STRUCT-002": {
         "title": "Ambiguous structure selection",

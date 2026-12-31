@@ -623,6 +623,18 @@ counts missing sites after alternate reduction and before output selection.
 The [offline checks](../tests/form/mmcif_PdbxContainers_DataContainer/test_primary_occupancy.py)
 exercise zero, both missing tokens, selected models and H5MSM reopening.
 
+ModelCIF can declare local pLDDT and also supply that B column. The reader
+checks the local metric IDs against the definitions in the same data block.
+It retains the conventional B transport for compatibility, emits
+`MSM-WARN-IO-003` when both occur, and leaves its physical interpretation
+unverified. A numeric range or agreement of values cannot establish that
+interpretation. Read confidence on its original axes from the source.
+An explicit conversion report for native structures, MolSys or H5MSM flags
+the omitted `ma_qa_metric_local` evidence. Strict conversion rejects that
+loss. Recorda can retain a block-level count under `modelcif_quality`.
+The [controls](../tests/form/mmcif_PdbxContainers_DataContainer/test_modelcif_quality.py)
+cover different B values, absent B, unrelated IDs and global scores.
+
 For [#735](https://git.uibcdf.org/MolI/molsysmt/issues/735), the original
 P60174 ModelCIF with SHA-256
 `9ea41e0ff7221ad77ce8e743e8498edc3e7cbe7e01cc010f4824fa00a4192231`
@@ -1671,7 +1683,12 @@ chemical contracts:
   order and applies the requested permutation to the final RDKit graph
   and conformers. RDKit atom map numbers pass directly between OpenFF
   and RDKit. They are separate from native atom IDs. Native imports report
-  map numbers omitted on the selected atoms.
+  map numbers omitted on the selected atoms. For RDKit, inspect
+  `return_report=True` for `atom_map` under `source_metadata` or use
+  `strict=True` to refuse the loss before importing. Recorda can retain the
+  selected and omitted counts under `rdkit_atom_maps`. A native H5MSM
+  round trip preserves the resulting IDs and cannot recover the original
+  map numbers. See the [round-trip control](../tests/form/rdkit_Mol/test_chemical_metadata.py).
   A full RDKit permutation preserves the title, public scalar properties
   and conformer metadata. Selecting conformers by position preserves their
   IDs even on repeated requests. Sanitize an extracted fragment again.

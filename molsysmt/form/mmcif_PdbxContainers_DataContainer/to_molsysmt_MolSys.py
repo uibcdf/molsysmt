@@ -861,6 +861,11 @@ def to_molsysmt_MolSys(
     box = read_cell(item)
     bioassembly = read_bioassembly(item, chain_id)
 
+    from ._quality import projection_facts
+
+    quality = projection_facts(item)
+    if quality and captures_outputs():
+        record_conversion_result("modelcif_quality", **quality)
     if b_column is not None:
         record_b_factors(b_factor)
     b_factor = (
