@@ -166,6 +166,9 @@ def parse_format33(file):
     pdb = PDBAtomicCoordinateEntry()
 
     n_lines = len(lines)
+    # Record groups inspect one line ahead. At EOF the lookahead has no
+    # record type and is outside the input count, even when END is absent.
+    lines.append("")
     counter = 0
 
     while counter < n_lines:
@@ -701,8 +704,6 @@ def parse_format33(file):
                 seqres.resName.extend(line[19:70].split())
 
                 counter += 1
-                if counter == n_lines:
-                    break
                 line = lines[counter]
                 record = line[0:6]
 
@@ -1142,9 +1143,7 @@ def parse_format33(file):
                 model.serial = len(pdb.coordinate.model)
 
             # A bare TER ends a chain segment within the current model.
-            while record in ("ATOM  ", "HETATM", "ANISOU") or (
-                record is not None and record.rstrip() == "TER"
-            ):
+            while record in ("ATOM  ", "HETATM", "ANISOU") or record.rstrip() == "TER":
                 if record == "ATOM  ":
                     record_element = AtomRecord()
                     model.record.append(record_element)
@@ -1206,11 +1205,8 @@ def parse_format33(file):
                     record_element.anisou23 = int(line[63:70])
 
                 counter += 1
-                try:
-                    line = lines[counter]
-                    record = line[0:6]
-                except Exception:
-                    record = None
+                line = lines[counter]
+                record = line[0:6]
 
         ##### Connectivity section
 

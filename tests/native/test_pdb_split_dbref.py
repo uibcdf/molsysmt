@@ -70,3 +70,9 @@ def test_bad_dbref_pair_raises_format_diagnostic(route, malformed, tmp_path):
         second = ""
     with pytest.raises(FileContentError, match="DBREF2"):
         read(first + second + ATOM + "END\n", route, tmp_path)
+
+
+def test_eof_does_not_supply_a_required_continuation():
+    first, _ = PAIR.splitlines(keepends=True)
+    with pytest.raises(FileContentError, match="DBREF2"):
+        parse_format33(first)

@@ -51,6 +51,32 @@ def _bonds(output):
     )
 
 
+@pytest.mark.parametrize("ending", ["", "\n", "\r\n", "\nEND\n"])
+@pytest.mark.parametrize("route", ["file", "text"])
+def test_terminal_conect_without_end_preserves_the_last_distinct_pair(
+    tmp_path, ending, route
+):
+    # The final declaration contributes the only evidence of the second edge.
+    text = (
+        "HETATM 1694  C1  LIG A   1       0.000   0.000   0.000  1.00 20.00           C  \n"
+        "HETATM 1698  C2  LIG A   1       1.500   0.000   0.000  1.00 20.00           C  \n"
+        "HETATM 1700  O1  LIG A   1       0.000   1.400   0.000  1.00 20.00           O  \n"
+        "CONECT 1694 1698\n"
+        "CONECT 1700 1694" + ending
+    )
+    source = text
+    if route == "file":
+        source = tmp_path / "fragment.pdb"
+        source.write_bytes(text.encode("ascii"))
+    result = msm.convert(source, to_form="molsysmt.MolSys", get_missing_bonds=False)
+    assert msm.get(result, element="atom", atom_id=True) == ["1694", "1698", "1700"]
+    bonds = _bonds(result)
+    assert bonds[["atom1_index", "atom2_index"]].values.tolist() == [[0, 1], [0, 2]]
+    assert bonds["evidence"].tolist() == ["explicit", "explicit"]
+    if route == "file":
+        assert source.read_bytes() == text.encode("ascii")
+
+
 @pytest.mark.parametrize("to_form", ["molsysmt.MolSys"])
 @pytest.mark.parametrize("route", ["file", "handler", "text"])
 def test_disabled_inference_preserves_literal_edges_and_does_not_call_engine(
