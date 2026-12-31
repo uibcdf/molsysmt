@@ -63,6 +63,11 @@ reads from an input directory without write permission. Temporary artifacts
 are removed after success or failure. Parsing remains eager. See
 {ref}`Tutorial_Form_file_cif_gz`.
 
+For CIF and BinaryCIF, {func}`molsysmt.basic.has_attribute` checks the
+first data block. Use `include_none=True` for a check of form support
+without opening the file. To edit an observation, convert to a native
+system first. The source files are read-only through {func}`molsysmt.basic.set`.
+
 One CIF data block can contain several deposited models. To read a particular
 block into `molsysmt.Structures`, pass its zero-based position as
 `cif_block_index` to {func}`molsysmt.basic.convert`. Atom selections and

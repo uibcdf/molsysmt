@@ -607,11 +607,20 @@ distinguishes blank and declared CRYST1 fields before model selection.
 
 ### CIF primary observations
 
+For [CIF and BinaryCIF file access](../tests/form/file_cif/test_file_access.py),
+bind each grouped query to the first block once. Delegate to the parsed
+container with the caller's inference policy. A later query must see a
+replaced file. Keep each of the four forms' declarations independent
+and aligned with the container. Use `include_none=True` for a capability
+check without I/O. Ordinary availability depends on the source values.
+Reject assignments through `set` before changing the file. Inventory
+and structure iterators retain repeated selections and partial chunks.
+
 The shared mmCIF DataContainer converter supplies primary dimensionless occupancy
 on the same `(n_structures, n_atoms)` axes as native coordinates. CIF/BinaryCIF
-file adapters, including compressed forms, declare this attribute and route
-queries through native Structures. Unknown `?`/`.` cells remain NaN; an entirely
-unavailable primary field remains None. Zero is a measured value, not missing.
+file adapters, including compressed forms, declare this attribute.
+Unknown `?`/`.` cells remain NaN. An entirely unavailable primary field
+remains None. Zero is a measured value.
 No occupancy is inferred from geometry or borrowed from another representation.
 
 The same reader converts `_atom_site.B_iso_or_equiv` from square angstroms

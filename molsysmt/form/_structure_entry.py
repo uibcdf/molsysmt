@@ -1,4 +1,4 @@
-"""Shared whole-entry and assigned-value boundaries for PDB and AFDB."""
+"""Shared declarations and assigned-value boundaries for deposited structures."""
 
 from molsysmt._private.variables import is_all
 
@@ -40,6 +40,22 @@ def require_whole_entry(atom_indices, structure_indices, *, form):
 
 
 def entry_attributes():
+    """Keep the existing capability set for remote entry identifiers."""
+    return _attributes("partial_charge")
+
+
+def cif_attributes():
+    """Local files and parsed PDBx tables expose the same inventory and chemistry."""
+    return _attributes(
+        "isotope",
+        "connectivity_completeness",
+        "bond_is_aromatic",
+        "bond_is_conjugated",
+        "bond_evidence",
+    )
+
+
+def _attributes(*extra):
     """Each adapter owns its own declaration mapping."""
     from molsysmt.attribute.attributes import attributes
 
@@ -113,9 +129,22 @@ def entry_attributes():
         "bioassembly",
         "n_bioassemblies",
         "formal_charge",
-        "partial_charge",
+        *extra,
     }
     return {name: name in supported for name in attributes}
+
+
+def has_cif_attribute(item, attribute, include_none, attributes, read):
+    """Distinguish local support from assigned values on the selected first block."""
+    if include_none or not attributes.get(attribute):
+        return attributes.get(attribute, False)
+    if attribute in {"time", "velocities"}:
+        return False
+    from .mmcif_PdbxContainers_DataContainer.has_attribute import has_attribute
+
+    return has_attribute(
+        read(item, skip_digestion=True), attribute, skip_digestion=True
+    )
 
 
 def has_entry_attribute(molecular_system, attribute, include_none, attributes, entry):

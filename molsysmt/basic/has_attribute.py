@@ -58,6 +58,9 @@ def has_attribute(
     - For PDB identifiers, checking assigned observations retrieves the
       deposited entry. Use ``include_none=True`` for a local check of
       declared support without contacting RCSB.
+    - For CIF and BinaryCIF files, the first block supplies the values.
+      Use ``include_none=True`` to check support without reading the file.
+      A measured occupancy of zero counts as an observation.
     - With complementary forms, a mechanical annotation cannot fill a
       missing formal charge on a provider of chemical assignments.
     - Supported molecular-system forms are summarized in :ref:`Introduction_Forms`.

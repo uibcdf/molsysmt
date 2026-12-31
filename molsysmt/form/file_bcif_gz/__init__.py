@@ -40,3 +40,12 @@ _convert_to = {
 }
 
 _conversion_opt_kwargs = {"file:bcif.gz": ["output_name", "output_filename"]}
+
+
+def _native_for_get(item, requested, *, get_missing_bonds):
+    """Read one block and let its adapter apply the caller's bond policy."""
+    from .to_mmcif_PdbxContainers_DataContainer import (
+        to_mmcif_PdbxContainers_DataContainer as read,
+    )
+
+    return read(item, skip_digestion=True)
