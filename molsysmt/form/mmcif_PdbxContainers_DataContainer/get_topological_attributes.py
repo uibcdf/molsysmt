@@ -6996,7 +6996,7 @@ def get_n_rnas_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_n_dnas_from_molecule as aux_get
+    from molsysmt.form.molsysmt_Topology import get_n_rnas_from_molecule as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7065,7 +7065,7 @@ def get_atom_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_atom_id_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7098,7 +7098,7 @@ def get_atom_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_atom_name_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7131,7 +7131,7 @@ def get_atom_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_atom_type_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7164,7 +7164,7 @@ def get_group_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_index_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7197,7 +7197,7 @@ def get_group_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_id_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7230,7 +7230,7 @@ def get_group_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_name_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7263,7 +7263,7 @@ def get_group_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_type_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7296,7 +7296,7 @@ def get_component_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_index_from_entity as aux_get
 
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
@@ -7329,7 +7329,7 @@ def get_component_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_id_from_entity as aux_get
 
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
@@ -7362,7 +7362,7 @@ def get_component_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_name_from_entity as aux_get
 
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
@@ -7395,7 +7395,7 @@ def get_component_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_type_from_entity as aux_get
 
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
@@ -7428,7 +7428,9 @@ def get_molecule_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import (
+        get_molecule_index_from_entity as aux_get,
+    )
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7461,7 +7463,7 @@ def get_molecule_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_molecule_id_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7494,7 +7496,7 @@ def get_molecule_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_molecule_name_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7527,7 +7529,7 @@ def get_molecule_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_molecule_type_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7560,7 +7562,7 @@ def get_entity_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_entity_index_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7692,7 +7694,7 @@ def get_chain_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_index_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7725,7 +7727,7 @@ def get_chain_id_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_id_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7758,7 +7760,7 @@ def get_chain_name_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_name_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -7791,7 +7793,7 @@ def get_chain_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_type_from_entity as aux_get
 
     from .to_molsysmt_Topology import to_molsysmt_Topology
 
@@ -9027,7 +9029,7 @@ def get_component_index_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.form.molsysmt_MolSys import get_group_type_from_chain as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_index_from_chain as aux_get
 
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
@@ -10327,7 +10329,7 @@ def get_n_saccharides_from_chain(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.molsysmt_Topology import (
-        get_n_polysaccharides_from_chain as aux_get,
+        get_n_saccharides_from_chain as aux_get,
     )
 
     from .to_molsysmt_Topology import to_molsysmt_Topology

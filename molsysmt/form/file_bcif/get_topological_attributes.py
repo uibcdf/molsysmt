@@ -6995,7 +6995,7 @@ def get_n_rnas_from_molecule(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_n_dnas_from_molecule as aux_get
+    from molsysmt.form.molsysmt_Topology import get_n_rnas_from_molecule as aux_get
 
     bonds_are_required_to_get_attribute("n_rnas", "molecule")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7064,7 +7064,7 @@ def get_atom_id_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_atom_id_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("atom_id", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7097,7 +7097,7 @@ def get_atom_name_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_atom_name_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("atom_name", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7130,7 +7130,7 @@ def get_atom_type_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_atom_type_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("atom_type", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7163,7 +7163,7 @@ def get_group_index_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_index_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("group_index", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7196,7 +7196,7 @@ def get_group_id_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_id_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("group_id", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7229,7 +7229,7 @@ def get_group_name_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_name_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("group_name", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7262,7 +7262,7 @@ def get_group_type_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_group_type_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("group_type", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7295,7 +7295,7 @@ def get_component_index_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_MolSys import to_molsysmt_MolSys
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_index_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("component_index", "entity")
     tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
@@ -7328,7 +7328,7 @@ def get_component_id_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_MolSys import to_molsysmt_MolSys
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_id_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("component_id", "entity")
     tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
@@ -7361,7 +7361,7 @@ def get_component_name_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_MolSys import to_molsysmt_MolSys
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_name_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("component_name", "entity")
     tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
@@ -7394,7 +7394,7 @@ def get_component_type_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_MolSys import to_molsysmt_MolSys
-    from molsysmt.form.molsysmt_MolSys import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_type_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("component_type", "entity")
     tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
@@ -7427,7 +7427,9 @@ def get_molecule_index_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import (
+        get_molecule_index_from_entity as aux_get,
+    )
 
     bonds_are_required_to_get_attribute("molecule_index", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7460,7 +7462,7 @@ def get_molecule_id_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_molecule_id_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("molecule_id", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7493,7 +7495,7 @@ def get_molecule_name_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_molecule_name_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("molecule_name", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7526,7 +7528,7 @@ def get_molecule_type_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_molecule_type_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("molecule_type", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7559,7 +7561,7 @@ def get_entity_index_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_entity_index_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("entity_index", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7691,7 +7693,7 @@ def get_chain_index_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_index_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("chain_index", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7724,7 +7726,7 @@ def get_chain_id_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_id_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("chain_id", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7757,7 +7759,7 @@ def get_chain_name_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_name_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("chain_name", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -7790,7 +7792,7 @@ def get_chain_type_from_entity(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
-    from molsysmt.form.molsysmt_Topology import get_atom_index_from_entity as aux_get
+    from molsysmt.form.molsysmt_Topology import get_chain_type_from_entity as aux_get
 
     bonds_are_required_to_get_attribute("chain_type", "entity")
     tmp_item = to_molsysmt_Topology(item, skip_digestion=True)
@@ -9026,7 +9028,7 @@ def get_component_index_from_chain(item, indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
     from molsysmt.form.file_bcif.to_molsysmt_MolSys import to_molsysmt_MolSys
-    from molsysmt.form.molsysmt_MolSys import get_group_type_from_chain as aux_get
+    from molsysmt.form.molsysmt_MolSys import get_component_index_from_chain as aux_get
 
     bonds_are_required_to_get_attribute("component_index", "chain")
     tmp_item = to_molsysmt_MolSys(item, skip_digestion=True)
@@ -10326,7 +10328,7 @@ def get_n_saccharides_from_chain(item, indices="all", skip_digestion=False):
     """
     from molsysmt.form.file_bcif.to_molsysmt_Topology import to_molsysmt_Topology
     from molsysmt.form.molsysmt_Topology import (
-        get_n_polysaccharides_from_chain as aux_get,
+        get_n_saccharides_from_chain as aux_get,
     )
 
     bonds_are_required_to_get_attribute("n_saccharides", "chain")
