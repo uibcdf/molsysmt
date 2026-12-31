@@ -74,6 +74,37 @@ def select_index_expression(molecular_system, selection, element):
     return sorted({index for index in positions if index < size})
 
 
+def masked_inventory(item, selection, mask):
+    """Share ordinary predicates without losing provider-specific element indices."""
+    from molsysmt.basic import convert, get_form
+    from molsysmt.native import MolSys
+
+    if is_all(mask) or any(
+        _INDEX_MEMBERSHIP.fullmatch(expr)
+        or "within" in expr
+        or "bonded to" in expr
+        or _in_elements_of(expr)
+        for expr in (selection, mask)
+    ):
+        return item, None
+    source = item[0] if isinstance(item, (tuple, list)) and len(item) == 1 else item
+    form = get_form(source)
+    file = form in ("file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz")
+    if not file and form not in ("mdtraj.Topology", "mdtraj.Trajectory", "openmm.Topology"):
+        return item, None
+    inventory = convert(
+        source,
+        to_form="molsysmt.MolSys",
+        structure_indices=[] if form == "mdtraj.Trajectory" else "all",
+        skip_digestion=True,
+    )
+    if not isinstance(inventory, MolSys):
+        return item, None
+    # CIF exposes the projected inventory. Resident engines own their group
+    # and chain positions, including positions without matching atom rows.
+    return (inventory if file else item), inventory
+
+
 def select_standard(item, selection):
 
     from molsysmt.basic import convert, get_form

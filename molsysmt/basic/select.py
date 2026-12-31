@@ -401,6 +401,8 @@ def select(
     else:
         if syntax in _dict_select:
             try:
+                inventory = None
+                evaluating_mask = False
                 direct_bond_selection = False
                 direct_indices = None
                 if syntax == "MolSysMT":
@@ -409,6 +411,17 @@ def select(
                     direct_indices = select_index_expression(
                         molecular_system, selection, element
                     )
+                    if (
+                        direct_indices is None
+                        and element in ("group", "chain")
+                        and isinstance(mask, str)
+                        and chemical_state == "reference"
+                    ):
+                        from .selector.molsysmt import masked_inventory
+
+                        molecular_system, inventory = masked_inventory(
+                            molecular_system, selection, mask
+                        )
                     if direct_indices is None and element in {
                         "group",
                         "chain",
@@ -433,8 +446,17 @@ def select(
                     output_indices = select_bonds_standard(molecular_system, selection)
                 else:
                     atom_indices = _dict_select[syntax](
-                        molecular_system, selection, structure_indices
+                        molecular_system if inventory is None else inventory,
+                        selection,
+                        structure_indices,
                     )
+                    if inventory is not None:
+                        # Project each predicate separately on the original axis.
+                        # Two different atoms can satisfy them in the same group.
+                        evaluating_mask = True
+                        mask = _project_atom_matches(
+                            molecular_system, element, _dict_select[syntax](inventory, mask)
+                        )
             except (ArgumentError, MemoryError):
                 raise
             except Exception as exc:
@@ -445,8 +467,8 @@ def select(
                 if isinstance(exc, CatalogException):
                     raise
                 raise ArgumentError(
-                    argument="selection",
-                    value=selection,
+                    argument="mask" if evaluating_mask else "selection",
+                    value=mask if evaluating_mask else selection,
                     caller="molsysmt.select",
                     cause=exc,
                     message=(
