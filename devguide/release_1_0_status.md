@@ -9,6 +9,59 @@ The maintainer paused the editorial walkthrough and final MolSysViewer
 agreement. Retain the 0.26.0 source baseline and the exact tutorial
 position below. The complete suite belongs at the end of the plan.
 
+#### Second engineering pass
+
+The [ten follow-up checks](pending_proposals/release_1_0_execution_plan.md#second-engineering-pass-on-31-december)
+have development evidence on Linux and Python 3.14.10. This pass keeps
+the editorial review, producer agreement and release gates paused.
+Use the following receipts to avoid repeating the same investigations.
+
+| Check | Result |
+| --- | --- |
+| 1. Add-on discovery | Merge `3cfd5f0ae` integrates [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765). `033e6f195` aligns the family guard with the previously reviewed native experiments. The expert API still has 31 structure operations. |
+| 2. ATLAS | [#830](archive/resolved_proposals/protein_xtc_correspondence.md) at `b95136129` covers six original replicas. The TPX 116 header and XTC rows agree with independent reads. An ordered protein mapping remains uncertified. |
+| 3. 187L | The [charge replay](../devtools/scripts/replay_187l_charge_audit.py) at `680e68877` checks two inventories, eight carriers and six AMBER topologies for [#764](https://git.uibcdf.org/MolI/molsysmt/issues/764). |
+| 4. Masked selection | `83cbf6823` shares one inventory for ordinary masked chain and group expressions. On 1VII the masked C-alpha query for group indices below 7 returned 0 through 6 after one conversion on MDTraj Topology and Trajectory, OpenMM Topology and gzip BinaryCIF. Each file replacement is visible on the next call. |
+| 5–7. CIF inventory | `dfeeba548` delivers [explicit block and model selection](forms_and_conversions.md#cif-primary-observations) for MolSys and Topology in four file forms. The existing structure selection reaches all five topology adapters, including the parsed container. |
+| 8. Evidence and cost | [Recorda](recorda_provenance.md#reading-pdb-and-mol2-projections) isolates the chemistry of each native projection. The [inventory benchmark](pending_proposals/native_cif_and_binarycif.md#inventory-projection-on-31-december-2026) at `3606ec15e` matched all four reference digests. Keep the default provider. |
+| 9–10. Identity and counts | `346b7e8cb` preserves complete entity identity and [nucleotide counts](native_queries.md#selection-and-counts-on-foreign-inventories) on three providers. The [access inventory](conversion_execution.md#comparing-conversion-and-access-coverage) has 4,044 declarations, zero unreachable and 71 unadvertised getters. |
+
+For #765, compare `34f1ff38f` with the merged add-on using MolSysViewer
+`2a14e734`. In three fresh processes per side import both libraries,
+time `msv.addons.get("molsysmt")`, open `msv.demo["dialanine"]`, request
+`view.addons.molsysmt` and call `tools.basic.get(n_atoms=True)`. The nine
+panels and 22 atoms agreed. Median discovery fell from 3,704.93 to
+3,370.04 ms. Through opening it fell from 4,545.88 to 4,266.42 ms.
+First namespace access increased from 0.22 to 569.59 ms. Median total
+through the first scientific result increased from 4,547.05 to
+4,838.49 ms. This benefits sessions that leave the tools unused.
+Revisit first access separately under #59.
+
+For #764 run `python -B -m devtools.scripts.replay_187l_charge_audit /fast_data_2/MolI/bindingmt/local_data`.
+The observed and terminal profiles have 2,622 and 2,655 atoms. No
+carrier contained a stored mechanical charge, particle table or parameter
+set. With the original AMBER files, each mapped OpenMM charge matched
+ParmEd and each partner matched its complex, maximum absolute error
+zero in elementary charge units. Retain the historical warning for
+other assignments without matching units and maps.
+
+Focused pytest-receptor selections overlap. The initial CIF pass
+covered 1,302 tests. Follow-ups passed 185 adapter and stability checks
+and 127 reader, link and benchmark checks. Provider getters passed 429
+selected checks. Selection, provider queries, TPR, XTC and public
+doctests passed 500. The add-on ran in parts without Jupyter. A sandboxed
+canvas check passed with the browser tools available. A stale pending
+list for three native structure operations failed in the larger pass.
+The follow-up passed 136 tests including the corrected guard, real
+discovery and the three hosted preflight modules.
+
+Next, profile the 38-model 1L2Y read, test more independent inputs
+under #771, and continue the #29 review of partial levels, omitted
+attributes, setters and iterator candidates. Keep CUDA, PyTraj,
+the broader charge inventory and the earlier consumer handoffs separate.
+Recheck the board before resuming. The complete suite remains due
+at the end of the plan.
+
 #### Ten implementation checkpoints
 
 The [technical work order](pending_proposals/release_1_0_execution_plan.md#ten-implementation-checkpoints-on-31-december)
@@ -23,7 +76,8 @@ has provider evidence in all ten areas. These are focused Linux/Python
 | 10, [direct-space coupling](pending_proposals/openmm_cross_coupling.md) | `f0e15df06`. 72 controls passed for the experimental builder and setter, identity, reaction field and restraint scales. | MembraneMT owns protocol evaluation. Reciprocal electrostatics and switched/custom pair profiles remain unsupported. |
 
 The code and targeted user examples changed together. The source tag,
-joint review and publication schedules have not changed. Follow the later checks above for #771, #29, #830 and PR #765.
+joint review and publication schedules have not changed. Follow the
+later checks above for #771, #29, #830 and PR #765.
 
 #### Supporting measurements
 

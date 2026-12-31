@@ -82,6 +82,22 @@ Record progress in the [execution status](../release_1_0_status.md#resume-from-h
 Recheck incoming issues and pull requests between blocks. Reserve the
 complete suite for the end of the plan and wait for explicit resumption of #49.
 
+### Second engineering pass on 31 December
+
+See the [measured outcomes](../release_1_0_status.md#second-engineering-pass).
+Complete these checks before returning to the wider engineering queue.
+
+1. Review #765 and measure discovery, opening and the first scientific call together.
+2. Reproduce both original ATLAS datasets, preserving the scope of #830.
+3. Extend the #764 charge audit to 187L, following atom maps for every role.
+4. Share inventory reads for masked group and chain queries under #12.
+5. Read the required inventory fields with the bundled CIF and BinaryCIF codecs (#771).
+6. Project the stable inventory and chemical evidence through the shared molecular reader.
+7. Support local selection, split models and reports for both native inventory targets.
+8. Preserve independent bounded Recorda evidence and test the projection against the provider.
+9. Check entity identity on the complete MDTraj and OpenMM inventories under #29.
+10. Qualify nucleotide counts, their write refusal and their iterator axes on those forms.
+
 ### Ten implementation checkpoints on 31 December
 
 These are the next bounded deliveries within the engineering milestones.
