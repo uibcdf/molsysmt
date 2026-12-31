@@ -205,7 +205,7 @@ They record the inputs for the [technical handoff](#technical-handoff-on-29-dece
 
 #### Plane sections on 29 December 2026
 
-The [MembraneMT request](pending_proposals/sphere_section_areas.md)
+The [MembraneMT request](archive/resolved_proposals/sphere_section_areas.md)
 has an experimental provider at `ca5f32148`. The 2K9J overlay replay
 matched both section areas and all four numerical limits. The requested
 corner and two full edge vectors define a finite patch. The Rust neighbor
@@ -1230,8 +1230,8 @@ covers those routes and the new bound reader.
   standalone CRD reader also keeps equal group numbers in distinct
   segments separate. The larger MembraneMT input awaits reception.
 * MembraneMT received [#780](archive/resolved_bugs/concatenated_structure_observables.md),
-  [#781](pending_proposals/charmm_force_switch.md) and
-  [#782](pending_proposals/wrapped_harmonic_restraints.md).
+  [#781](archive/resolved_proposals/charmm_force_switch.md) and
+  [#782](archive/resolved_proposals/wrapped_harmonic_restraints.md).
   The switch agreement leaves four bonded torsion discrepancies in the
   full model. The board check found 106 open issues including those four
   and one open PR, [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765).
@@ -1258,8 +1258,8 @@ Keep PyTraj deferred. Run the full suite at the end of the plan.
 The editorial review and the final pairing with MolSysViewer remain
 on hold. The board review found 105 open issues and one PR, #765.
 
-* [#781](pending_proposals/charmm_force_switch.md) and
-  [#782](pending_proposals/wrapped_harmonic_restraints.md) have opt-in
+* [#781](archive/resolved_proposals/charmm_force_switch.md) and
+  [#782](archive/resolved_proposals/wrapped_harmonic_restraints.md) have opt-in
   implementations at [d7ed597c2](https://git.uibcdf.org/MolI/molsysmt/commit/d7ed597c2af5e29eb0e55bfc8c271b277791f8b4)
   and [07a38e6f9](https://git.uibcdf.org/MolI/molsysmt/commit/07a38e6f99cbc8f53f561be6cf054978e8f71960).
   MembraneMT subsequently verified both. The builder and restraint defaults
@@ -1316,8 +1316,8 @@ includes 98 forms. It describes candidates for tests.
   for closure review. Keep [#777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
   pending BindingMT confirmation.
 * The board check found 105 open issues and one open PR, #765. At this point
-  [#781](pending_proposals/charmm_force_switch.md) and
-  [#782](pending_proposals/wrapped_harmonic_restraints.md) were proposals.
+  [#781](archive/resolved_proposals/charmm_force_switch.md) and
+  [#782](archive/resolved_proposals/wrapped_harmonic_restraints.md) were proposals.
   Both baselines were reproduced before the provider changes above.
 
 **Evidence.** [The executable revision](https://git.uibcdf.org/MolI/molsysmt/commit/534a67d132181a599ed7b1af3d2ad6217f844533)
@@ -1442,8 +1442,8 @@ Toolkit Base 0.19.1. Keep the full Toolkit metadata discrepancy in
 **Follow-up at that checkpoint.** Exercise the 15 YAML directions for MolSys, Topology,
 Structures and their dictionaries, including source preservation, missing
 domains and units. There are 140 directions outside the current profile.
-Keep the [#74 CPU](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
-and [#80 geometry](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#acceptance-review-on-26-december-2026)
+Keep the [#74 CPU](archive/resolved_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
+and [#80 geometry](archive/resolved_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#acceptance-review-on-26-december-2026)
 acceptance decisions scoped to the reviewed providers. Both sets of checks
 passed again. [#777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
 awaits confirmation from BindingMT. Forgejo still showed 100 open issues
@@ -1548,8 +1548,8 @@ Keep the legacy tables unchanged while the primary evidence for
 **Next decisions.** Confirm the [L7C correction for #777](archive/resolved_bugs/ccd_descriptor_stereo_correspondence.md)
 with BindingMT. The assessed template, mapped ligand and H5MSM readback
 each admitted only the identity after explicit aromatic normalization.
-Review [angular execution #74](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
-and [OpenFF geometry #80](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#acceptance-review-on-26-december-2026)
+Review [angular execution #74](archive/resolved_proposals/chunked_triplet_and_quartet_angular_analysis.md#interruption-and-trusted-calls-on-26-december-2026)
+and [OpenFF geometry #80](archive/resolved_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#acceptance-review-on-26-december-2026)
 for closure within their tested scopes. Preserve the broader qualification
 work separately.
 
@@ -1633,8 +1633,8 @@ have no milestone. Prioritize applicable evidence over milestone counts.
   [#631](https://git.uibcdf.org/MolI/molsysmt/issues/631) and
   [#694](https://git.uibcdf.org/MolI/molsysmt/issues/694) track the add-on,
   regenerated scenes and installed Jupyter reception with the agreed pair.
-- Review the acceptance checklists for [angular execution #74](pending_proposals/chunked_triplet_and_quartet_angular_analysis.md#evidence-reviewed-on-26-december-2026)
-  and [OpenFF Topology #80](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#local-implementation-and-receiving-on-14-december-2026)
+- Review the acceptance checklists for [angular execution #74](archive/resolved_proposals/chunked_triplet_and_quartet_angular_analysis.md#evidence-reviewed-on-26-december-2026)
+  and [OpenFF Topology #80](archive/resolved_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md#local-implementation-and-receiving-on-14-december-2026)
   before commissioning further implementation. Keep [ProtOr #77](https://git.uibcdf.org/MolI/molsysmt/issues/77)
   and [terminal modeling #723](https://git.uibcdf.org/MolI/molsysmt/issues/723)
   separate until the published consumer revisions demonstrate adoption.
@@ -1911,7 +1911,7 @@ Keep the existing MolSysMT reader available during review.
 The [attribute inventory](development_plan_0_24_0.md#getter-and-attribute-review-by-form)
 on 15 December tracks 251 form/attribute pairs with partial element
 coverage and 130 unadvertised candidates. Test them against provider data
-before changing declarations. [OpenFF Topology](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
+before changing declarations. [OpenFF Topology](archive/resolved_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
 now delivers a single pose and independent box with explicit consent for
 multi-molecule placement. Provider floor testing remains separate.
 The [bond queries](forms_and_conversions.md#bond-queries-on-resident-topologies)

@@ -1310,7 +1310,7 @@ them left 251 partial declarations, down from 514. Shared routes explain
 why one native change reaches multiple forms. The native tests check values
 on MolSys and Topology. External conversions still need their own controls.
 
-The [OpenFF Topology review](pending_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
+The [OpenFF Topology review](archive/resolved_proposals/evaluate_coordinate_and_box_transport_from_openff_topology.md)
 adds 15 declarations through native routes. The
 [geometry controls](../tests/form/openff_Topology/test_geometry.py)
 separate single-pose delivery from independent molecular ensembles and

@@ -1,12 +1,12 @@
 ---
 summary: Evaluate coordinate and box transport from OpenFF Topology
 issue: uibcdf/molsysmt#741
-status: open
+status: resolved
 opened: 2026-11-12
-closed:
+closed: 2026-12-31
 verification: measured
 area: [form, convert]
-guard:
+guard: tests/form/openff_Topology/test_geometry.py::test_one_position_set_units_repetition_and_selected_inventory
 normative:
 blocked_by: []
 supersedes: []
@@ -78,7 +78,7 @@ route, and consumers needing conformers can use the supported Molecule route.
 
 ## Evidence and limits — 2026-11-12
 
-The [geometry witness receipt](../../devtools/data/openff_topology_geometry_witness_741_20261112.json)
+The [geometry witness receipt](../../../devtools/data/openff_topology_geometry_witness_741_20261112.json)
 retains the bounded source/provider witness and source fingerprints. No runtime
 library code, schema or dependency is changed by this proposal. The first probe
 incorrectly compared unit-converted provider coordinates with the original bare
@@ -97,7 +97,7 @@ for a multi-molecule pose. A missing conformer leaves coordinates absent.
 Transport the periodic cell independently. The report identifies dropped
 conformers and the caller can reject known losses with strict conversion.
 
-The [public controls](../../tests/form/openff_Topology/test_geometry.py)
+The [public controls](../../../tests/form/openff_Topology/test_geometry.py)
 exercise Linux Python 3.14, two unit policies, ordered and canonical subsets,
 duplicate and empty axes, box-only data, incomplete sets, independent
 ensembles, source preservation and Recorda replay. The molecular graph
@@ -107,7 +107,7 @@ the oldest supported provider pair or other interpreters.
 
 ## Acceptance review on 26 December 2026
 
-The focused replay of [geometry and selection](../../tests/form/openff_Topology/test_geometry.py)
+The focused replay of [geometry and selection](../../../tests/form/openff_Topology/test_geometry.py)
 covers the original six-atom case, explicit multi-molecule placement,
 missing positions, independent conformers, cell-only input and projections.
 The source, reordered axes and reported losses are checked. The bounded
@@ -115,10 +115,15 @@ request in [#80](https://git.uibcdf.org/MolI/molsysmt/issues/80) is ready
 for owner review. Keep oldest-provider qualification and the wider
 conversion inventory in their existing workstreams.
 
-The [conformer axis checks](../../tests/form/openff_Molecule/test_conformer_axis.py)
+The [conformer axis checks](../../../tests/form/openff_Molecule/test_conformer_axis.py)
 on [e52cc8296](https://git.uibcdf.org/MolI/molsysmt/commit/e52cc82963d24e00f2212264890455a0c288e322)
 also prevent counting from calling the position reader. They verify
 that independent conformers do not establish a shared pose by default.
 An explicit opt-in permits repeated selection of the shared structure.
 The test compares both copies against independent coordinate arrays and
 checks that the source still reports its original count after conversion.
+
+## Resolution on 31 December 2026
+
+Accepted the bounded geometry contract of [#80](https://git.uibcdf.org/MolI/molsysmt/issues/80). Independent conformers require an explicit placement assertion. The oldest supported provider pair remains a separate qualification.
+The focused Linux/Python 3.14 replay passed the provider regression tests.

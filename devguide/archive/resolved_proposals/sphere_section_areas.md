@@ -1,9 +1,9 @@
 ---
 summary: Measure union areas of molecular sphere sections over finite plane patches.
 issue: MolI/molsysmt#823
-status: partial
+status: resolved
 opened: 2026-12-29
-closed:
+closed: 2026-12-31
 verification: measured
 area: [structure, pbc, geometry]
 guard: tests/structure/test_get_sphere_section_areas.py::test_oblique_triclinic_patch_against_explicit_periodic_images
@@ -18,7 +18,7 @@ supersedes: []
 
 [MembraneMT](https://git.uibcdf.org/MolI/molsysmt/issues/823) needs a
 general measurement for supplied planes and radii. The experimental
-[public operation](../../molsysmt/structure/get_sphere_section_areas.py)
+[public operation](../../../molsysmt/structure/get_sphere_section_areas.py)
 in `ca5f32148` returns areas and numerical bounds for the selected
 structures and patches. The consumer chooses the leaflet planes, the
 radius convention and the interpretation of occupied area.
@@ -32,7 +32,7 @@ specified parallelogram, even when the plane itself has no finite repeat.
 Shared origins and vectors can be broadcast along the selected structure
 axis. The radius vector follows the selected atom order.
 
-The [reducer](../../molsysmt/structure/_sphere_sections.py) uses the
+The [reducer](../../../molsysmt/structure/_sphere_sections.py) uses the
 Rust neighbor list on at most 16,384 centers at a time. For each center,
 the maximum over atoms of radius minus distance is a signed margin.
 This maximum changes by at most the distance traveled. Let $d$ be the
@@ -44,7 +44,7 @@ These bounds concern sampling for the supplied spheres.
 
 ## Reproduction
 
-The [tests](../../tests/structure/test_get_sphere_section_areas.py)
+The [tests](../../../tests/structure/test_get_sphere_section_areas.py)
 compare the known area of a sphere cut at half its radius, the intersection
 of two disks, a clipped disk and a finite oblique patch against explicitly
 enumerated triclinic images. Other controls exercise a duplicate across two
@@ -119,7 +119,7 @@ for j, side in enumerate(("upper", "lower")):
     np.testing.assert_array_equal(measured, expected)
 ```
 
-## Remaining work
+## Resolution on 31 December 2026
 
-MembraneMT can now run its own receiving check and decide when to use
-the provider. The experimental API measures area for each supplied patch.
+[MembraneMT verified](https://git.uibcdf.org/MolI/molsysmt/issues/823#issuecomment-22985) both leaflets in one request. Its 88 controls include periodic images and overlapping disks. The provider measures area and uncertainty. MembraneMT retains the inventory decision.
+The focused Linux/Python 3.14 replay passed the provider regression tests.
