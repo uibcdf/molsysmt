@@ -205,6 +205,8 @@ def get_form(molecular_system):
     ('string:amino_acids_1', 'string:amino_acids_1')
     >>> msm.get_form('pdbqt_text:declared payload, not yet parsed')
     'string:pdbqt_text'
+    >>> msm.get_form('entry.mmcif'), msm.get_form('entry.mmcif.gz')
+    ('file:cif', 'file:cif.gz')
 
 
 

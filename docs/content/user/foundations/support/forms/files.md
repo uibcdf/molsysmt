@@ -30,9 +30,9 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:pdb`** | `.pdb` | Protein Data Bank file | `PDBFileHandler` | In-Memory Parsing |
 | **`file:pdb.gz`** | `.pdb.gz` | Experimental gzip PDB input | `PDBFileHandler` | In-Memory Parsing |
 | **`file:cif`** | `.cif` / `.mmcif` | Macromolecular Crystallographic Info | `mmcif.io.IoAdapter` | In-Memory Parsing |
-| **`file:cif.gz`** | `.cif.gz` | Gzipped mmCIF file | `mmcif.io.IoAdapter` | In-Memory Parsing |
-| **`file:bcif`** | `.bcif` | Binary mmCIF file | Internal BCIF Parser | In-Memory Parsing |
-| **`file:bcif_gz`** | `.bcif.gz` | Gzipped Binary mmCIF file | Internal BCIF Parser | In-Memory Parsing |
+| **`file:cif.gz`** | `.cif.gz` / `.mmcif.gz` | Gzipped mmCIF file | `mmcif.io.IoAdapter` | In-Memory Parsing |
+| **`file:bcif`** | `.bcif` | Binary mmCIF file | `mmcif.io.BinaryCifReader` | In-Memory Parsing |
+| **`file:bcif.gz`** | `.bcif.gz` | Gzipped Binary mmCIF file | `mmcif.io.BinaryCifReader` | In-Memory Parsing |
 | **`file:gro`** | `.gro` | GROMACS structure file | `GROFileHandler` | Iterative Streaming |
 | **`file:dcd`** | `.dcd` | CHARMM/NAMD binary trajectory | `mdtraj_DCDTrajectoryFile` | Bounded Chunked Streaming |
 | **`file:xtc`** | `.xtc` | GROMACS compressed trajectory | Native Rust | Bounded chunked streaming |

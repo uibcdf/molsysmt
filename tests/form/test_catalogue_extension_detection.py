@@ -1,5 +1,9 @@
 """Regression tests for bounded extension detection."""
 
+import json
+
+import pytest
+
 from molsysmt.form import catalogue
 
 
@@ -40,3 +44,19 @@ def test_compact_paths_and_compressed_extensions_keep_their_classification():
     assert catalogue.form_of_extension("1l2y.pdb") == "file:pdb"
     assert catalogue.form_of_extension("/tmp/1l2y.bcif.gz") == "file:bcif.gz"
     assert catalogue.form_of_extension("1L2Y") is None
+
+
+def test_conflicting_extension_alias_does_not_change_file_ownership(
+    tmp_path, monkeypatch
+):
+    for name in ("first", "second"):
+        plugin = tmp_path / name
+        plugin.mkdir()
+        entry = dict(form_type="file", form_name=f"file:{name}", extension=name)
+        if name == "first":
+            entry["extension_aliases"] = ["SECOND"]
+        (plugin / "form.json").write_text(json.dumps(entry))
+    monkeypatch.setattr(catalogue, "__file__", str(tmp_path / "catalogue.py"))
+    monkeypatch.setattr(catalogue, "_catalogue", None)
+    with pytest.raises(ValueError, match="both file:first and file:second"):
+        catalogue.form_of_extension("example.second")

@@ -62,6 +62,8 @@ def declaration(module, form_name):
     }
     if module.form_type == "file":
         entry["extension"] = form_name.split(":", 1)[1]
+        if extensions := getattr(module, "extension_aliases", ()):
+            entry["extension_aliases"] = list(extensions)
     key = item_class_key(form_name)
     if key is not None:
         entry["item_class_key"] = key

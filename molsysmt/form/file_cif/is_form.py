@@ -1,4 +1,8 @@
-from pathlib import PosixPath
+from pathlib import Path
+
+from . import extension_aliases
+
+_SUFFIXES = (".cif", *(f".{alias}" for alias in extension_aliases))
 
 
 def is_form(item):
@@ -20,12 +24,6 @@ def is_form(item):
     .. versionadded:: 1.0.0
     """
 
-    output = False
-
-    if isinstance(item, PosixPath):
-        item = item.absolute().__str__()
-
-    if isinstance(item, str):
-        output = item.endswith(".cif")
-
-    return output
+    if isinstance(item, Path):
+        item = str(item)
+    return isinstance(item, str) and item.endswith(_SUFFIXES)

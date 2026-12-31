@@ -58,9 +58,17 @@ def _load():
             for key in keys:
                 if key is not None:
                     class_index[(key[0], key[1])] = name
-        extension = declaration.get("extension")
-        if extension is not None:
-            extension_index[extension.lower()] = name
+        if "extension" in declaration:
+            extensions = (
+                declaration["extension"],
+                *declaration.get("extension_aliases", ()),
+            )
+            for extension in extensions:
+                owner = extension_index.setdefault(extension.lower(), name)
+                if owner != name:
+                    raise ValueError(
+                        f"File extension {extension!r} belongs to both {owner} and {name}."
+                    )
 
     _catalogue = {
         "by_form": by_form,

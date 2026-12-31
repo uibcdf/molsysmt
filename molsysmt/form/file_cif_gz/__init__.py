@@ -3,6 +3,7 @@
 form_name = "file:cif.gz"
 form_type = "file"
 form_info = ["", ""]
+extension_aliases = ("mmcif.gz",)
 
 piped_topological_attribute = "molsysmt.MolSys"
 piped_structural_attribute = "molsysmt.Structures"

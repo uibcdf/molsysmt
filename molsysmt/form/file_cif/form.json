@@ -1,5 +1,8 @@
 {
     "extension": "cif",
+    "extension_aliases": [
+        "mmcif"
+    ],
     "form_name": "file:cif",
     "form_type": "file"
 }
