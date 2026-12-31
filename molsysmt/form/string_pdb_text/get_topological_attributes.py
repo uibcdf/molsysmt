@@ -108,17 +108,13 @@ def get_atom_name_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt._private.pdb_reader import pdb_reader
     from molsysmt.form.molsysmt_PDBFileHandler.get_topological_attributes import (
         get_atom_name_from_atom as aux_get,
     )
-    from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-        to_molsysmt_PDBFileHandler,
-    )
 
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    output = aux_get(tmp_item, indices=indices, skip_digestion=True)
-
-    return output
+    with pdb_reader(item) as reader:
+        return aux_get(reader, indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -2141,17 +2137,13 @@ def get_group_name_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt._private.pdb_reader import pdb_reader
     from molsysmt.form.molsysmt_PDBFileHandler.get_topological_attributes import (
         get_group_name_from_group as aux_get,
     )
-    from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-        to_molsysmt_PDBFileHandler,
-    )
 
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    output = aux_get(tmp_item, indices=indices, skip_digestion=True)
-
-    return output
+    with pdb_reader(item) as reader:
+        return aux_get(reader, indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -11647,17 +11639,13 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt._private.pdb_reader import pdb_reader
     from molsysmt.form.molsysmt_PDBFileHandler.get_topological_attributes import (
         get_n_atoms_from_system as aux_get,
     )
-    from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-        to_molsysmt_PDBFileHandler,
-    )
 
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    output = aux_get(tmp_item, skip_digestion=True)
-
-    return output
+    with pdb_reader(item) as reader:
+        return aux_get(reader, skip_digestion=True)
 
 
 @arg_digest(form=form)
@@ -11681,17 +11669,13 @@ def get_n_groups_from_system(item, skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
+    from molsysmt._private.pdb_reader import pdb_reader
     from molsysmt.form.molsysmt_PDBFileHandler.get_topological_attributes import (
         get_n_groups_from_system as aux_get,
     )
-    from molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler import (
-        to_molsysmt_PDBFileHandler,
-    )
 
-    tmp_item = to_molsysmt_PDBFileHandler(item, skip_digestion=True)
-    output = aux_get(tmp_item, skip_digestion=True)
-
-    return output
+    with pdb_reader(item) as reader:
+        return aux_get(reader, skip_digestion=True)
 
 
 @arg_digest(form=form)

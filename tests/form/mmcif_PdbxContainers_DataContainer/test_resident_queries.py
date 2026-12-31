@@ -148,6 +148,17 @@ def test_availability_and_inference_policy():
         ) == [0, expected]
 
 
+def test_assigned_formal_charge_does_not_create_mechanical_charges():
+    source = source_with_link()
+    source.getObj("atom_site").setValue("1", "pdbx_formal_charge", 0)
+    provider = _dict_modules[msm.get_form(source)]
+    assert msm.get(source, formal_charge=True)[0] == 1
+    assert not msm.has_attribute(source, "partial_charge")
+    assert msm.get(source, partial_charge=True) is None
+    assert provider.get_partial_charge_from_atom(source, indices=[0]) is None
+    assert source.getObj("atom_site").getValue("pdbx_formal_charge", 0) == "1"
+
+
 def test_selected_atom_fields_and_identifiers_are_aligned():
     source = source_with_labels(["017", "2", "51"])
     sites = source.getObj("atom_site")

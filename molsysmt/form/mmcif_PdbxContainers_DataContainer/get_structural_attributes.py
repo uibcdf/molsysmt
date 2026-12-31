@@ -247,17 +247,19 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
 
     Parameters
     ----------
-    item : molecular system
-        Argument item.
-    indices : object, default='all'
-        Argument indices.
+    item : mmcif.PdbxContainers.DataContainer
+        Parsed entry whose mechanics domain is being queried.
+    indices : list, tuple or numpy.ndarray, default='all'
+        Zero-based atom positions in the shared inventory.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    numpy.ndarray or None
+        Assigned force-field charges in units of the elementary charge.
+        An unparameterized deposition yields None even when formal charges
+        are present.
 
 
     .. versionadded:: 1.0.0
@@ -265,9 +267,8 @@ def get_partial_charge_from_atom(item, indices="all", skip_digestion=False):
     from molsysmt.form.molsysmt_MolecularMechanics import (
         get_partial_charge_from_atom as aux_get,
     )
-    from molsysmt.form.molsysmt_MolecularMechanics.to_molsysmt_MolecularMechanics import (
-        to_molsysmt_MolecularMechanics,
-    )
+
+    from .to_molsysmt_MolecularMechanics import to_molsysmt_MolecularMechanics
 
     tmp_item = to_molsysmt_MolecularMechanics(item, skip_digestion=True)
     output = aux_get(tmp_item, indices=indices, skip_digestion=True)

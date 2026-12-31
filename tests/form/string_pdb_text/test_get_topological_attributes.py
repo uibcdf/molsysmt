@@ -47,6 +47,102 @@ def hp35(hp35_bcif_gz_file):
     return msm.convert(str(hp35_bcif_gz_file), to_form="string:pdb_text")
 
 
+def test_private_pdb_getters_close_their_readers_even_on_failure(monkeypatch):
+    from importlib import import_module
+
+    factory = import_module(
+        "molsysmt.form.molsysmt_PDBFileHandler.to_molsysmt_PDBFileHandler"
+    )
+    original = factory.to_molsysmt_PDBFileHandler
+    readers = []
+
+    def tracked(*args, **kwargs):
+        reader = original(*args, **kwargs)
+        readers.append(reader)
+        return reader
+
+    monkeypatch.setattr(factory, "to_molsysmt_PDBFileHandler", tracked)
+    text = (
+        "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\n"
+        "END\n"
+    )
+    assert aux.get_atom_name_from_atom(text) == ["CA"]
+    assert aux.get_group_name_from_group(text) == ["ALA"]
+    assert aux.get_n_atoms_from_system(text) == 1
+    assert aux.get_n_groups_from_system(text) == 1
+    with pytest.raises(IndexError):
+        aux.get_atom_name_from_atom(text, indices=[10], skip_digestion=True)
+    assert len(readers) == 5
+    assert all(reader.file.closed for reader in readers)
+
+
+@pytest.fixture
+def ligand_and_water():
+    return (
+        "HETATM   11  C1  LIG A  21       0.000   0.000   0.000  1.00  0.00           C\n"
+        "HETATM   14  O1  LIG A  21       1.340   0.000   0.000  1.00  0.00           O\n"
+        "TER\n"
+        "HETATM   51  O   HOH B  22       9.000   0.000   0.000  1.00  0.00           O\n"
+        "CONECT   11   14\nCONECT   14   11\nEND\n"
+    )
+
+
+def test_pdb_text_hierarchy_and_internal_edges(ligand_and_water):
+    fields = {
+        "entity_index": [1, 0],
+        "entity_id": ["1", "0"],
+        "entity_name": ["water", "small molecule 0"],
+        "entity_type": ["water", "small molecule"],
+        "component_id": ["1", "0"],
+        "component_name": ["water", "small molecule 0"],
+        "component_type": ["water", "small molecule"],
+        "inner_bond_index": [[], [0]],
+        "inner_bonded_atoms": [[], [0, 1]],
+        "inner_bonded_atom_pairs": [[], [[0, 1]]],
+        "n_inner_bonds": [0, 1],
+    }
+    options = dict(element="group", selection=[1, 0], get_missing_bonds=False)
+    for key, wanted in fields.items():
+        assert msm.has_attribute(ligand_and_water, key)
+        assert msm.get(ligand_and_water, **options, **{key: True}) == wanted
+    assert (
+        msm.get(
+            ligand_and_water,
+            output_type="dictionary",
+            **options,
+            **dict.fromkeys(fields, True),
+        )
+        == fields
+    )
+    assert msm.get(ligand_and_water, n_inner_bonds=True, get_missing_bonds=False) == 1
+
+
+def test_pdb_text_entity_iterator_and_read_only_inventory(ligand_and_water):
+    from molsysmt._private.smonitor import NotWithThisFormError
+
+    assert list(
+        msm.Iterator(
+            ligand_and_water,
+            element="entity",
+            selection=[1, 0, 1],
+            entity_id=True,
+            component_type=True,
+            n_inner_bonds=True,
+            chunk=2,
+            output_type="dictionary",
+        )
+    ) == [
+        {
+            "entity_id": ["1", "0"],
+            "component_type": [["water"], ["small molecule"]],
+            "n_inner_bonds": [0, 1],
+        },
+        {"entity_id": ["1"], "component_type": [["water"]], "n_inner_bonds": [0]},
+    ]
+    with pytest.raises(NotWithThisFormError):
+        msm.set(ligand_and_water, element="entity", selection=[0], entity_name=["X"])
+
+
 # ---------------------------------------------------------------------------
 # Scalar-returning getters — exact expected values
 # ---------------------------------------------------------------------------
