@@ -27,8 +27,11 @@ position below. The complete suite belongs at the end of the plan.
   All 180 selections matched independent Euclidean distances. Median
   warm times per process were 11.21, 10.39, 12.43 ms before and 3.79,
   3.78, 3.83 ms after. First calls were 179–190 ms and 81–85 ms.
-  This measures Python selection only. The Jupyter budget needs a
-  separate consumer observation. No paired release is implied.
+  This measures Python selection only. MolSysViewer independently
+  reported three JupyterLab kernels per side. The largest evaluation
+  changed from 30.63 to 9.92 ms. All 306 new steps remained dynamic
+  under the 25 ms budget. Keep the consumer receipt with #829 and the
+  navigation check with MolSysViewer #439. These are development runs.
 * The focused geometry, selection, OpenFF and force checks passed
   718 cases. [Archived decisions](archive/resolved_proposals/) at
   `914f97372` cover #74, #80, #781, #782 and #823. The [radius
@@ -40,9 +43,22 @@ position below. The complete suite belongs at the end of the plan.
   assignments for the direct edge and both legs. The 99 forms have
   4,005 read declarations, 245 with partial levels, 84 unadvertised
   getters, 541 setter candidates and 55 inventory and 60 structure
-  iterator candidates. These are static counts. Begin the next
-  [CIF and BinaryCIF work](pending_proposals/native_cif_and_binarycif.md)
-  by checking actual values, masks and axis order.
+  iterator candidates. These are static counts.
+* `28d0c4d14` recognizes .mmcif and .mmcif.gz through the existing
+  forms. Detection passed 293 tests with four PyTraj omissions.
+  `05bc93acb` repairs 23 wrong getter delegations in each of the two
+  BinaryCIF adapters, the parsed container and PDB text. The
+  [projection control](../tests/form/test_projected_hierarchy_queries.py)
+  checks labels and indices as well as nonzero RNA and saccharide counts.
+  The focused PDB and BinaryCIF runs passed 369 and 715 tests respectively.
+* `45166e68b` checks [74 attributes on each CIF and BinaryCIF file form](../tests/form/file_cif/test_file_access.py).
+  The 152 checks with the parsed and offline entry providers include
+  individual and joint values, missing observations, source replacement,
+  explicit refusal of file edits and both iterator axes. The inventory now
+  has 4,029 declarations across 99 forms and zero unreachable declarations.
+  Partial levels and unadvertised getters still need individual review.
+  The [native codec work](pending_proposals/native_cif_and_binarycif.md)
+  must check these same axes before replacing any default reader.
 * The only open pull request at this checkpoint was
   [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765). Measure
   discovery and the first scientific operation together before adoption.
