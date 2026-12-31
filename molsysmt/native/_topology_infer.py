@@ -13,46 +13,21 @@ def molecule_indices_from_atoms(topology):
     return resolve(topology)
 
 
-def _group_atom_names(topology):
-    atom_group_indices = topology.atoms["group_index"].to_numpy(
-        dtype=np.int64, na_value=-1
-    )
-    atom_names = topology.atoms["atom_name"].to_numpy(dtype=object)
-    names_by_group = {}
-    for atom_name, group_index in zip(atom_names, atom_group_indices):
-        if group_index < 0:
-            continue
-        names_by_group.setdefault(int(group_index), set()).add(atom_name)
-    return names_by_group
-
-
 def infer_group_types_from_topology(topology):
+    """Classify group labels in their declared vocabulary, independently of atom names."""
     from molsysmt._private.name_resolution import classify_group_name
-    from molsysmt.element.group.small_molecule.group_names import (
-        group_names as reserved_small_molecule_names,
-    )
 
     from ._group_naming import NAMES, stored
 
-    group_names = topology.groups["group_name"].to_numpy(dtype=object)
-    atom_names_by_group = _group_atom_names(topology)
-
     codes = stored(topology)
-    output = []
-    for group_index, group_name in enumerate(group_names):
-        scheme = None if codes is None else NAMES[codes[group_index]]
-        group_type = classify_group_name(group_name, scheme)
-        if (
-            group_type == "small molecule"
-            and scheme is None
-            and group_name in reserved_small_molecule_names
-        ):
-            atom_names = atom_names_by_group.get(group_index, set())
-            if {"N", "CA", "C", "O", "CB"}.issubset(atom_names):
-                group_type = "amino acid"
-        output.append(group_type)
-
-    return np.array(output, dtype=object)
+    names = topology.groups["group_name"].to_numpy(dtype=object)
+    return np.asarray(
+        [
+            classify_group_name(name, None if codes is None else NAMES[codes[index]])
+            for index, name in enumerate(names)
+        ],
+        dtype=object,
+    )
 
 
 def project_group_type_from_topology(

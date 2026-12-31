@@ -7,6 +7,17 @@ import pytest
 from molsysmt.native import Topology
 
 
+def test_rebuild_keeps_catalogued_ligands_with_peptide_like_names():
+    topology = Topology(n_atoms=10, n_groups=2)
+    topology.atoms["atom_name"] = ["N", "CA", "C", "O", "CB"] * 2
+    topology.atoms["group_index"] = pd.array([0] * 5 + [1] * 5, dtype="Int64")
+    topology.groups["group_name"] = ["FOL", "ATP"]
+    topology.groups["group_id"] = ["0161", "164"]
+    topology.rebuild_groups(redefine_ids=False)
+    assert topology.groups.group_type.tolist() == ["small molecule", "small molecule"]
+    assert topology.groups.group_id.tolist() == ["0161", "164"]
+
+
 @pytest.mark.parametrize("missing", [None, pd.NA, np.nan])
 def test_missing_group_type_does_not_break_molecule_reconstruction(missing):
     topology = Topology(n_groups=1, n_molecules=1)

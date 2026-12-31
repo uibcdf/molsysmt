@@ -72,35 +72,6 @@ def _topology_rows(content):
     return atom_rows, group_rows, chain_rows, canonical_atoms, variants
 
 
-def _get_group_types(group_rows, atom_rows, naming_scheme=None):
-    from molsysmt._private.name_resolution import (
-        classify_group_name as get_group_type_from_group_name,
-    )
-    from molsysmt.element.group.small_molecule.group_names import (
-        group_names as reserved_small_molecule_names,
-    )
-
-    atom_names_by_group_index = {}
-    for _, atom_name, _, group_index, _ in atom_rows:
-        atom_names_by_group_index.setdefault(int(group_index), set()).add(atom_name)
-
-    group_types = []
-    for group_index, (_, group_name, _) in enumerate(group_rows):
-        group_type = get_group_type_from_group_name(group_name, naming_scheme)
-        if (
-            naming_scheme is None
-            and group_type == "small molecule"
-            and reserved_small_molecule_names is not None
-            and group_name in reserved_small_molecule_names
-            and {"N", "CA", "C", "O", "CB"}.issubset(
-                atom_names_by_group_index.get(group_index, set())
-            )
-        ):
-            group_type = "amino acid"
-        group_types.append(group_type)
-    return np.array(group_types, dtype=object)
-
-
 @dep_digest("openmm")
 def _get_bonded_atom_pairs_from_openmm_pdb(item):
     from io import StringIO
@@ -190,9 +161,19 @@ def _build_domains_from_content(
         )
         if from_naming_scheme is not None:
             topology.set_group_naming_schemes(from_naming_scheme)
-        topology.groups["group_type"] = _get_group_types(
-            group_rows, atom_rows, from_naming_scheme
-        )
+        topology.rebuild_groups(redefine_ids=False)
+        from molsysmt._recorda import captures_outputs, record_conversion_result
+
+        if captures_outputs():
+            from collections import Counter
+
+            record_conversion_result(
+                "pdb_group_typing",
+                method="group_name_catalogue",
+                naming_scheme=from_naming_scheme,
+                scope="canonical_source_groups_before_output_selection",
+                group_counts=dict(Counter(topology.groups["group_type"])),
+            )
     if chain_rows:
         topology.chains["chain_id"] = np.array(
             [row[0] for row in chain_rows], dtype=object

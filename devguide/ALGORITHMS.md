@@ -34,13 +34,13 @@ These decisions use maintained name collections. A group is not classified as an
 ion merely because it contains one atom, and arbitrary atomic composition does
 not by itself establish a group type.
 
-During native topology rebuild,
-`molsysmt.native._topology_infer.infer_group_types_from_topology()` first applies
-the name-based classifier. A name reserved as a small molecule is reclassified
-as an amino acid only when its atom names contain the set `N`, `CA`, `C`, `O`,
-and `CB`. This heuristic does not cover every chemically valid amino acid, such
-as glycine identified only by composition, and must not be described as general
-chemical perception.
+PDB import and native topology rebuild share
+`molsysmt.native._topology_infer.infer_group_types_from_topology()`. It classifies
+each group name in its declared vocabulary, using the default catalogue if
+unspecified. A ligand such as folate can contain atoms named `N`, `CA`, `C`,
+`O` and `CB`. Matching that pattern is a separate, explicit query and never
+overrides the catalogue during these operations. Recorda can capture the
+PDB naming scheme and type counts before output selection.
 
 ## Component inference
 

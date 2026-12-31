@@ -66,6 +66,42 @@ def _hid_pdb():
 
 @pytest.mark.parametrize("route", ["file", "text", "handler"])
 @pytest.mark.parametrize("target", ["molsysmt.MolSys", "molsysmt.Topology"])
+def test_folate_atom_names_do_not_establish_a_peptide(route, target, tmp_path):
+    # A minimal 1RX2-like collision. Both groups have N, CA, C, O and CB.
+    first = _hid_pdb().replace("HID", "ALA").splitlines()[:-1]
+    ligand = [
+        f"HETATM{i:5d}{line[11:17]}FOL A 161{line[26:]}"
+        for i, line in enumerate(first, 6)
+    ]
+    source = "\n".join([*first, *ligand, "END", ""])
+    with _source(source, route, tmp_path) as item:
+        result = msm.convert(item, to_form=target, get_missing_bonds=False)
+    topology = result if isinstance(result, Topology) else result.topology
+    assert topology.groups.group_type.tolist() == ["amino acid", "small molecule"]
+    assert topology.groups.group_id.tolist() == ["17", "161"]
+    assert msm.select(
+        result, selection='atom_name == "CA" and group_type == "amino acid"'
+    ) == [1]
+
+
+def test_folate_typing_in_conversion_record(tmp_path, monkeypatch):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    result, receipt = msm.convert(
+        _hid_pdb().replace("HID", "FOL"), get_missing_bonds=False, return_recorda=True
+    )
+    assert result.topology.groups.group_type.tolist() == ["small molecule"]
+    path = receipt.operations[0]["outputs"]["conversion_path"]
+    (typing,) = [leg["pdb_group_typing"] for leg in path if "pdb_group_typing" in leg]
+    assert typing["group_counts"] == {"small molecule": 1}
+    assert typing["naming_scheme"] is None
+    assert (
+        recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
+    )
+
+
+@pytest.mark.parametrize("route", ["file", "text", "handler"])
+@pytest.mark.parametrize("target", ["molsysmt.MolSys", "molsysmt.Topology"])
 def test_cap_context_reaches_native_inference_before_any_output_projection(
     route, target, tmp_path, monkeypatch
 ):
