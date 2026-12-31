@@ -198,3 +198,29 @@ def test_weight_zero_and_block_shape_controls(monkeypatch):
     with pytest.raises(MemoryBudgetExceededError):
         msm.structure.get_distance_statistics(systems(), [0] * 10000, [1] * 10000)
     assert sizes == [2, 2]
+
+
+def test_angstrom_presentation_and_missing_reordered_sites():
+    source = systems(missing=True)
+    with puw.context(standard_units=["angstrom", "ps"]):
+        r = msm.structure.get_distance_statistics(
+            source, [0], [1], structure_indices=[1, 2], pbc=False
+        )
+        assert puw.has_unit(r["mean"], "angstrom")
+        np.testing.assert_allclose(puw.get_value(r["mean"]), 20)
+        np.testing.assert_allclose(
+            puw.get_value(r["variance"], to_unit="angstrom**2"), 100
+        )
+        order = msm.structure.get_orientational_order
+        a = order(source, [[1, 0], [2, 0]], aligned=True, pbc=False, chunk=1)
+        b = order(
+            source,
+            [[2, 0], [1, 0]],
+            aligned=True,
+            pbc=False,
+            chunk=3,
+            structure_indices=[3, 2, 1, 0],
+        )
+    assert a["counts"].tolist() == [2, 1]
+    np.testing.assert_allclose(a["order"], [0.25, 1])
+    np.testing.assert_allclose(a["second_moment"], b["second_moment"][::-1])

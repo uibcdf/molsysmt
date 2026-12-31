@@ -67,7 +67,7 @@ def _site_map(observed, native, graph):
             continue
         if hydrogens:
             h = next(iter(hydrogens))
-            if graph.degree(h) != 1 or (not pd.isna(counts[0]) and counts[0] > 0):
+            if graph.degree(h) != 1 or any(not pd.isna(v) and v > 0 for v in counts):
                 site["reason"] = "ambiguous_hydrogen"
                 continue
             site.update(mode="observed", H=h)

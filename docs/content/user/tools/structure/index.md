@@ -19,6 +19,7 @@
 | [Summarize periodic angles](get_circular_statistics.md) | Measuring the mean direction and concentration of one torsion series |
 | [Distance-family contracts](distance_family.md) | Keeping endpoints, weights, indices and result storage aligned |
 | [Get distances](get_distances.ipynb) | Getting the distance between specific elements of a molecular system or two different molecular systems |
+| [Ensemble distances and directions](distance_family.md#ensemble-distances-and-directions) | Reducing distances and order by atom pair and distinguishing observed and virtual N–H sites |
 | [Get vectors](get_vectors.ipynb) | Computing directed vectors between atoms or centers across aligned structure selections |
 | [Get least RMSD](get_least_rmsd.ipynb) | Getting the least RMSD of a molecular system from a reference molecular system |
 | [Get maximum distances](get_maximum_distances.ipynb) | Getting the maximum distance between specific groups of elements of a molecular system or two different molecular systems |

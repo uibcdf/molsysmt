@@ -85,3 +85,13 @@ def test_periodic_geometry_and_degeneracy():
     r = fn(m, selection=[site["N"]], pbc=True, chunk=2)
     np.testing.assert_allclose(r["directions"][0, 0], [-(2**-0.5), -(2**-0.5), 0])
     assert r["status"][:, 0].tolist() == ["virtual", "unavailable", "unavailable"]
+
+
+def test_indexed_h_with_an_additional_stored_h_is_ambiguous():
+    m = _build()
+    fn = msm.structure.get_backbone_nh_directions
+    n = fn(m)["sites"][1]["N"]
+    state = m.chemical_states._states[0]
+    state.set_atom_attribute("n_explicit_hydrogens", [1], atom_indices=[n])
+    r = fn(m, selection=[n])
+    assert r["reasons"].tolist() == [["ambiguous_hydrogen"]]
