@@ -23,10 +23,7 @@ has provider evidence in all ten areas. These are focused Linux/Python
 | 10, [direct-space coupling](pending_proposals/openmm_cross_coupling.md) | `f0e15df06`. 72 controls passed for the experimental builder and setter, identity, reaction field and restraint scales. | MembraneMT owns protocol evaluation. Reciprocal electrostatics and switched/custom pair profiles remain unsupported. |
 
 The code and targeted user examples changed together. The source tag,
-joint review and publication schedules have not changed. The next broad
-tasks remain #771, the #29 access inventory and the [ATLAS source
-correspondence](pending_proposals/protein_xtc_correspondence.md). Keep
-the startup PR #765 independent of the release pair.
+joint review and publication schedules have not changed. Follow the later checks above for #771, #29, #830 and PR #765.
 
 #### Supporting measurements
 
@@ -98,8 +95,8 @@ the startup PR #765 independent of the release pair.
   and [#788](archive/resolved_proposals/stored_interaction_geometry.md).
   Selection, dense contacts, stored observations and TPR passed 54 checks.
   A subsequent TPR header, XTC and donor integrity run passed 17 checks.
-  [#830](pending_proposals/protein_xtc_correspondence.md) records the
-  legacy TPR boundary and outstanding ATLAS correspondence. Retain the
+  [#830](archive/resolved_proposals/protein_xtc_correspondence.md) records the
+  legacy TPR boundary and the unsupported ATLAS correspondence. Retain the
   completeness guard for graph-based donors.
 * `5d574809a` repairs a regression in the CIF file preflight after the
   getter changes. Four strict ModelCIF cases exposed unwanted chemistry
