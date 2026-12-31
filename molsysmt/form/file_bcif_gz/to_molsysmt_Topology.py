@@ -3,7 +3,12 @@ from molsysmt._private.argdigest import arg_digest
 
 @arg_digest(form="file:bcif.gz")
 def to_molsysmt_Topology(
-    item, atom_indices="all", skip_digestion=False, *, get_missing_bonds=True
+    item,
+    atom_indices="all",
+    skip_digestion=False,
+    *,
+    get_missing_bonds=True,
+    structure_indices="all",
 ):
     """
     Converting from file:bcif.gz to molsysmt.Topology.
@@ -22,6 +27,8 @@ def to_molsysmt_Topology(
         deposited chem_comp_bond/struct_conn declarations, without template,
         terminal-H, peptide-link or distance inference. It does not certify
         complete chemistry or change the previous enabled default.
+    structure_indices : int, list, tuple, numpy.ndarray, or 'all', default='all'
+        Deposited models that must share one stable atom inventory.
 
     Returns
     -------
@@ -45,6 +52,7 @@ def to_molsysmt_Topology(
         tmp_item,
         atom_indices=atom_indices,
         get_missing_bonds=get_missing_bonds,
+        structure_indices=structure_indices,
         skip_digestion=True,
     )
 

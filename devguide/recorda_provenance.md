@@ -522,6 +522,17 @@ before output selection. The leg's adapter indices describe the
 requested structure order and repetitions. `cif_connectivity` describes
 the declared and inferred edges on retained source sites.
 
+For an explicit CIF inventory request, follow `cif_reader.engine` on
+the collection leg. For the Rust transport, the projection facts for
+one block are on `cif_reader` or, for all blocks, on each entry of
+`cif_reader.blocks`. Use `data_block_index` to locate the original block.
+With `cif_split_models=True`, each retained `projections` entry has its
+own `structure_index` and chemistry facts. At most 16 block summaries
+and 16 independent projections per block are included. Inspect
+`omitted_summary_count` and `omitted_projection_count` for overflow.
+This limit only affects evidence. With the audited provider, follow
+the individual container conversions in the recorded operations.
+
 For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with
 `pdb_projection.source_structure_indices`. Writers targeting MOL2 record the retained
 `parmed_inventory` and `mol2_projection` with the selected pose, numbering,

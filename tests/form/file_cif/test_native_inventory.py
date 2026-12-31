@@ -1,0 +1,298 @@
+"""Compare explicit block inventories against independently decoded PDBx tables."""
+
+import numpy as np
+import pandas as pd
+import pytest
+from mmcif.api.DataCategory import DataCategory
+from mmcif.api.PdbxContainers import DataContainer
+
+import molsysmt as msm
+from molsysmt._private.smonitor import (
+    ArgumentError,
+    FormatError,
+    StructuralInconsistencyError,
+)
+from molsysmt.form.file_cif._structures import _handler
+from tests.form.file_cif.test_native_structures import (
+    _assert_structures,
+    _write_cif,
+    source_with_labels,
+)
+
+FORMATS = (".cif", ".cif.gz", ".bcif", ".bcif.gz")
+
+
+def _block(name, labels, bonded):
+    source = source_with_labels(labels)
+    source.setName(name)
+    if bonded:
+        source.append(
+            DataCategory(
+                "chem_comp_bond",
+                attributeNameList=["comp_id", "atom_id_1", "atom_id_2", "value_order"],
+                rowList=[["LIG", "C1", "O1", "DOUB"]],
+            )
+        )
+    return source
+
+
+def _assert_inventory(left, right):
+    for attr in ("atoms", "groups", "chains", "molecules", "entities"):
+        pd.testing.assert_frame_equal(getattr(left, attr), getattr(right, attr))
+
+
+@pytest.mark.parametrize("suffix", FORMATS)
+def test_native_inventory_by_block_without_pdbx(tmp_path, monkeypatch, suffix):
+    block = _block("Example", ["017", "2"], True)
+    before = msm.convert(block, structure_indices=[1, 0, 1], get_missing_bonds=False)
+    path = _write_cif(
+        [_block("Other", ["3"], False), block], tmp_path / f"case{suffix}"
+    )
+    original = path.read_bytes()
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Explicit native inventory must not construct a provider table")
+
+    monkeypatch.setattr(type(_handler(path)), "read_containers", forbidden)
+    monkeypatch.setattr(DataCategory, "__init__", forbidden)
+    options = dict(cif_block_index=1, get_missing_bonds=False)
+    result = msm.convert(path, structure_indices=[1, 0, 1], **options)
+    _assert_inventory(result.topology, before.topology)
+    _assert_structures(result.structures, before.structures)
+    pd.testing.assert_frame_equal(
+        result.chemical_states.get_bonds(), before.chemical_states.get_bonds()
+    )
+    assert msm.get(result, element="bond", bond_order=True) == [2.0]
+    assert msm.get(result, element="atom", atom_id=True) == ["3", "4"]
+    top = msm.convert(path, to_form="molsysmt.Topology", selection=[1], **options)
+    assert msm.get(top, element="atom", atom_id=True) == ["4"]
+    copies = msm.convert(
+        path, cif_split_models=True, structure_indices=[1, 0, 1], **options
+    )
+    assert [msm.get(m, element="atom", atom_id=True) for m in copies] == [
+        ["1", "2"],
+        ["3", "4"],
+        ["1", "2"],
+    ]
+    msm.set(copies[0], element="atom", selection=[0], atom_name=["changed"])
+    assert msm.get(copies[2], element="atom", atom_name=True) == ["C1", "O1"]
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("suffix", FORMATS)
+@pytest.mark.parametrize("target", ["molsysmt.Topology", "molsysmt.MolSys"])
+def test_block_maps_and_provider_audit(tmp_path, suffix, target):
+    info = DataContainer("Metadata")
+    info.append(DataCategory("entry", attributeNameList=["id"], rowList=[["example"]]))
+    path = _write_cif(
+        [_block("First", ["2", "9"], True), info, _block("Last", ["4"], False)],
+        tmp_path / f"all{suffix}",
+    )
+    opts = dict(
+        to_form=target,
+        cif_block_index="all",
+        cif_split_models=True,
+        get_missing_bonds=False,
+    )
+    direct = msm.convert(path, selection=[1], **opts)
+    result, reports = msm.convert(
+        path, selection="atom_name=='O1'", return_report=True, **opts
+    )
+    assert list(result) == list(reports) == list(direct) == ["First", "Last"]
+    assert [len(v) for v in result.values()] == [2, 1]
+    for name, rows in result.items():
+        for value, other, report in zip(rows, direct[name], reports[name], strict=True):
+            assert report.from_form == f"file:{suffix[1:]}"
+            assert report.to_form == target
+            assert msm.get_form(value) == msm.get_form(other) == target
+            assert msm.get(value, element="atom", atom_id=True) == msm.get(
+                other, element="atom", atom_id=True
+            )
+            assert msm.get(value, element="atom", atom_name=True) == ["O1"]
+    with pytest.raises(FormatError, match="no atom-site"):
+        msm.convert(path, cif_block_index=1, to_form=target)
+
+
+def test_different_inventories_and_repeated_selections(tmp_path):
+    block = _block("Different", ["5", "17"], False)
+    for key in ("auth_atom_id", "label_atom_id"):
+        block.getObj("atom_site").setValue("O2", key, 3)
+    path = _write_cif(block, tmp_path / "models.bcif")
+    options = dict(
+        cif_block_index=0, to_form="molsysmt.Topology", get_missing_bonds=False
+    )
+    with pytest.raises(
+        StructuralInconsistencyError, match="different atom inventories"
+    ):
+        msm.convert(path, **options)
+    result = msm.convert(
+        path,
+        cif_split_models=True,
+        structure_indices=[1, 0, 1],
+        atom_indices=[1],
+        **options,
+    )
+    assert [msm.get(t, element="atom", atom_name=True) for t in result] == [
+        ["O2"],
+        ["O1"],
+        ["O2"],
+    ]
+    assert result[0] is not result[2]
+
+
+@pytest.mark.parametrize("target", ["molsysmt.MolSys", "molsysmt.Topology"])
+@pytest.mark.parametrize("suffix", FORMATS)
+def test_single_incompatible_model_matches_audited_selection(tmp_path, target, suffix):
+    block = _block("Different", ["5", "17"], False)
+    for key in ("auth_atom_id", "label_atom_id"):
+        block.getObj("atom_site").setValue("O2", key, 3)
+    path = _write_cif(block, tmp_path / f"models{suffix}")
+    options = dict(
+        cif_block_index=0,
+        to_form=target,
+        get_missing_bonds=False,
+        structure_indices=[1],
+    )
+    direct = msm.convert(path, **options)
+    audited, report = msm.convert(path, return_report=True, **options)
+    assert msm.get_form(direct) == msm.get_form(audited) == report.to_form == target
+    ordinary = msm.convert(
+        path, to_form=target, structure_indices=[1], get_missing_bonds=False
+    )
+    for item in (direct, audited, ordinary):
+        assert msm.get(item, element="atom", atom_name=True) == ["C1", "O2"]
+
+
+def test_strict_conversion_cannot_bypass_inventory_losses(tmp_path):
+    from molsysmt._private.smonitor import NotCompatibleConversionError
+
+    path = _write_cif(_block("Bonded", ["1"], True), tmp_path / "entry.cif")
+    options = dict(cif_block_index=0, get_missing_bonds=False)
+    with pytest.raises(NotCompatibleConversionError, match="bond_order"):
+        msm.convert(path, to_form="molsysmt.Topology", strict=True, **options)
+    result = msm.convert(path, strict=True, **options)
+    assert msm.get(result, element="bond", bond_order=True) == [2.0]
+
+
+@pytest.mark.parametrize("split", [False, True])
+def test_recorda_retains_distinct_inventory_evidence(tmp_path, monkeypatch, split):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    path = _write_cif(
+        [_block("Bonded", ["1", "2"], True), _block("Bare", ["1", "2"], False)],
+        tmp_path / "blocks.cif.gz",
+    )
+    models, view = msm.convert(
+        path,
+        cif_block_index="all",
+        cif_split_models=split,
+        structure_indices=[1, 0, 1],
+        get_missing_bonds=False,
+        return_recorda=True,
+    )
+    assert list(models) == ["Bonded", "Bare"]
+    path = view.operations[0]["outputs"]["conversion_path"]
+    assert len(path) == 1
+    assert "cif_connectivity" not in path[0]
+    reader = path[0]["cif_reader"]
+    assert reader["engine"] == "rust"
+    assert reader["data_block_count"] == 2
+    for block, declared in zip(reader["blocks"], (1, 0), strict=True):
+        assert block["models"]["indices"] == [1, 0, 1]
+        if split:
+            assert [m["structure_index"] for m in block["projections"]] == [1, 0, 1]
+        for projection in block["projections"] if split else [block]:
+            assert projection["cif_connectivity"]["inference_enabled"] is False
+            assert projection["cif_connectivity"]["declared_bond_count"] == (
+                declared if split else 2 * declared
+            )
+
+
+def test_inventory_requires_labels_and_chemistry_beyond_coordinates(tmp_path):
+    block = _block("Partial", ["1"], False)
+    block.remove("entity")
+    path = _write_cif(block, tmp_path / "sites.cif")
+    assert msm.convert(
+        path, to_form="molsysmt.Structures", cif_block_index=0
+    ).coordinates.shape == (1, 2, 3)
+    with pytest.raises(FormatError, match="entity"):
+        msm.convert(path, cif_block_index=0)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"atom_indices": [-1]},
+        {"selection": [2]},
+        {"selection": [1, 0, 1]},
+        {"get_missing_bonds": "no"},
+        {"structure_indices": [2]},
+        {"cif_block_index": 3},
+    ],
+)
+def test_guarded_native_axes(tmp_path, options):
+    path = _write_cif(_block("Example", ["1"], True), tmp_path / "input.cif")
+    with pytest.raises(ArgumentError):
+        msm.convert(path, **({"cif_block_index": 0} | options))
+
+
+@pytest.mark.parametrize(
+    "system, key", [("chicken villin HP35", "1vii.bcif.gz"), ("TcTIM", "1tcd.bcif.gz")]
+)
+def test_independent_real_source(system, key):
+    path = msm.systems[system][key]
+    expected = msm.convert(path)
+    native = msm.convert(path, cif_block_index=0)
+    _assert_inventory(native.topology, expected.topology)
+    _assert_structures(native.structures, expected.structures)
+    pd.testing.assert_frame_equal(
+        native.chemical_states.get_bonds(), expected.chemical_states.get_bonds()
+    )
+    np.testing.assert_equal(
+        msm.get(native, element="atom", formal_charge=True),
+        msm.get(expected, element="atom", formal_charge=True),
+    )
+
+
+@pytest.mark.parametrize("suffix", FORMATS)
+def test_explicit_links_use_label_names_and_preserve_author_chemistry(tmp_path, suffix):
+    from tests.form.mmcif_PdbxContainers_DataContainer.test_declared_covalent_links import (
+        source_with_link,
+    )
+
+    source = source_with_link(models=2, different_names=True, insertion=True)
+    links = source.getObj("struct_conn")
+    links.appendAttribute("pdbx_value_order")
+    links.setValue("DOUB", "pdbx_value_order", 0)
+    for i in range(4):
+        source.getObj("atom_site").setValue(str(i % 2), "pdbx_formal_charge", i)
+    path = _write_cif(source, tmp_path / f"typed{suffix}")
+    for result in msm.convert(
+        path, cif_split_models=True, get_missing_bonds=False, structure_indices=[1, 0]
+    ):
+        assert result.topology.groups.group_id.tolist() == ["1A"]
+        assert result.topology.atoms.atom_name.tolist() == ["CAUTH", "OAUTH"]
+        np.testing.assert_equal(
+            msm.get(result, element="atom", formal_charge=True), [0, 1]
+        )
+        bonds = result.chemical_states.get_bonds()
+        assert bonds.evidence.tolist() == ["explicit"]
+        assert bonds.bond_order.tolist() == [2.0]
+        assert bonds[["atom1_index", "atom2_index"]].values.tolist() == [[0, 1]]
+
+
+def test_recorda_projection_limit_does_not_truncate_results(tmp_path, monkeypatch):
+    pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    path = _write_cif(_block("Example", ["1"], True), tmp_path / "repeated.cif")
+    models, view = msm.convert(
+        path,
+        cif_split_models=True,
+        structure_indices=[0] * 18,
+        get_missing_bonds=False,
+        return_recorda=True,
+    )
+    assert len(models) == len({id(m) for m in models}) == 18
+    facts = view.operations[0]["outputs"]["conversion_path"][0]["cif_reader"]
+    assert len(facts["projections"]) == 16
+    assert facts["omitted_projection_count"] == 2

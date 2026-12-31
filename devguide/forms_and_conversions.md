@@ -623,8 +623,9 @@ check without I/O. Ordinary availability depends on the source values.
 Reject assignments through `set` before changing the file. Inventory
 and structure iterators retain repeated selections and partial chunks.
 
-For an explicit conversion to `molsysmt.Structures` from one CIF or
-BinaryCIF file, including gzip, `cif_block_index` addresses the original
+For an explicit conversion to `molsysmt.Structures`, `molsysmt.MolSys` or
+`molsysmt.Topology` from one CIF or BinaryCIF file, including gzip,
+`cif_block_index` addresses the original
 zero-based data block. `"all"` returns a dictionary in file order keyed
 by block name and skips blocks without atom sites. `structure_indices`
 addresses models inside each chosen block. Set `cif_split_models=True`
@@ -639,6 +640,17 @@ Topology-dependent selections, strict checks and conversion reports use
 the mmCIF provider on the requested inventory. Keep the ordinary file
 route unchanged when both arguments have their default values. Recorda
 records the effective reader and bounded evidence for selected models.
+
+For the [inventory targets](../tests/form/file_cif/test_native_inventory.py),
+read entity, polymer reference, component and connection fields as well
+as the structure fields. The reader selects columns in Rust. The common
+molecular projection assigns stable identity and chemical states. Choose
+`get_missing_bonds=False` to suppress optional inference while retaining
+declared bonds. Topology requires a shared inventory on the selected
+models. An incompatible set can be split explicitly, keeping each
+model's source labels. Without splitting, MolSys can also return a
+list for incompatible models. Keep the same choice of axis when
+requesting an audit. Do not infer an inventory from coordinates alone.
 
 Inspect supplied fields on one parsed block for a conversion report.
 When the inspection needs a molecular projection, suppress missing-bond

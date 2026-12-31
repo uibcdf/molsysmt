@@ -3,7 +3,12 @@ from molsysmt._private.argdigest import arg_digest
 
 @arg_digest(form="mmcif.PdbxContainers.DataContainer")
 def to_molsysmt_Topology(
-    item, atom_indices="all", get_missing_bonds=True, skip_digestion=False
+    item,
+    atom_indices="all",
+    get_missing_bonds=True,
+    skip_digestion=False,
+    *,
+    structure_indices="all",
 ):
     """
     Converting from mmcif.PdbxContainers.DataContainer to molsysmt.Topology.
@@ -20,6 +25,8 @@ def to_molsysmt_Topology(
         inventory. False uses only supported deposited bond declarations.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    structure_indices : int, list, tuple, numpy.ndarray, or 'all', default='all'
+        Deposited models that must share one stable atom inventory.
 
     Returns
     -------
@@ -37,5 +44,8 @@ def to_molsysmt_Topology(
     from ._model_axis import project_ensemble
 
     return project_ensemble(
-        item, atom_indices=atom_indices, get_missing_bonds=get_missing_bonds
+        item,
+        atom_indices=atom_indices,
+        structure_indices=structure_indices,
+        get_missing_bonds=get_missing_bonds,
     ).topology

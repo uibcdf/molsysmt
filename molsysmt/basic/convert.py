@@ -1237,7 +1237,8 @@ def convert(
         existing native types are not recomputed merely by adding metadata.
     cif_block_index : int, 'all', or none, default=None
         Zero-based data block position in one CIF or BinaryCIF file,
-        optionally gzip-compressed, converted to ``molsysmt.Structures``.
+        optionally gzip-compressed, converted to ``molsysmt.Structures``,
+        ``molsysmt.MolSys`` or ``molsysmt.Topology``.
         None keeps the standard file route. Atom selections and structure
         indices refer to the chosen block. Explicit atom indices and the full
         atom selection use the native Rust reader when no conversion audit
@@ -1249,7 +1250,7 @@ def convert(
         each block.
     cif_split_models : bool, default=False
         Return the selected models of each CIF block as separate
-        ``molsysmt.Structures`` objects in the requested order. Each object
+        objects of the requested native form in selection order. Each object
         has its own atom axis. Without an explicit block position, read the
         first block. For all blocks, each dictionary value is a list.
     return_recorda : bool, default=False
@@ -1820,14 +1821,14 @@ def convert(
 
         if (
             from_form not in ("file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz")
-            or to_form != "molsysmt.Structures"
+            or to_form not in ("molsysmt.Structures", "molsysmt.MolSys", "molsysmt.Topology")
         ):
             raise ArgumentError(
                 "cif_block_index"
                 if cif_block_index is not None
                 else "cif_split_models",
                 caller="molsysmt.convert",
-                message="Block and model selection requires one CIF or BinaryCIF input and a Structures target.",
+                message="Block and model selection requires one CIF or BinaryCIF input and a native Structures, MolSys or Topology target.",
             )
         if "atom_indices" in kwargs and not is_all(selection):
             raise ArgumentError(
@@ -1841,7 +1842,8 @@ def convert(
             for value in selection
         )
         if (
-            (is_all(selection) or indexed_selection)
+            to_form == "molsysmt.Structures"
+            and (is_all(selection) or indexed_selection)
             and not strict
             and not return_report
             and from_naming_scheme is None
@@ -1862,7 +1864,7 @@ def convert(
                 split_models=cif_split_models,
             )
 
-        if cif_block_index == "all" or cif_split_models:
+        if to_form != "molsysmt.Structures" or cif_block_index == "all" or cif_split_models:
             from molsysmt.form.file_cif._structure_collection import (
                 convert_cif_collection,
             )
@@ -1880,6 +1882,7 @@ def convert(
                 from_naming_scheme,
                 indexed_selection,
                 kwargs,
+                target=to_form,
             )
 
         cif_source_form = from_form

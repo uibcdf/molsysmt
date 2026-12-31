@@ -199,6 +199,9 @@ class _ProjectionBlock:
     def getObj(self, key):
         return self.tables.get(key)
 
+    def getObjNameList(self):
+        return list(self.tables)
+
     def exists(self, key):
         return key in self.tables
 

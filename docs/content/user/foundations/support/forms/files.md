@@ -75,15 +75,22 @@ as H5MSM can retain native annotations that this profile omits. Check
 the conversion report before using an exported copy.
 
 One CIF or BinaryCIF data block can contain several deposited models. To read
-a particular block into `molsysmt.Structures`, pass its zero-based position as
+a particular block into `molsysmt.Structures`, `molsysmt.Topology` or
+`molsysmt.MolSys`, pass its zero-based position as
 `cif_block_index` to {func}`molsysmt.basic.convert`. Atom selections and
 structure indices refer to that block. Use `cif_block_index="all"` to address
 each coordinate block independently. Use `cif_split_models=True` when the
 selected models should keep separate atom axes. These options also apply
 to gzip-compressed input. An explicit block with numeric atom indices or
 the full atom selection uses the Rust reader with a 512 MiB limit after
-decompression. A semantic selection, naming
-override or conversion report uses the installed mmCIF provider.
+decompression. A semantic selection, naming override, strict conversion
+or conversion report uses the installed mmCIF provider.
+
+Choose `Structures` for coordinates alone. `Topology` keeps the stable
+inventory shared by the selected models. Choose `MolSys` to retain
+coordinates and chemical states together. Both inventory targets need
+entity and component data. Use `get_missing_bonds=False` to limit the
+projection to supported deposited declarations.
 
 For `file:prmtop`, the `ATOMS_PER_MOLECULE` section assigns consecutive
 source atoms to molecules. A chain can contain a protein, a separate

@@ -862,13 +862,33 @@
     "molsysmt/build/mutate.py:mutate": "Intentional pre-1.0 keyword-only skip_digestion extension under uibcdf/molsysmt#568, preserving every existing positional argument and default. MolI/molsysmt#754 adds optional keyword-only attribute_policy, return_report and return_recorda. See tests/build/mutate/test_mutation_report.py. Mutation target safety checks remain active independently of argument normalization. Selection is consistently resolved on atoms before engine edits. Guard: tests/build/mutate/test_mutate_selection_contract.py.",
     "molsysmt/build/solvate.py:solvate": "Intentional pre-1.0 random_seed and skip_digestion extension under uibcdf/molsysmt#575, preserving all existing positional arguments/defaults. ArgDigest validates controls; explicit OpenMM counts use native periodic water replacement, while unseeded default neutralization retains the provider route. Guard: tests/build/solvate/test_explicit_ion_counts.py. MolI/molsysmt#762 adds keyword-only return_recorda without changing ordinary result types. See tests/build/solvate/test_mechanical_inventory.py.",
     "molsysmt/form/file_cif/to_molsysmt_MolSys.py:to_molsysmt_MolSys": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
-    "molsysmt/form/file_cif/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
+    "molsysmt/form/file_cif/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "structure_indices": "all"
+      },
+      "reason": "Bind the existing structure_indices request to the selected CIF inventory under #771. Preserve positional arguments and the original all-model default. See tests/form/file_cif/test_native_inventory.py."
+    },
     "molsysmt/form/file_cif_gz/to_molsysmt_MolSys.py:to_molsysmt_MolSys": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
-    "molsysmt/form/file_cif_gz/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
+    "molsysmt/form/file_cif_gz/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "structure_indices": "all"
+      },
+      "reason": "Bind the existing structure_indices request to the selected CIF inventory under #771. Preserve positional arguments and the original all-model default. See tests/form/file_cif/test_native_inventory.py."
+    },
     "molsysmt/form/file_bcif/to_molsysmt_MolSys.py:to_molsysmt_MolSys": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
-    "molsysmt/form/file_bcif/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
+    "molsysmt/form/file_bcif/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "structure_indices": "all"
+      },
+      "reason": "Bind the existing structure_indices request to the selected CIF inventory under #771. Preserve positional arguments and the original all-model default. See tests/form/file_cif/test_native_inventory.py."
+    },
     "molsysmt/form/file_bcif_gz/to_molsysmt_MolSys.py:to_molsysmt_MolSys": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
-    "molsysmt/form/file_bcif_gz/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
+    "molsysmt/form/file_bcif_gz/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "structure_indices": "all"
+      },
+      "reason": "Bind the existing structure_indices request to the selected CIF inventory under #771. Preserve positional arguments and the original all-model default. See tests/form/file_cif/test_native_inventory.py."
+    },
     "molsysmt/form/string_pdb_id/to_molsysmt_MolSys.py:to_molsysmt_MolSys": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
     "molsysmt/form/string_pdb_id/to_molsysmt_Topology.py:to_molsysmt_Topology": "Maintainer-authorized ordered resolution of uibcdf/molsysmt#304: add keyword-only get_missing_bonds to transmit the existing explicit-only reader policy before native CIF/BCIF reconstruction. Preserve all previous positional parameters and defaults. Guard: tests/form/mmcif_PdbxContainers_DataContainer/test_connectivity_policy.py.",
     "molsysmt/form/string_alphafold_id/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
@@ -955,6 +975,12 @@
         "copy_if_all": true
       },
       "reason": "Allow internal projections to borrow the entry while returning independent containers by default. See #29 and tests/form/string_pdb_id/test_offline_access.py."
+    },
+    "molsysmt/form/mmcif_PdbxContainers_DataContainer/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "structure_indices": "all"
+      },
+      "reason": "Bind the existing structure_indices request to the selected CIF inventory under #771. Preserve positional arguments and the original all-model default. See tests/form/file_cif/test_native_inventory.py."
     },
     "molsysmt/form/mmcif_PdbxContainers_DataContainer/to_openmm_Topology.py:to_openmm_Topology": {
       "added_keyword_only": {

@@ -366,8 +366,8 @@ def test_public_selected_block_owns_atom_and_model_indices(tmp_path, suffix):
 def test_public_block_index_rejects_other_form_routes_and_invalid_values(tmp_path):
     container = source_with_labels(["1"])
     path = _write_cif(container, tmp_path / "input.cif")
-    with pytest.raises(ArgumentError, match="Structures target"):
-        msm.convert(path, to_form="molsysmt.MolSys", cif_block_index=0)
+    with pytest.raises(ArgumentError, match="native Structures"):
+        msm.convert(path, to_form="mdtraj.Topology", cif_block_index=0)
     with pytest.raises(ArgumentError, match="requires one CIF"):
         msm.convert(container, to_form="molsysmt.Structures", cif_block_index=0)
     for position in (-1, True, 1.0, "first"):

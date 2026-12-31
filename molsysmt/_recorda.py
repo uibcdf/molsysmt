@@ -1,6 +1,7 @@
 """Optional Recorda integration for declared MolSysMT operations."""
 
 import sys
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 from inspect import signature
@@ -255,6 +256,20 @@ def record_conversion(source, target, adapter, arguments, options=None):
             },
         }
     )
+
+
+@contextmanager
+def projected_conversion_facts():
+    """Keep evidence for one member of a collection off its siblings' axes."""
+    facts = {}
+    if not captures_outputs():
+        yield facts
+        return
+    token = _DETAILS.set({"conversion_path": [facts]})
+    try:
+        yield facts
+    finally:
+        _DETAILS.reset(token)
 
 
 def record_conversion_result(name, *, overwrite=True, **facts):

@@ -9,12 +9,14 @@ from molsysmt._private.variables import is_all
 from molsysmt._recorda import (
     _recorded_indices,
     captures_outputs,
+    projected_conversion_facts,
     record_conversion,
     record_conversion_result,
 )
 from molsysmt.basic._index_validation import validate_structure_indices
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._model_axis import model_axis
 from molsysmt.native.cif_file_handler import (
+    _ProjectionBlock,
     first_cif_container,
     select_cif_container,
 )
@@ -29,10 +31,14 @@ _SUMMARY_LIMIT = 16
 
 def _model_container(item, source_rows):
     """Supply the full topology context for one model without modifying the input."""
-    from mmcif.api.DataCategory import DataCategory
-    from mmcif.api.PdbxContainers import DataContainer
+    native = isinstance(item, _ProjectionBlock)
+    if native:
+        tables = []
+    else:
+        from mmcif.api.DataCategory import DataCategory
+        from mmcif.api.PdbxContainers import DataContainer
 
-    model = DataContainer(item.getName())
+        model = DataContainer(item.getName())
     site = item.getObj("atom_site")
     rows = [site.data[position] for position in source_rows]
     attributes = site.getAttributeList()
@@ -41,12 +47,9 @@ def _model_container(item, source_rows):
 
     for name in item.getObjNameList():
         category = item.getObj(name)
-        if name == "atom_site":
-            category = DataCategory(
-                name, attributeNameList=attributes, rowList=rows, copyInputData=False
-            )
-        elif name == "pdbx_struct_assembly_gen":
-            columns = category.getAttributeList()
+        columns = category.getAttributeList()
+        data = rows if name == "atom_site" else category.data
+        if name == "pdbx_struct_assembly_gen":
             chain_list = columns.index("asym_id_list")
             generators = [
                 row
@@ -55,11 +58,16 @@ def _model_container(item, source_rows):
             ]
             if not generators:
                 continue
-            category = DataCategory(
-                name, attributeNameList=columns, rowList=generators, copyInputData=False
-            )
-        model.append(category)
-    return model
+            data = generators
+        if native:
+            tables.append((name, True, columns, data))
+        else:
+            if data is not category.data:
+                category = DataCategory(
+                    name, attributeNameList=columns, rowList=data, copyInputData=False
+                )
+            model.append(category)
+    return _ProjectionBlock(item.getName(), tables) if native else model
 
 
 def _select_atoms(
@@ -117,6 +125,7 @@ def _bound_collection(
     indexed_selection,
     options,
     split_models,
+    target,
 ):
     """Run atom selection and audits on the inventory each result will represent."""
     from molsysmt.basic.convert import convert
@@ -126,12 +135,31 @@ def _bound_collection(
     selected = validate_structure_indices(
         None, structure_indices, _CALLER, count_getter=lambda _: model_count
     )
-    delegate = naming_scheme is not None or bool(options.keys() - {"atom_indices"})
+    delegate = (
+        target != _TARGET_FORM
+        or naming_scheme is not None
+        or bool(options.keys() - {"atom_indices"})
+    )
 
     def convert_item(source, positions):
+        if isinstance(source, _ProjectionBlock):
+            from ._inventory import project_inventory
+
+            atoms = options.get("atom_indices", selection)
+            with projected_conversion_facts() as facts:
+                result = project_inventory(
+                    source,
+                    target,
+                    positions,
+                    atoms,
+                    options.get("get_missing_bonds", True),
+                )
+            if captures_outputs():
+                facts["atom_indices"] = _recorded_indices(atoms)
+            return result, None, facts
         value = convert(
             source,
-            to_form=_TARGET_FORM,
+            to_form=target,
             selection=selection,
             structure_indices=positions,
             syntax=syntax,
@@ -142,13 +170,23 @@ def _bound_collection(
         )
         if return_report:
             result, report = value
-            return result, replace(report, from_form=source_form)
-        return value, None
+            return result, replace(report, from_form=source_form), {}
+        return value, None, {}
 
     if not split_models:
         if delegate:
-            output, report = convert_item(item, selected)
-            return output, report, {}
+            output, report, facts = convert_item(item, selected)
+            if captures_outputs():
+                facts["models"] = {
+                    "source_count": model_count,
+                    "indices": _recorded_indices(
+                        range(model_count)
+                        if selected is None or is_all(selected)
+                        else selected
+                    ),
+                    "axis": "deposited_atom_sites",
+                }
+            return output, report, facts
         atoms = _select_atoms(
             item, selection, selected, syntax, options, indexed_selection
         )
@@ -164,11 +202,14 @@ def _bound_collection(
     _, model_rows = _group_model_rows(model_numbers, np.arange(model_numbers.size))
     if delegate:
         outputs, reports = [], []
+        summaries = []
         for position in positions:
             model = _model_container(item, model_rows[position])
-            output, report = convert_item(model, "all")
+            output, report, facts = convert_item(model, "all")
             outputs.append(output)
             reports.append(report)
+            if captures_outputs() and facts and len(summaries) < _SUMMARY_LIMIT:
+                summaries.append({"structure_index": int(position), **facts})
         return (
             outputs,
             reports,
@@ -178,6 +219,14 @@ def _bound_collection(
                     "indices": _recorded_indices(positions),
                     "axis": "independent",
                 },
+                **(
+                    {
+                        "projections": summaries,
+                        "omitted_projection_count": len(outputs) - len(summaries),
+                    }
+                    if summaries
+                    else {}
+                ),
             },
         )
 
@@ -222,16 +271,37 @@ def convert_cif_collection(
     naming_scheme,
     indexed_selection,
     options,
+    *,
+    target=_TARGET_FORM,
 ):
     """Parse each provider block once and keep result and report shapes aligned."""
     handler = _handler(filename)
     record_conversion(
         source_form,
-        _TARGET_FORM,
+        target,
         convert_cif_collection,
         {"structure_indices": structure_indices},
     )
-    blocks = handler.read_containers()
+    if (
+        target != _TARGET_FORM
+        and (is_all(selection) or indexed_selection)
+        and not strict
+        and not return_report
+        and naming_scheme is None
+        and options.keys() <= {"atom_indices", "get_missing_bonds"}
+    ):
+        from molsysmt._private.argdigest.argument.get_missing_bonds import (
+            digest_get_missing_bonds,
+        )
+
+        from ._inventory import read_inventory_blocks
+
+        digest_get_missing_bonds(options.get("get_missing_bonds", True), caller=_CALLER)
+        blocks = read_inventory_blocks(handler)
+        engine = "rust"
+    else:
+        blocks = handler.read_containers()
+        engine = "py-mmcif"
 
     def convert_block(item):
         return _bound_collection(
@@ -246,6 +316,7 @@ def convert_cif_collection(
             indexed_selection,
             options,
             split_models,
+            target,
         )
 
     if block_index == "all":
@@ -270,7 +341,7 @@ def convert_cif_collection(
         if captures_outputs():
             record_conversion_result(
                 "cif_reader",
-                engine="py-mmcif",
+                engine=engine,
                 data_block_count=len(blocks),
                 skipped_block_indices=_recorded_indices(skipped),
                 blocks=summaries,
@@ -295,6 +366,6 @@ def convert_cif_collection(
         )
     output, report, facts = convert_block(item)
     record_conversion_result(
-        "cif_reader", engine="py-mmcif", data_block_index=position, **facts
+        "cif_reader", engine=engine, data_block_index=position, **facts
     )
     return (output, report) if return_report else output

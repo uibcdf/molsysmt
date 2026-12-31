@@ -285,11 +285,19 @@ the first structure position belong to that block. Capture Recorda to inspect
 the effective block and reader used for the conversion.
 
 For all blocks with atom-site observations, use `cif_block_index="all"`. The
-result maps deposited block names to coordinate objects in file order. Add
+result maps deposited block names to results in file order. Add
 `cif_split_models=True` when models have different atom inventories or when
 each model needs its own atom query. In this mode each block maps to a list
-of `Structures` objects, and `return_report=True` gives a parallel mapping
-of lists of reports.
+of objects of the requested form. With `return_report=True`, each result
+has a report at the same block name and list position.
+
+For example, to inspect deposited connectivity in the second block,
+use `msm.convert(source, to_form="molsysmt.MolSys", cif_block_index=1,
+cif_split_models=True, get_missing_bonds=False)`. The models keep their
+own atom IDs. Query each model with `msm.get(model, element="bond",
+bonded_atom_pairs=True, bond_evidence=True)`. Missing declarations do
+not establish that two atoms are unbonded. Use `molsysmt.Topology` for
+the stable inventory alone.
 
 Use `output_filename` as the canonical destination in supported identity
 converters. Converters retaining `output_name` accept it as a legacy alias;
