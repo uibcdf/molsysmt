@@ -12,6 +12,23 @@ def _text(text):
     return pack(">ii", len(text) + 1, len(text)) + text + bytes(-len(text) % 4)
 
 
+def test_tpx_116_atom_count_does_not_certify_a_protein_projection(tmp_path):
+    """Keep a 2019 header readable while refusing the older inventory layout."""
+    path = tmp_path / "compiled.tpr"
+    # Synthetic header without a sized body. The topology-present flag
+    # describes the simulation, independently of a trajectory selection.
+    path.write_bytes(
+        _text(b"VERSION 2019.6")
+        + pack(">3i", 4, 116, 26)
+        + _text(b"release")
+        + pack(">3if6i", 2263, 0, 0, 0.0, 1, 1, 1, 1, 0, 0)
+    )
+    assert msm.get(path, n_atoms=True) == 2263
+    assert not msm.has_attribute(path, "atom_name")
+    with pytest.raises(OSError, match="version 133 through 140"):
+        msm.convert(path, to_form="molsysmt.Topology")
+
+
 def test_native_tpr_header_and_box(tmp_path):
     from molsysmt.form.file_tpr.to_file_tpr import to_file_tpr
 

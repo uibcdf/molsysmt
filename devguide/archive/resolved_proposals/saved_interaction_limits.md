@@ -1,9 +1,9 @@
 ---
 summary: Check stored measurements against the exact detector definition without a molecular system.
 issue: MolI/molsysmt#787
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-31
 verification: measured
 area: [interactions, ionic, hbonds]
 guard: tests/interactions/test_saved_observations.py
@@ -68,10 +68,10 @@ assert report["status"] == "contradiction"
 assert report["rows"][0]["differences"][0]["field"] == "distance"
 ```
 
-The [page check](../../molsysmt/interactions/check_declared_limits.py)
+The [page check](../../../molsysmt/interactions/check_declared_limits.py)
 accepts the native typed page. It leaves construction, persistence and
 paging unchanged. Rules and measurements stay independent of the active
-display units. The [tests](../../tests/interactions/test_saved_observations.py)
+display units. The [tests](../../../tests/interactions/test_saved_observations.py)
 exercise the strict and inclusive boundaries, invalid declarations,
 unsupported definitions, query order and Recorda reopening.
 The [real controls](stored_interaction_geometry.md#receiving-checks-on-29-december-2026)
@@ -91,5 +91,20 @@ declaration validity only. [Geometry replay](stored_interaction_geometry.md)
 needs a separate input and decision.
 
 Pass `return_recorda=True` for the journal view. The operation records
-the rule, count, occurrence scope and bounded differences. Independent
-MolSysSketcher reception remains open.
+the rule, count, occurrence scope and bounded differences.
+
+## Resolution
+
+Accepted the experimental operation implemented in `1d38b9c22`.
+[Independent reception](https://git.uibcdf.org/MolI/molsysmt/issues/787#issuecomment-23382)
+used MolSysMT `2c39e89a5` and MolSysSketcher `60cbb8f1` on Linux,
+Python 3.14.10 and PyUnitWizard 0.29.8+1.g0185077 on 31 December 2026.
+The [receipt](https://git.uibcdf.org/MolI/molsyssketcher/src/commit/60cbb8f1b26ccee84a2e2ea35e0768bcbb51ec87/devguide/evidence/receiving_20261231.json)
+identifies the existing native extension separately from the source.
+
+MolSysSketcher ran 12 cases in each of nm/ps and pm/fs. Both
+policies gave four acceptances and eight expected refusals through
+the rewritten H5MSM and sealed page. They included rejection of H–A
+equality at 250 pm. Accepted and contradictory operations reopened
+in Recorda. The guard exercises equality, neighboring values, indexed
+bridge legs and the distinction between empty and invalid evidence.

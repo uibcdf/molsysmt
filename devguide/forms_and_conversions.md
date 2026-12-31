@@ -1309,6 +1309,40 @@ and distance table. Each SETTLE record projects three distance targets.
 The structural routes retain their previous
 scope. Preserve the compiled TPR for execution and its full simulation settings.
 
+#### Checking a protein-only XTC against a full run
+
+For [the ATLAS 2ppp_A request](https://git.uibcdf.org/MolI/molsysmt/issues/830),
+inspect the compiled and trajectory axes separately. These checks need
+only the local files supplied by their owner.
+
+```python
+compiled_count = msm.get(tpr, n_atoms=True)
+can_read_inventory = msm.has_attribute(tpr, "atom_name")
+trajectory_count = msm.get(xtc, n_atoms=True)
+structure_count = msm.get(xtc, n_structures=True)
+deposited = msm.convert(pdb, to_form="molsysmt.MolSys", get_missing_bonds=False)
+```
+
+A legacy TPR can expose an atom count while its inventory is unavailable.
+The [2019 layout check](../tests/form/file_tpr/test_header.py)
+covers TPX 116, generation 26. Native inventory export is unsupported
+for that layout. An XTC carries no particle labels. Matching counts
+cannot prove order. For a reduced trajectory, require its producer's
+ordered mapping from each XTC position to the full run's particle index.
+Check its length, uniqueness and bounds and compare atom and group
+labels, molecule occurrences, hydrogen names and termini with an
+independently decoded full inventory. A structure from both sources at
+the same step can test a proposed map after accounting for fitting,
+periodic images and XTC precision. Keep the original step and the
+zero-based structure position separate.
+
+Audit the projected edges, including links crossing the subset
+boundary, bond types and donor chemistry before using graph-based
+hydrogen bonds. Preserve the completeness check on an unverified
+PDB. `assume_complete_connectivity=True` records a caller assumption.
+It supplies neither missing bonds nor correspondence. Retain purely
+geometric observations separately while evidence is incomplete.
+
 Converting `file:h5` to `mdtraj.Trajectory` reads just the requested source
 structures when a selection is supplied. The result preserves their order
 and repetitions. It retains stored times and cell data when available and
@@ -2106,6 +2140,11 @@ invalid assignment before writing. An iterator created before a subsequent
 edit retains its own position snapshot. The [access controls](../tests/form/string_pdb_text/test_pose_exports.py)
 cover repeated and reordered reads, structure chunks, atom inventory
 chunks and mixed-axis refusals for all three forms.
+
+PDB text also exposes entity labels, component labels and internal
+bond relations through [the selected inventory](../tests/form/string_pdb_text/test_get_topological_attributes.py).
+An empty edge list and a zero count describe an isolated represented group.
+Keep these separate from unavailable bond orders and times.
 
 PDB and OpenMM Modeller conversions to System share a parameterization
 path. Public dispatch resolves the configured water model or implicit

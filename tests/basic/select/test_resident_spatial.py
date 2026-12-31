@@ -65,3 +65,28 @@ def test_spatial_index_bounds_keep_units_inclusive_threshold_and_order(
     np.testing.assert_array_equal(
         msm.pyunitwizard.get_value(resident.structures.coordinates, to_unit="nm"), xyz
     )
+
+
+def test_spatial_selection_records_the_resolved_local_axis(
+    resident, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    if not hasattr(recorda, "call"):
+        pytest.skip("Requires per-call provenance.")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    for index, expected in ((1, [2, 4]), (0, [1, 2])):
+        result, view = msm.select(
+            resident,
+            selection="atom_index > 0 within 0.5 nm without pbc of atom_index==0",
+            structure_indices=[index],
+            skip_digestion=True,
+            return_recorda=True,
+        )
+        assert result == expected
+        reopened = recorda.inspect_operation(view.journal_path, view.operation_id)
+        assert reopened == view
+        operation = reopened.operations[0]
+        assert operation["name"] == "molsysmt.select"
+        assert operation["outputs"]["selection_evaluation_axis"] == {
+            "indices": expected
+        }

@@ -1,9 +1,9 @@
 ---
 summary: Recompute stored interaction geometry on an explicitly mapped molecular system.
 issue: MolI/molsysmt#788
-status: partial
+status: resolved
 opened: 2026-12-27
-closed:
+closed: 2026-12-31
 verification: measured
 area: [interactions, structure]
 guard: tests/interactions/test_saved_observations.py
@@ -59,7 +59,7 @@ the changed geometry.
 
 ### Receiving checks on 29 December 2026
 
-Use [the mapped check](../../molsysmt/interactions/check_stored_geometry.py)
+Use [the mapped check](../../../molsysmt/interactions/check_stored_geometry.py)
 with the caller's explicit correspondence. For the example above, use
 the identity because both atoms keep their indices in the two models.
 
@@ -98,8 +98,7 @@ The first version requires explicit nonperiodic evidence. Periodic
 replay is unsupported. No new detector run, chemistry assignment or
 coordinate edit is performed. The Recorda view retains the mapped
 scope and bounded discrepancies. Use `return_recorda=True` and inspect
-the operation with `recorda.inspect_operation`. Independent consumer
-reception remains open.
+the operation with `recorda.inspect_operation`.
 
 ## Why
 
@@ -110,3 +109,20 @@ residuals and state the numerical comparison rule. Test permuted copies and
 repeated relations. Missing evidence and zero occurrences must remain distinct
 from agreement. A new detector search could reorder or omit the very rows
 under review.
+
+## Resolution
+
+Accepted the experimental operation implemented in `1d38b9c22`.
+[Independent reception](https://git.uibcdf.org/MolI/molsysmt/issues/788#issuecomment-23384)
+used MolSysMT `2c39e89a5` and MolSysSketcher `60cbb8f1` on Linux,
+Python 3.14.10 and PyUnitWizard 0.29.8+1.g0185077 on 31 December 2026.
+The [receipt](https://git.uibcdf.org/MolI/molsyssketcher/src/commit/60cbb8f1b26ccee84a2e2ea35e0768bcbb51ec87/devguide/evidence/receiving_20261231.json)
+identifies the existing native extension separately from the source.
+
+MolSysSketcher verified the nearest 1BRS atoms 10 and 17 and both
+4G0C source-to-local deuterium maps (4394 to 34 and 4076 to 31).
+The records reopened in Recorda. Signed residuals let the consumer
+apply its own tighter tolerance. The guard independently permutes
+the atom axis and moves a site within the declared distance limit.
+It would fail if replay used unverified positions or only checked
+the method declaration. Periodic replay remains outside this profile.

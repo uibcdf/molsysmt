@@ -59,6 +59,21 @@ position below. The complete suite belongs at the end of the plan.
   Partial levels and unadvertised getters still need individual review.
   The [native codec work](pending_proposals/native_cif_and_binarycif.md)
   must check these same axes before replacing any default reader.
+* `6a697ae53` exposes eleven verified PDB text attributes, closes
+  transient readers and queries the mechanics domain for partial
+  charges on parsed PDBx entries. The 434 focused checks passed.
+  Across 99 forms the audit reports 4,040 read declarations, zero
+  unreachable declarations, 245 partial levels and 73 unadvertised
+  getters. Check the source semantics before enabling any of them.
+* The [#829 receipt](archive/resolved_proposals/resident_spatial_selection.md)
+  includes per-index timings and the independent selection check.
+  MolSysSketcher received [#787](archive/resolved_proposals/saved_interaction_limits.md)
+  and [#788](archive/resolved_proposals/stored_interaction_geometry.md).
+  Selection, dense contacts, stored observations and TPR passed 54 checks.
+  A subsequent TPR header, XTC and donor integrity run passed 17 checks.
+  [#830](pending_proposals/protein_xtc_correspondence.md) records the
+  legacy TPR boundary and outstanding ATLAS correspondence. Retain the
+  completeness guard for graph-based donors.
 * The only open pull request at this checkpoint was
   [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765). Measure
   discovery and the first scientific operation together before adoption.
@@ -317,11 +332,11 @@ Recorda, H5MSM and read-only source controls. Per-form work remains open.
 
 #### Saved observations on 29 December 2026
 
-The independent [limits check](pending_proposals/saved_interaction_limits.md)
-and [nonperiodic geometry replay](pending_proposals/stored_interaction_geometry.md)
+The independent [limits check](archive/resolved_proposals/saved_interaction_limits.md)
+and [nonperiodic geometry replay](archive/resolved_proposals/stored_interaction_geometry.md)
 matched the shared 1BRS and 4G0C controls in nm and pm. Both detected
 their respective negative controls. The two operations are experimental.
-MolSysSketcher reception remains open.
+MolSysSketcher confirmed both operations on 31 December 2026.
 
 The interaction run passed 1,683 tests and skipped the two optional
 unyt and Astropy checks. Its two failures were the new doctests with
@@ -867,8 +882,8 @@ follow the [current access checkpoint](#chemical-sequence-and-coordinate-access-
 Apply the [four controls](forms_and_conversions.md#four-checks-per-form)
 to each source. Recheck incoming client blockers at each checkpoint.
 For [MolSysSketcher](#provider-requests-on-27-december-2026), check
-[declared limits](pending_proposals/saved_interaction_limits.md) before
-[recomputing geometry](pending_proposals/stored_interaction_geometry.md).
+[declared limits](archive/resolved_proposals/saved_interaction_limits.md) before
+[recomputing geometry](archive/resolved_proposals/stored_interaction_geometry.md).
 
 Use the [cross-check of the three inventories](conversion_execution.md#comparing-conversion-and-access-coverage)
 and its [updated counts](conversion_execution.md#uniprot-and-alphafold-identifiers-on-28-december-2026)
@@ -1055,8 +1070,8 @@ leave final qualification pending.
   The 277 geometry tests and doctests passed, including explicit enumeration,
   the Trp-Cage replay, H5MSM queries, PBC, repeated structures and Recorda.
   ProteinMT confirmed the minima. Follow up with ElastNetMT on the counts.
-* MolSysSketcher needs [declared method checks](pending_proposals/saved_interaction_limits.md)
-  and [recomputed occurrence geometry](pending_proposals/stored_interaction_geometry.md).
+* MolSysSketcher needs [declared method checks](archive/resolved_proposals/saved_interaction_limits.md)
+  and [recomputed occurrence geometry](archive/resolved_proposals/stored_interaction_geometry.md).
   Address the former first. Both 0.30 and 0.32 nm pass the 0.40 nm cutoff.
   A threshold check cannot detect a stale geometry.
 * ElastNetMT has a working reduction for
