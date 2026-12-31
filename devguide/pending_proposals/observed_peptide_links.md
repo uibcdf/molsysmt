@@ -1,13 +1,13 @@
 ---
 summary: Expose directed peptide links and bounded separations for one stored state.
 issue: MolI/molsysmt#792
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [chemical_states]
-guard:
-normative:
+guard: tests/chemical_states/test_get_peptide_links.py
+normative: devguide/recorda_provenance.md
 blocked_by: []
 supersedes: []
 ---
@@ -51,4 +51,12 @@ Reuse the graph underlying [terminus
 recognition](../../molsysmt/chemical_states/get_peptide_termini.py). Spring
 constants and eligible links remain consumer choices.
 
-The proposed operation and its Recorda coverage remain pending.
+## Experimental implementation on 31 December 2026
+
+`msm.chemical_states.get_peptide_links` has [provider controls](../../tests/chemical_states/test_get_peptide_links.py).
+Recognizes the stored graph before endpoint filtering. The explicit state survives H5MSM readback. Caps, branches and incompatible links have separate evidence.
+Use `return_recorda=True` to recover the operation and inspect its
+bounded outputs. The [user contract](../../docs/content/user/tools/structure/distance_family.md#ensemble-distances-and-directions)
+defines the effective axes and limitations. Independent receipt in
+[ElastNetMT #10](https://git.uibcdf.org/MolI/elastnetmt/issues/10)
+remains separate.

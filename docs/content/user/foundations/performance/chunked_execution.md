@@ -209,3 +209,11 @@ complete assignment with paths from stored peptide bonds. Filtering to two
 groups preserves the intervening path and both neighbors. Missing assignments
 interrupt a run even when its flanking labels match. Inspect the report's
 source group positions and completeness before comparing separate structures.
+
+### Counting the observations that support a statistic
+
+The {ref}`ensemble reductions <Tutorial_Ensemble_Geometry>` bound their
+working blocks by the requested chunk size and the numerical memory
+budget. Pair maps and the final per-pair statistics must fit. For two
+large selections, use explicit pairs when only a subset is needed.
+Check support counts separately from dispersion.

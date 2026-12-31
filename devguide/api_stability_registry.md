@@ -11,7 +11,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | Classification | Symbols |
 | --- | ---: |
 | stable | 124 |
-| experimental | 224 |
+| experimental | 228 |
 | outside-contract | 13 |
 | deprecated lifecycle | 0 |
 
@@ -148,11 +148,13 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.structure.flip` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_alpha_carbon_chirality` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_angles` | stable | active | pre-1.0 |
+| `molsysmt.structure.get_backbone_nh_directions` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_center` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_circular_statistics` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_contacts` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_dihedral_angles` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_distance_clusters` | experimental | active | pre-1.0 |
+| `molsysmt.structure.get_distance_statistics` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_distances` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_group_contacts` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_least_rmsd` | stable | active | pre-1.0 |
@@ -160,6 +162,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.structure.get_maximum_distances` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_minimum_distances` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_neighbors` | stable | active | pre-1.0 |
+| `molsysmt.structure.get_orientational_order` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_pairwise_rmsd` | experimental | active | pre-1.0 |
 | `molsysmt.structure.get_principal_axes` | stable | active | pre-1.0 |
 | `molsysmt.structure.get_radius_of_gyration` | stable | active | pre-1.0 |
@@ -456,6 +459,7 @@ with the Python AST, so it does not import MolSysMT or optional dependencies.
 | `molsysmt.chemical_states.get_covalent_blocks` | stable | active | pre-1.0 |
 | `molsysmt.chemical_states.get_covalent_paths` | stable | active | pre-1.0 |
 | `molsysmt.chemical_states.get_dihedral_quartets` | stable | active | pre-1.0 |
+| `molsysmt.chemical_states.get_peptide_links` | experimental | active | pre-1.0 |
 | `molsysmt.chemical_states.get_peptide_termini` | experimental | active | 1.0.0 |
 | `molsysmt.chemical_states.get_rigid_fragments` | experimental | active | pre-1.0 |
 | `molsysmt.chemical_states.get_rings` | experimental | active | pre-1.0 |

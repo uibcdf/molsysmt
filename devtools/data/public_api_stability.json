@@ -2433,6 +2433,34 @@
       "documentation": "docs/content/user/tools/structure",
       "contract_tests": "tests/structure"
     },
+    "molsysmt.structure.get_orientational_order": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/distance_family.md",
+      "contract_tests": "tests/structure/test_ensemble_moments.py"
+    },
+    "molsysmt.structure.get_distance_statistics": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/distance_family.md",
+      "contract_tests": "tests/structure/test_ensemble_moments.py"
+    },
+    "molsysmt.structure.get_backbone_nh_directions": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "structure",
+      "documentation": "docs/content/user/tools/structure/distance_family.md",
+      "contract_tests": "tests/structure/test_backbone_nh.py"
+    },
+    "molsysmt.chemical_states.get_peptide_links": {
+      "stability": "experimental",
+      "introduced": "pre-1.0",
+      "owner": "chemical_states",
+      "documentation": "docs/content/user/tools/structure/distance_family.md",
+      "contract_tests": "tests/chemical_states/test_get_peptide_links.py"
+    },
     "molsysmt.structure.get_group_contacts": {
       "stability": "experimental",
       "introduced": "pre-1.0",

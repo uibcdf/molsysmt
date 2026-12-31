@@ -46,3 +46,21 @@ yields empty columns and records. No automatic modified-group mapping is used.
 - {func}`molsysmt.basic.get` for matching source identities.
 - {func}`molsysmt.structure.get_secondary_structure` for observed assignments.
 :::
+
+## Adding observed separations on the same group axis
+
+Load the chemical graph as well as the inventory before joining observations.
+Keep group indices as keys even when labels repeat.
+
+```python
+m = msm.convert(msm.systems["pentalanine"]["traj_pentalanine.h5msm"], structure_indices=[0, 1])
+links = msm.chemical_states.get_peptide_links(m, max_separation=3)
+pairs = links["atom_pairs"]
+stats = msm.structure.get_distance_statistics(m, pairs, pairs=True, pbc=False)
+nh = msm.structure.get_backbone_nh_directions(m, pbc=False)
+print(links["group_pairs"], stats["counts"], nh["status"])
+```
+
+Inspect {ref}`ensemble directions <Tutorial_Ensemble_Geometry>` before
+computing order on aligned structures. Missing links require their own
+assessment even when a group has a reference propensity.

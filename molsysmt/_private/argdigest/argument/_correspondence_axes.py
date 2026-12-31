@@ -23,11 +23,19 @@ GRAPHICS_CALLERS = {
     )
 }
 
+PAIR_MOMENT_CALLERS = {
+    "molsysmt.structure.get_distance_statistics.get_distance_statistics",
+    "molsysmt.structure.get_orientational_order.get_orientational_order",
+}
+
 CALLERS = {
+    *PAIR_MOMENT_CALLERS,
     *GRAPHICS_CALLERS,
     *NATIVE_XYZ_CALLERS,
     "molsysmt.structure.get_alpha_carbon_chirality.get_alpha_carbon_chirality",
     "molsysmt.structure.get_group_contacts.get_group_contacts",
+    "molsysmt.structure.get_backbone_nh_directions.get_backbone_nh_directions",
+    "molsysmt.chemical_states.get_peptide_links.get_peptide_links",
     "molsysmt.third_party.openmm.forces.build_distance_restraint.build_distance_restraint",
     "molsysmt.third_party.openmm.forces.build_position_restraint.build_position_restraint",
     "molsysmt.chemical_states.get_peptide_termini.get_peptide_termini",

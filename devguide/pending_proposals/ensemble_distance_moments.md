@@ -1,13 +1,13 @@
 ---
 summary: Reduce distances to per-pair counts and moments in bounded memory.
 issue: MolI/molsysmt#791
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [structure]
-guard:
-normative:
+guard: tests/structure/test_ensemble_moments.py
+normative: devguide/recorda_provenance.md
 blocked_by: []
 supersedes: []
 ---
@@ -57,4 +57,12 @@ from variance, especially for empty and singleton inputs. Compare constant,
 permuted and repeated requests across block sizes, units and minimum-image
 boxes. Admit accumulator and output storage before reading blocks.
 
-The proposed operation and its Recorda coverage remain pending.
+## Experimental implementation on 31 December 2026
+
+`msm.structure.get_distance_statistics` has [provider controls](../../tests/structure/test_ensemble_moments.py).
+Uses the chunk executor and the shared Rust minimum-image kernel. Ordered repeats give the 7/3 and 8/9 control. The budget check precedes Cartesian expansion.
+Use `return_recorda=True` to recover the operation and inspect its
+bounded outputs. The [user contract](../../docs/content/user/tools/structure/distance_family.md#ensemble-distances-and-directions)
+defines the effective axes and limitations. Independent receipt in
+[ElastNetMT #10](https://git.uibcdf.org/MolI/elastnetmt/issues/10)
+remains separate.

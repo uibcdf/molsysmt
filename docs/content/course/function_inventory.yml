@@ -753,3 +753,31 @@ molsysmt.structure.get_angles:
   first_introduced_in: "Path_Alzheimer/30_Geometrical_Measurements.ipynb"
   summary: "Measures ordered source-atom triplets with an explicit middle vertex and configurable angular units, without assigning chemical interactions."
   doc_ref: "{func}`molsysmt.structure.get_angles`"
+
+molsysmt.structure.get_distance_statistics:
+  name: "msm.structure.get_distance_statistics"
+  first_introduced_in: "Common_Core/19_Structures_and_Trajectories.ipynb"
+  summary: "Computes population moments with pairwise support."
+  doc_ref: "{func}`molsysmt.structure.get_distance_statistics`"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.structure.get_distance_statistics()** Computes population moments with pairwise support.\n:::"
+
+molsysmt.chemical_states.get_peptide_links:
+  name: "msm.chemical_states.get_peptide_links"
+  first_introduced_in: "Common_Core/19_Structures_and_Trajectories.ipynb"
+  summary: "Maps stored peptide edges and bounded group separations."
+  doc_ref: "{func}`molsysmt.chemical_states.get_peptide_links`"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.chemical_states.get_peptide_links()** Maps stored peptide edges and bounded group separations.\n:::"
+
+molsysmt.structure.get_backbone_nh_directions:
+  name: "msm.structure.get_backbone_nh_directions"
+  first_introduced_in: "Common_Core/19_Structures_and_Trajectories.ipynb"
+  summary: "Distinguishes observed and virtual backbone directions."
+  doc_ref: "{func}`molsysmt.structure.get_backbone_nh_directions`"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.structure.get_backbone_nh_directions()** Distinguishes observed and virtual backbone directions.\n:::"
+
+molsysmt.structure.get_orientational_order:
+  name: "msm.structure.get_orientational_order"
+  first_introduced_in: "Common_Core/19_Structures_and_Trajectories.ipynb"
+  summary: "Reduces weighted unit directions in a common reference."
+  doc_ref: "{func}`molsysmt.structure.get_orientational_order`"
+  admonition_hint: ":::{hint}\n:class: dropdown\n**msm.structure.get_orientational_order()** Reduces weighted unit directions in a common reference.\n:::"

@@ -27,6 +27,10 @@ _NATIVE_EXPERIMENTS = {
     "structure.get_alpha_carbon_chirality": "primary",
     "structure.get_circular_statistics": "explicit_inputs",
     "structure.get_group_contacts": "primary",
+    "structure.get_distance_statistics": "primary",
+    "structure.get_orientational_order": "primary",
+    "structure.get_backbone_nh_directions": "primary",
+    "chemical_states.get_peptide_links": "primary",
     "structure.get_secondary_structure_segments": "primary",
     "structure.get_sphere_section_areas": "primary",
     "structure.get_steric_overlaps": "primary",
@@ -343,7 +347,7 @@ def test_inventory_records_real_complete_and_missing_public_routes():
     }.items():
         assert rows[path]["exposed"]
         assert rows[path]["input_kind"] == kind
-    assert inventory["modules"]["chemical_states"]["missing"] == []
+    assert inventory["modules"]["chemical_states"]["missing"] == ["chemical_states.get_peptide_links"]
     assert (
         rows["hbonds.get_buch_hbonds"]["implementation"]
         == rows["interactions.hbonds.get_buch_hbonds"]["implementation"]

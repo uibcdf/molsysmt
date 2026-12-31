@@ -1,13 +1,13 @@
 ---
 summary: Return mapped virtual amide directions without placing atoms.
 issue: MolI/molsysmt#793
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [structure, chemical_states]
-guard:
-normative:
+guard: tests/structure/test_backbone_nh.py
+normative: devguide/recorda_provenance.md
 blocked_by: []
 supersedes: []
 ---
@@ -50,4 +50,12 @@ protonation, measured H, rigid motions and units. Keep the three outcomes
 observed, virtual and unavailable. Do not add an atom or change state. Mode
 derivatives belong in ElastNetMT.
 
-The proposed operation and its Recorda coverage remain pending.
+## Experimental implementation on 31 December 2026
+
+`msm.structure.get_backbone_nh_directions` has [provider controls](../../tests/structure/test_backbone_nh.py).
+Returns per-structure availability and a site map. Tests compare indexed H, heavy-only and cancelling periodic vectors against an independent construction.
+Use `return_recorda=True` to recover the operation and inspect its
+bounded outputs. The [user contract](../../docs/content/user/tools/structure/distance_family.md#ensemble-distances-and-directions)
+defines the effective axes and limitations. Independent receipt in
+[ElastNetMT #10](https://git.uibcdf.org/MolI/elastnetmt/issues/10)
+remains separate.

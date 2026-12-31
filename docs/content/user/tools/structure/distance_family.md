@@ -153,3 +153,60 @@ kernels require separate device qualification; a GPU-selector fallback to CPU
 does not qualify GPU computation.
 
 See {doc}`../../cookbook/comparing_coordinate_endpoints` for a complete workflow.
+
+(Tutorial_Ensemble_Geometry)=
+## Ensemble distances and directions
+
+For an ordered list of atom pairs, keep the structure axis until you have
+decided what counts as an observation. These experimental operations
+retain source indices. Repeated structures contribute repeatedly.
+
+```python
+import molsysmt as msm
+import matplotlib.pyplot as plt
+
+m = msm.build.build_peptide("AlaValPro", engine="MolSysMT")
+links = msm.chemical_states.get_peptide_links(m, max_separation=2)
+pairs = links["atom_pairs"]
+distances = msm.structure.get_distance_statistics(m, pairs, pairs=True, pbc=False)
+nh = msm.structure.get_backbone_nh_directions(m, pbc=False)
+order = msm.structure.get_orientational_order(m, pairs, aligned=True, pbc=False)
+fig, axes = plt.subplots(1, 2)
+axes[0].scatter(range(len(pairs)), msm.pyunitwizard.get_value(distances["mean"], to_unit="nm"))
+axes[0].set(xlabel="C to N pair", ylabel="Mean distance (nm)")
+axes[1].imshow(order["second_moment"][0], vmin=-1, vmax=1, cmap="coolwarm")
+axes[1].set_title("First C to N pair")
+```
+
+The examples use one structure, so a defined direction has order one.
+For an ensemble, first align all structures to one reference. Pass
+`aligned=True` only after that choice. Select imaging separately with
+`pbc`. With minimum images, a box is required for orientational order.
+Pair weights apply per requested structure. For a unit direction $u$,
+the tensor is the weighted mean of $u u^T$. The dimensionless order
+is $1.5$ times its squared Frobenius norm minus $0.5$. This is a static
+orientation statistic related to [Lipari and Szabo](https://doi.org/10.1021/ja00381a009).
+It cannot determine a relaxation time. Zero lengths, zero weights and
+nonfinite measurements are omitted from orientational support.
+
+{func}`molsysmt.structure.get_distance_statistics` returns finite counts,
+mean distance and population variance per pair. Without `pairs=True`,
+the output follows the Cartesian product in row-major order. A singleton
+has zero variance. No supported observation gives NaN. Inspect `counts`
+before interpreting either a small variance or a large order.
+
+{func}`molsysmt.chemical_states.get_peptide_links` maps stored C to N
+connections. The graph includes intermediate groups outside selected
+endpoints. Each separation row contains two group indices and the shortest
+undirected link count. Compare `component_by_group` when a row is absent.
+Disconnected fragments and paths longer than the cutoff both lack a row.
+Caps and ambiguous links are separate. An untyped link remains labelled.
+
+{func}`molsysmt.structure.get_backbone_nh_directions` gives a different
+observable from the C to N vectors above. It uses an indexed hydrogen
+when available. An eligible secondary amide without indexed H can use
+the negative bisector of normalized N-to-previous-C and N-to-CA vectors.
+Check `status` and `reasons` for every structure and site. Proline, missing
+links, incompatible protonation and cancelling vectors stay unavailable.
+Nothing is added to the molecule. {func}`molsysmt.structure.get_orientational_order`
+accepts atom pairs, so virtual directions have no fictitious atom index.

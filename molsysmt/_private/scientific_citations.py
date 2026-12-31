@@ -6,6 +6,16 @@ what the source supplies. Declaration never records runtime use.
 """
 
 ARTICLES = {
+    "lipari_szabo_1982": dict(
+        doi="10.1021/ja00381a009",
+        title="Model-free approach to the interpretation of nuclear magnetic resonance relaxation in macromolecules. 1. Theory and range of validity",
+        authors=["Lipari, Giovanni", "Szabo, Attila"],
+        year=1982,
+        journal="Journal of the American Chemical Society",
+        volume="104",
+        number="17",
+        pages="4546-4559",
+    ),
     "bitzek_2006": dict(
         doi="10.1103/PhysRevLett.97.170201",
         title="Structural Relaxation Made Simple",

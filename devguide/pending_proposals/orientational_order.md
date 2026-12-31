@@ -1,13 +1,13 @@
 ---
 summary: Report second moments of mapped directions on a declared common axis.
 issue: MolI/molsysmt#794
-status: open
+status: partial
 opened: 2026-12-27
 closed:
 verification: measured
 area: [structure]
-guard:
-normative:
+guard: tests/structure/test_ensemble_moments.py
+normative: devguide/recorda_provenance.md
 blocked_by: []
 supersedes: []
 ---
@@ -53,8 +53,15 @@ weights.
 Retain the second-moment tensor, normalization, support counts, weight totals
 and site and structure axes. Specify how alignment, imaging, empty axes, zero
 lengths and missing directions are handled. Test rotations of the whole set,
-reordering, repeated structures and nonstandard units. Confirm the requested
-estimator and its historical attribution with Ackredit before implementation.
+reordering, repeated structures and nonstandard units.
 A result on supplied coordinates alone cannot establish a relaxation time.
 
-The proposed operation and its Recorda coverage remain pending.
+## Experimental implementation on 31 December 2026
+
+`msm.structure.get_orientational_order` has [provider controls](../../tests/structure/test_ensemble_moments.py).
+Requires a common reference and an explicit PBC choice. Rotated tensors, unequal weights, missing support and the [Lipari and Szabo](https://doi.org/10.1021/ja00381a009) attribution through Ackredit have independent controls.
+Use `return_recorda=True` to recover the operation and inspect its
+bounded outputs. The [user contract](../../docs/content/user/tools/structure/distance_family.md#ensemble-distances-and-directions)
+defines the effective axes and limitations. Independent receipt in
+[ElastNetMT #10](https://git.uibcdf.org/MolI/elastnetmt/issues/10)
+remains separate.

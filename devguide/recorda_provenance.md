@@ -1430,3 +1430,13 @@ The steric report retains the full lookup on the union of effective axes.
 An unsupported default in that lookup supplies no measured overlap.
 The elemental definition remains the default and needs only one value
 per element. See the [journal checks](../tests/physchem/get_atomic_radius/test_protor_report.py).
+
+### Ensemble geometry and observed peptide links
+
+Use `return_recorda=True` on each operation and examine
+`operation.operations[0]["outputs"]`. The distance and orientation
+reducers share `ensemble` and `axes` with source axis digests, effective
+PBC, support, block size and optional weight digest. The stored peptide
+graph reports `peptide_links` and selected `endpoints` separately.
+Amide observations use `backbone_nh` and `axes`. The complete site map,
+per-observation failures, tensors and quantities stay in native results.

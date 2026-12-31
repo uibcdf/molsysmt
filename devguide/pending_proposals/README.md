@@ -37,7 +37,7 @@ Entries carrying front matter under
 
 <!-- generated: devguide_index -->
 
-### Open (36)
+### Open (32)
 
 - [`add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md`](add_a_native_general_ligand_hydrogen_engine_for_fixed_chemical_states.md) — [#308](https://github.com/uibcdf/molsysmt/issues/308) — Add a native general ligand hydrogen engine for fixed chemical states *(inspected)*
 - [`add_an_explicit_source_form_hint_to_convert.md`](add_an_explicit_source_form_hint_to_convert.md) — [#151](https://github.com/uibcdf/molsysmt/issues/151) — Add an explicit source-form hint to convert. *(inspected)*
@@ -46,7 +46,6 @@ Entries carrying front matter under
 - [`define_model_aware_alphafold_sequence_and_fasta_export.md`](define_model_aware_alphafold_sequence_and_fasta_export.md) — [#733](https://github.com/uibcdf/molsysmt/issues/733) — Post-1.0 model-aware AlphaFold sequence and FASTA export *(inspected)*
 - [`define_small_molecule_chemical_state_enumeration_with_atom_correspondence.md`](define_small_molecule_chemical_state_enumeration_with_atom_correspondence.md) — [#220](https://github.com/uibcdf/molsysmt/issues/220) — Define small-molecule chemical-state enumeration with atom correspondence *(inspected)*
 - [`energy_minimized_placement_for_ambiguous_modified_residue_gaps.md`](energy_minimized_placement_for_ambiguous_modified_residue_gaps.md) — [#249](https://github.com/uibcdf/molsysmt/issues/249) — Energy-minimized placement for ambiguous modified-residue gaps *(measured)*
-- [`ensemble_distance_moments.md`](ensemble_distance_moments.md) — [#791](https://git.uibcdf.org/MolI/molsysmt/issues/791) — Reduce distances to per-pair counts and moments in bounded memory. *(measured)*
 - [`evaluate_a_native_aminoacidsequence_value_object.md`](evaluate_a_native_aminoacidsequence_value_object.md) — [#242](https://github.com/uibcdf/molsysmt/issues/242) — Evaluate a native AminoAcidSequence value object *(inspected)*
 - [`evaluate_single_assessment_delegation_for_public_molecular_system_predicates.md`](evaluate_single_assessment_delegation_for_public_molecular_system_predicates.md) — [#154](https://github.com/uibcdf/molsysmt/issues/154) — Evaluate single-assessment delegation for public molecular-system predicates *(measured)*
 - [`expand_and_validate_formal_charge_center_recognition.md`](expand_and_validate_formal_charge_center_recognition.md) — [#262](https://github.com/uibcdf/molsysmt/issues/262) — Expand and validate formal-charge center recognition *(inspected)*
@@ -55,8 +54,6 @@ Entries carrying front matter under
 - [`generate_3d_conformers_for_a_fixed_small_molecule_chemical_state.md`](generate_3d_conformers_for_a_fixed_small_molecule_chemical_state.md) — [#219](https://github.com/uibcdf/molsysmt/issues/219) — Generate 3D conformers for a fixed small-molecule chemical state *(inspected)*
 - [`integrate_propka_for_environment_dependent_pka_instead_of_reimplementing_it.md`](integrate_propka_for_environment_dependent_pka_instead_of_reimplementing_it.md) — [#177](https://github.com/uibcdf/molsysmt/issues/177) — Integrate PROPKA for environment-dependent pKa instead of reimplementing it. *(measured)*
 - [`molecular_identity_and_scaffold_overlap_annotations.md`](molecular_identity_and_scaffold_overlap_annotations.md) — [#447](https://github.com/uibcdf/molsysmt/issues/447) — Provide reusable molecular identity and scaffold overlap annotations for leakage audits. *(measured)*
-- [`observed_peptide_links.md`](observed_peptide_links.md) — [#792](https://git.uibcdf.org/MolI/molsysmt/issues/792) — Expose directed peptide links and bounded separations for one stored state. *(measured)*
-- [`orientational_order.md`](orientational_order.md) — [#794](https://git.uibcdf.org/MolI/molsysmt/issues/794) — Report second moments of mapped directions on a declared common axis. *(measured)*
 - [`post_1_0_chemically_specific_metal_coordination.md`](post_1_0_chemically_specific_metal_coordination.md) — [#337](https://github.com/uibcdf/molsysmt/issues/337) — Post-1.0 chemically specific metal coordination *(inspected)*
 - [`post_1_0_individual_interaction_editing.md`](post_1_0_individual_interaction_editing.md) — [#335](https://github.com/uibcdf/molsysmt/issues/335) — Post-1.0 individual interaction editing *(inspected)*
 - [`post_1_0_native_copy_client_qualification.md`](post_1_0_native_copy_client_qualification.md) — [#408](https://github.com/uibcdf/molsysmt/issues/408) — Extend native-copy qualification with representative client workflows after 1.0 *(inspected)*
@@ -74,7 +71,6 @@ Entries carrying front matter under
 - [`review_h5msm05_module_ownership_and_location.md`](review_h5msm05_module_ownership_and_location.md) — [#438](https://github.com/uibcdf/molsysmt/issues/438) — Review ownership and location of form/_h5msm05_* implementation modules *(inspected)*
 - [`shared_reporting_vocabulary_across_molsyssuite.md`](shared_reporting_vocabulary_across_molsyssuite.md) — [#156](https://github.com/uibcdf/molsysmt/issues/156) — A reporting vocabulary every MolSysSuite tool can adopt unchanged. *(measured)*
 - [`support_paired_rigid_and_flexible_receptor_pdbqt_forms.md`](support_paired_rigid_and_flexible_receptor_pdbqt_forms.md) — [#225](https://github.com/uibcdf/molsysmt/issues/225) — Support paired rigid and flexible receptor PDBQT forms *(inspected)*
-- [`virtual_amide_directions.md`](virtual_amide_directions.md) — [#793](https://git.uibcdf.org/MolI/molsysmt/issues/793) — Return mapped virtual amide directions without placing atoms. *(measured)*
 
 ### In progress (2)
 
@@ -88,13 +84,14 @@ Entries carrying front matter under
 - [`enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md`](enumerate_ligand_tautomers_and_stereoisomers_as_explicit_chemical_states.md) — [#229](https://github.com/uibcdf/molsysmt/issues/229) — Enumerate ligand tautomers and stereoisomers as explicit chemical states *(inspected)*
   Blocked by uibcdf/molsysmt#220.
 
-### Partially resolved (29)
+### Partially resolved (33)
 
 - [`add_pdbqt_file_and_string_forms_with_molsys_conversion.md`](add_pdbqt_file_and_string_forms_with_molsys_conversion.md) — [#214](https://github.com/uibcdf/molsysmt/issues/214) — Add PDBQT file and string forms with MolSys conversion *(reproduced)*
 - [`add_sdf_file_form_with_molsys_conversion.md`](add_sdf_file_form_with_molsys_conversion.md) — [#215](https://github.com/uibcdf/molsysmt/issues/215) — Add SDF file form with MolSys conversion *(reproduced)*
 - [`adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md`](adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md) — [#155](https://github.com/uibcdf/molsysmt/issues/155) — Audit PyUnitWizard fast-path adoption at quantity boundaries. *(measured)*
 - [`capped_peptide_references.md`](capped_peptide_references.md) — [#655](https://git.uibcdf.org/MolI/molsysmt/issues/655) — Declare capped peptide references with mapped terminal chemistry and explicit stereochemical limits. *(measured)*
 - [`compare_attributed_cation_pi_detectors_with_the_molsysmt_geometric_proposal.md`](compare_attributed_cation_pi_detectors_with_the_molsysmt_geometric_proposal.md) — [#271](https://github.com/uibcdf/molsysmt/issues/271) — Compare attributed cation-pi detectors with the MolSysMT geometric proposal *(measured)*
+- [`ensemble_distance_moments.md`](ensemble_distance_moments.md) — [#791](https://git.uibcdf.org/MolI/molsysmt/issues/791) — Reduce distances to per-pair counts and moments in bounded memory. *(measured)*
 - [`evaluate_aaindex_modlamp_and_peptides_for_additional_physicochemical_observables.md`](evaluate_aaindex_modlamp_and_peptides_for_additional_physicochemical_observables.md) — [#485](https://github.com/uibcdf/molsysmt/issues/485) — Evaluate AAindex, modlAMP and Peptides for additional physicochemical observables *(inspected)*
 - [`execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md`](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md) — [#181](https://github.com/uibcdf/molsysmt/issues/181) — Execute every declared conversion edge in the test suite, not only audit it statically. *(measured)*
 - [`first_conversion_triggers_full_form_registry_loading.md`](first_conversion_triggers_full_form_registry_loading.md) — [#382](https://github.com/uibcdf/molsysmt/issues/382) — Avoid loading the complete form registry on first conversion. *(measured)*
@@ -108,9 +105,11 @@ Entries carrying front matter under
 - [`native_cif_and_binarycif.md`](native_cif_and_binarycif.md) — [#771](https://git.uibcdf.org/MolI/molsysmt/issues/771) — Move CIF and BinaryCIF reading and writing into the bundled Rust extension. *(measured)*
 - [`native_query_shortcuts.md`](native_query_shortcuts.md) — [#128](https://github.com/uibcdf/molsysmt/issues/128) — Native objects query their domains without universal form dispatch *(measured)*
 - [`neighbor_allocation_safety_performance_followup.md`](neighbor_allocation_safety_performance_followup.md) — [#692](https://github.com/uibcdf/molsysmt/issues/692) — Profile allocation-safe neighbor search overhead without weakening resource guards. *(measured)*
+- [`observed_peptide_links.md`](observed_peptide_links.md) — [#792](https://git.uibcdf.org/MolI/molsysmt/issues/792) — Expose directed peptide links and bounded separations for one stored state. *(measured)*
 - [`openmm_openmmtools_capability_review_20261117.md`](openmm_openmmtools_capability_review_20261117.md) — [#12](https://github.com/uibcdf/molsysmt/issues/12) — Review reusable capabilities in the OpenMM and OpenMMTools source trees *(measured)*
 - [`openmm_water_constraints.md`](openmm_water_constraints.md) — [#814](https://git.uibcdf.org/MolI/molsysmt/issues/814) — Inspect water distance constraints and harmonic angles on an existing OpenMM particle axis. *(measured)*
 - [`organize_interaction_detection_by_family_before_1_0.md`](organize_interaction_detection_by_family_before_1_0.md) — [#250](https://github.com/uibcdf/molsysmt/issues/250) — Organize interaction detection by family before 1.0 *(measured)*
+- [`orientational_order.md`](orientational_order.md) — [#794](https://git.uibcdf.org/MolI/molsysmt/issues/794) — Report second moments of mapped directions on a declared common axis. *(measured)*
 - [`paper_main_tex_is_an_unfilled_template_and_the_manuscript_argument_is_unrecorded.md`](paper_main_tex_is_an_unfilled_template_and_the_manuscript_argument_is_unrecorded.md) — [#191](https://github.com/uibcdf/molsysmt/issues/191) — paper/main.tex is an unfilled template and the manuscript argument is unrecorded. *(inspected)*
 - [`pilot_ackredit_in_interaction_calculations.md`](pilot_ackredit_in_interaction_calculations.md) — [#27](https://github.com/uibcdf/molsysmt/issues/27) — Pilot Ackredit in interaction calculations *(measured)*
 - [`promote_chemical_states_to_a_native_molsys_domain.md`](promote_chemical_states_to_a_native_molsys_domain.md) — [#254](https://github.com/uibcdf/molsysmt/issues/254) — Promote ChemicalStates to an independent native MolSys domain *(measured)*
@@ -121,6 +120,7 @@ Entries carrying front matter under
 - [`runtime_dependency_api_floors.md`](runtime_dependency_api_floors.md) — [#524](https://github.com/uibcdf/molsysmt/issues/524) — Ground runtime dependency floors and restrictions in consumed APIs. *(measured)*
 - [`standard_residue_side_chain_reconstruction.md`](standard_residue_side_chain_reconstruction.md) — [#327](https://github.com/uibcdf/molsysmt/issues/327) — Reconstruct ambiguous standard-residue side chains with explicit geometric evidence *(measured)*
 - [`steric_pair_minima.md`](steric_pair_minima.md) — [#821](https://git.uibcdf.org/MolI/molsysmt/issues/821) — Measure limiting distance ratios and hydrogen distances independently of signed-overlap ranking. *(measured)*
+- [`virtual_amide_directions.md`](virtual_amide_directions.md) — [#793](https://git.uibcdf.org/MolI/molsysmt/issues/793) — Return mapped virtual amide directions without placing atoms. *(measured)*
 
 <!-- /generated -->
 

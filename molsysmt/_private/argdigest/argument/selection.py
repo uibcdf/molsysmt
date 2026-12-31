@@ -26,7 +26,7 @@ def digest_selection(selection, syntax="MolSysMT", caller=None):
 
     """
 
-    from ._correspondence_axes import CALLERS, flat_axis
+    from ._correspondence_axes import CALLERS, PAIR_MOMENT_CALLERS, flat_axis
 
     if caller in {
         "molsysmt.molecular_mechanics.get_forces.get_forces",
@@ -66,6 +66,13 @@ def digest_selection(selection, syntax="MolSysMT", caller=None):
         if array.ndim == 1 and array.dtype.kind == "b":
             return array
 
+    if caller in PAIR_MOMENT_CALLERS and isinstance(selection, (tuple, list, np.ndarray)):
+        try:
+            ndim = np.ndim(selection)
+        except (TypeError, ValueError) as error:
+            raise ArgumentError("selection", caller=caller) from error
+        if ndim == 2:
+            return [flat_axis(pair, "selection", caller) for pair in selection]
     if caller in CALLERS and selection is not None and not isinstance(selection, str):
         return flat_axis(selection, "selection", caller).tolist()
 
