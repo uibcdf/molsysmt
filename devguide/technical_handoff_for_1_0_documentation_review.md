@@ -2,10 +2,10 @@
 
 **Role:** operational completion plan under uibcdf/molsysmt#334.
 **Accepted objective:** maintainer decision of 2026-11-12.
-**State on 29 December 2026.** The [technical handoff](release_1_0_status.md#technical-handoff-on-29-december-2026)
+**State on 30 December 2026.** The [technical handoff](release_1_0_status.md#technical-handoff-on-29-december-2026)
 records the route decisions and evidence for reads, edits and iterators.
-Both reviews remain paused pending the maintainer's decision.
-On resumption, review MolSysMT content before agreeing the final producers.
+The maintainer resumed the MolSysMT documentation review. Agreement on
+the final MolSysMT and MolSysViewer producers awaits a separate decision.
 The [current checkpoint](release_1_0_status.md#resume-from-here) owns the
 schedule. The original checklist below still describes final qualification.
 

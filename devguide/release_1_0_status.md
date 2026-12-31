@@ -2,6 +2,39 @@
 
 ## Resume from here
 
+### Convert tutorial review on 30 December 2026
+
+Continue with [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb)
+at **Multiple items into one**. Check the pentalanine PRMTOP and INPCRD
+pair, then the POPC PSF and DCD in both orders. Compare the atom inventory
+and the complete coordinate series. Check the declared positional
+correspondence in the native domain examples that follow.
+
+The maintainer resumed the documentation review using the 0.26.0 source
+baseline. Read the edited notebook on `main`. The opening now limits
+conversion to supported routes and presents 181L before the specialist
+notes. The PDB example uses `return_report=True`. It retains 1,441 atoms
+and reports `lossy` with a `schema_limitation` for `bond_type`.
+
+The first six working cells ran in the local Python 3.14.10 editable
+environment with PyUnitWizard 0.29.8. The six benzene atom records matched
+the stored output after the three header lines. The notebook schema check
+and five focused pytest-receptor checks passed. The local build stamp
+still read `0.25.0+240.g02cc0e455`. Verify the imported sources and
+extension before using this environment for candidate evidence.
+
+The [course review](course_structure.md) still needs execution checks.
+Static inspection flagged 39 incompatible calls and five missing POPC
+dataset references across 33 notebooks. Check the scientific results
+as well as the calls. In the Alzheimer proximity lesson, counting rows
+of a boolean contact matrix can overcount contacting pairs.
+
+The [final pair agreement](https://git.uibcdf.org/MolI/molsysmt/issues/49)
+awaits the maintainer's separate decision. The [scene refresh](https://git.uibcdf.org/MolI/molsysmt/issues/631)
+and [installed Jupyter checks](https://git.uibcdf.org/MolI/molsysmt/issues/694)
+follow that agreement. The [development environment request](https://git.uibcdf.org/MolI/MolI/issues/115)
+tracks optional `quantities` coverage.
+
 ### Source and consumer follow-up on 30 December 2026
 
 Use the [verified PyUnitWizard 0.29.8 source](pending_proposals/adopt_pyunitwizard_fast_paths_at_quantity_boundaries.md#controlled-source-on-30-december-2026)

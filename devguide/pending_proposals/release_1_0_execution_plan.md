@@ -22,16 +22,16 @@ The plan deliberately separates:
 
 ## Current coordination
 
-Follow the [active engineering queue](../release_1_0_status.md#resume-from-here).
+Follow the [documentation review checkpoint](../release_1_0_status.md#resume-from-here).
 The [27 December audit follow-up](../release_1_0_status.md#engineering-priorities-after-the-audit-on-27-december-2026)
-tracks conversion fidelity and access on each form independently. Complete
-the [consolidation phase](#architectural-simplification-and-consolidation)
-before handing the contracts to the maintainer for editorial review. Apply
+tracks conversion fidelity and access on each form independently. The
+[consolidation phase](#architectural-simplification-and-consolidation)
+is complete. Apply
 the [Segment A triage rules](#segment-a--restore-conversion-fidelity-coherence)
 to regressions. Keep the scientific scope, documentation review and
-installed qualification distinct. The maintainer paused both the editorial
-review and final producer agreement. When resumed, the MolSysMT review
-comes first.
+installed qualification distinct. The maintainer resumed the MolSysMT
+editorial review on 30 December. Final producer agreement remains paused
+under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
 ## Architectural simplification and consolidation
 
