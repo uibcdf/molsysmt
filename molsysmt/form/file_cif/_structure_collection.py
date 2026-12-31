@@ -15,12 +15,11 @@ from molsysmt._recorda import (
 from molsysmt.basic._index_validation import validate_structure_indices
 from molsysmt.form.mmcif_PdbxContainers_DataContainer._model_axis import model_axis
 from molsysmt.native.cif_file_handler import (
-    CifFileHandler,
     first_cif_container,
     select_cif_container,
 )
 
-from ._structures import _group_model_rows, _read_block
+from ._structures import _group_model_rows, _handler, _read_block
 
 _CALLER = "molsysmt.convert"
 _CONTAINER_FORM = "mmcif.PdbxContainers.DataContainer"
@@ -225,7 +224,7 @@ def convert_cif_collection(
     options,
 ):
     """Parse each provider block once and keep result and report shapes aligned."""
-    handler = CifFileHandler(filename)
+    handler = _handler(filename)
     record_conversion(
         source_form,
         _TARGET_FORM,
@@ -283,7 +282,7 @@ def convert_cif_collection(
         position = 0
         item = first_cif_container(
             blocks,
-            file_format="CIF_GZ" if handler.compressed else "CIF",
+            file_format=handler.file_format,
             caller=_CALLER,
         )
     else:

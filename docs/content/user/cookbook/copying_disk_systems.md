@@ -278,7 +278,7 @@ For selected AMBER `.inpcrd` coordinates, use
 `msm.convert(source, to_form='molsysmt.Structures', selection=[2, 0, 2])`.
 The OpenMM `AmberInpcrdFile` route requires the complete source record.
 
-For the second data block of a local CIF or CIF.gz, use
+For the second data block of a local CIF or BinaryCIF file, with or without gzip, use
 `msm.convert(source, to_form="molsysmt.Structures", cif_block_index=1,
 selection='atom_name == "CA"', structure_indices=[0])`. The atom query and
 the first structure position belong to that block. Capture Recorda to inspect

@@ -21,11 +21,25 @@ from tests.form.mmcif_PdbxContainers_DataContainer.test_structure_ids import (
 
 
 def _write_cif(container, path):
+    blocks = container if isinstance(container, list) else [container]
+    if ".bcif" in path.suffixes:
+        from mmcif.io import IoAdapter
+
+        plain = path.with_suffix("") if path.suffix == ".gz" else path
+        assert IoAdapter().writeFile(
+            str(plain),
+            blocks,
+            fmt="bcif",
+            applyTypes=False,
+            useStringTypes=True,
+            copyInputData=True,
+        )
+        if plain != path:
+            path.write_bytes(gzip.compress(plain.read_bytes()))
+        return path
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "wt", encoding="utf-8") as stream:
-        PdbxWriter(stream).write(
-            container if isinstance(container, list) else [container]
-        )
+        PdbxWriter(stream).write(blocks)
     return path
 
 
@@ -304,7 +318,7 @@ def test_data_blocks_are_selected_or_returned_as_independent_results(
         read_structures(path, block_index=3)
 
 
-@pytest.mark.parametrize("suffix", [".cif", ".cif.gz"])
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz", ".bcif", ".bcif.gz"])
 def test_public_selected_block_owns_atom_and_model_indices(tmp_path, suffix):
     first = source_with_labels(["1"])
     first.setName("First")
@@ -389,7 +403,7 @@ def test_reporting_keeps_selected_model_from_a_block_with_distinct_atom_axes(tmp
     assert report.from_form == "file:cif"
 
 
-@pytest.mark.parametrize("suffix", [".cif", ".cif.gz"])
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz", ".bcif", ".bcif.gz"])
 def test_public_all_blocks_resolve_their_own_selected_atoms(tmp_path, suffix):
     first = source_with_labels(["3", "12"])
     first.setName("First")
@@ -426,11 +440,12 @@ def test_public_all_blocks_resolve_their_own_selected_atoms(tmp_path, suffix):
     assert reports["Second"].from_form == f"file:{suffix[1:]}"
 
 
-def test_public_split_selects_and_audits_each_distinct_model(tmp_path):
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz", ".bcif", ".bcif.gz"])
+def test_public_split_selects_and_audits_each_distinct_model(tmp_path, suffix):
     source = source_with_labels(["3", "7"])
     sites = source.getObj("atom_site")
     sites.data.pop(2)
-    path = _write_cif(source, tmp_path / "distinct.cif")
+    path = _write_cif(source, tmp_path / f"distinct{suffix}")
     arguments = dict(
         to_form="molsysmt.Structures",
         cif_split_models=True,
@@ -454,7 +469,7 @@ def test_public_split_selects_and_audits_each_distinct_model(tmp_path):
     for exact, reference in zip(audited, independent, strict=True):
         _assert_structures(exact, reference)
     assert len(reports) == 3 and all(
-        report.from_form == "file:cif" for report in reports
+        report.from_form == f"file:{suffix[1:]}" for report in reports
     )
     for value in selected:
         assert value.coordinates.shape == (1, 1, 3)
@@ -509,11 +524,12 @@ def test_audited_block_collection_requires_unique_source_names(tmp_path, monkeyp
         )
 
 
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz", ".bcif", ".bcif.gz"])
 @pytest.mark.parametrize(
     ("selection", "engine"), [([0], "rust"), ('atom_name == "C1"', "py-mmcif")]
 )
 def test_public_block_uses_recorda_for_the_effective_parser(
-    tmp_path, monkeypatch, selection, engine
+    tmp_path, monkeypatch, selection, engine, suffix
 ):
     recorda = pytest.importorskip("recorda")
     if not hasattr(recorda, "call"):
@@ -523,7 +539,7 @@ def test_public_block_uses_recorda_for_the_effective_parser(
     first.setName("First")
     second = source_with_labels(["12"])
     second.setName("Second")
-    path = _write_cif([first, second], tmp_path / "blocks.cif")
+    path = _write_cif([first, second], tmp_path / f"blocks{suffix}")
 
     output, receipt = msm.convert(
         path,
@@ -534,7 +550,7 @@ def test_public_block_uses_recorda_for_the_effective_parser(
     )
     assert output.structure_id.tolist() == ["12"]
     first_leg = receipt.operations[0]["outputs"]["conversion_path"][0]
-    assert first_leg["source_form"] == "file:cif"
+    assert first_leg["source_form"] == f"file:{suffix[1:]}"
     assert first_leg["cif_reader"] == {"engine": engine, "data_block_index": 1}
     assert (
         recorda.inspect_operation(receipt.journal_path, receipt.operation_id) == receipt
@@ -569,9 +585,10 @@ def test_candidate_records_the_parser_and_observation_policy(tmp_path, monkeypat
     )
 
 
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz", ".bcif", ".bcif.gz"])
 @pytest.mark.parametrize(("audited", "engine"), [(False, "rust"), (True, "py-mmcif")])
 def test_recorda_keeps_each_block_model_axis_and_measurement_coverage(
-    tmp_path, monkeypatch, audited, engine
+    tmp_path, monkeypatch, audited, engine, suffix
 ):
     recorda = pytest.importorskip("recorda")
     if not hasattr(recorda, "call"):
@@ -586,7 +603,7 @@ def test_recorda_keeps_each_block_model_axis_and_measurement_coverage(
     metadata.append(
         DataCategory("entry", attributeNameList=["id"], rowList=[["About"]])
     )
-    path = _write_cif([first, metadata, last], tmp_path / "blocks.cif")
+    path = _write_cif([first, metadata, last], tmp_path / f"blocks{suffix}")
 
     value, receipt = msm.convert(
         path,

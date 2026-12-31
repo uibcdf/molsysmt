@@ -1,12 +1,43 @@
 """File transport and experimental native document I/O for text CIF."""
 
 import gzip
-from io import TextIOWrapper
+from io import BytesIO
 from operator import index
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from molsysmt._private.files_and_directories import atomic_new_file
+
+_MAX_DOCUMENT_BYTES = 512 * 1024 * 1024
+
+
+def _read_document_bytes(path, compressed):
+    """Bound decompressed CIF and BinaryCIF data before handing it to Rust."""
+    opener = gzip.open if compressed else open
+    with opener(path, "rb") as source, BytesIO() as output:
+        while True:
+            remaining = _MAX_DOCUMENT_BYTES - output.tell()
+            part = source.read(min(remaining + 1, 1024 * 1024))
+            if len(part) > remaining:
+                raise ValueError("CIF document exceeds the materialized reader limit.")
+            if not part:
+                return output.getvalue()
+            output.write(part)
+
+
+def _write_document_bytes(path, compressed, payload):
+    """Publish a new, reproducible file within the reader's size limit."""
+    if len(payload) > _MAX_DOCUMENT_BYTES:
+        raise ValueError("CIF document exceeds the materialized reader limit.")
+    with atomic_new_file(Path(path)) as staged:
+        if compressed:
+            with staged.open("wb") as raw:
+                with gzip.GzipFile(
+                    filename="", fileobj=raw, mode="wb", mtime=0
+                ) as output:
+                    output.write(payload)
+        else:
+            staged.write_bytes(payload)
 
 
 class CifFileHandler:
@@ -14,7 +45,8 @@ class CifFileHandler:
 
     def __init__(self, filename):
         self.path = Path(filename)
-        self.compressed = self.path.suffix == ".gz"
+        self.compressed = self.path.suffix.lower() == ".gz"
+        self.file_format = "CIF_GZ" if self.compressed else "CIF"
 
     def read_containers(self):
         """Read through the installed mmCIF provider for existing form adapters."""
@@ -30,9 +62,7 @@ class CifFileHandler:
         validates the complete file and retains the source order and row axes
         of selected items and loops. Absent names add no columns.
         """
-        opener = gzip.open if self.compressed else open
-        with opener(self.path, "rt", encoding="utf-8", newline="") as stream:
-            text = stream.read()
+        text = _read_document_bytes(self.path, self.compressed).decode("utf-8")
         if tags is None:
             from molsysmt._rust import _parse_cif_text
 
@@ -40,6 +70,69 @@ class CifFileHandler:
         from molsysmt._rust import _parse_cif_columns
 
         return _parse_cif_columns(text, tags)
+
+    def read_native_containers(self, *, tags=None):
+        """Adapt the selected items to PDBx tables in original block order."""
+        return [
+            self.container_from_block(block) for block in self.read_document(tags=tags)
+        ]
+
+    @staticmethod
+    def container_from_block(block, *, fields=None):
+        """Project PDBx categories, keeping the order of first appearance."""
+        from mmcif.api.DataCategory import DataCategory
+        from mmcif.api.PdbxContainers import DataContainer
+
+        from molsysmt._private.smonitor import FormatError
+
+        caller = "molsysmt.native.cif_file_handler.CifFileHandler"
+        name, items = block
+        tables = {}
+        for is_loop, tags, values in items:
+            if fields is None:
+                names = [tag[1:].partition(".") for tag in tags]
+                if any(
+                    not category or not attribute for category, _, attribute in names
+                ):
+                    raise FormatError(
+                        "Expected a PDBx category and item.", caller=caller
+                    )
+                names = [(category, attribute) for category, _, attribute in names]
+            else:
+                names = [fields[tag.lower()] for tag in tags]
+            category = names[0][0]
+            key = category.lower()
+            if any(name.lower() != key for name, _ in names):
+                raise FormatError(
+                    "A structural CIF loop spans multiple categories.", caller=caller
+                )
+            if key in tables and (is_loop or tables[key][1]):
+                raise FormatError(f"Split CIF category {category!r}.", caller=caller)
+            attributes = [attribute for _, attribute in names]
+            if is_loop:
+                width = len(attributes)
+                rows = [
+                    [_value(value) for value in values[start : start + width]]
+                    for start in range(0, len(values), width)
+                ]
+                tables[key] = (category, True, attributes, rows)
+            else:
+                _, _, columns, rows = tables.setdefault(
+                    key, (category, False, [], [[]])
+                )
+                columns.append(attributes[0])
+                rows[0].append(_value(values[0]))
+        container = DataContainer(name)
+        for category, _, attributes, rows in tables.values():
+            container.append(
+                DataCategory(
+                    category,
+                    attributeNameList=attributes,
+                    rowList=rows,
+                    copyInputData=False,
+                )
+            )
+        return container
 
     def write_document(self, document):
         """Write a validated CIF document to a new path without replacing a file.
@@ -50,19 +143,16 @@ class CifFileHandler:
         """
         from molsysmt._rust import _write_cif_text
 
-        text = _write_cif_text(document)
-        with atomic_new_file(self.path) as staged:
-            if self.compressed:
-                with staged.open("wb") as raw:
-                    with gzip.GzipFile(
-                        filename="", fileobj=raw, mode="wb", mtime=0
-                    ) as stream:
-                        with TextIOWrapper(
-                            stream, encoding="utf-8", newline=""
-                        ) as output:
-                            output.write(text)
-            else:
-                staged.write_text(text, encoding="utf-8", newline="")
+        payload = _write_cif_text(document).encode("utf-8")
+        _write_document_bytes(self.path, self.compressed, payload)
+
+
+def _value(lexeme):
+    if lexeme[0] in {"'", '"'}:
+        return lexeme[1:-1]
+    if lexeme[0] == ";" and lexeme.endswith(("\n;", "\r;")):
+        return lexeme[1:-3] if lexeme.endswith("\r\n;") else lexeme[1:-2]
+    return lexeme
 
 
 def first_cif_container(containers, *, file_format, caller):

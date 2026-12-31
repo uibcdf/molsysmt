@@ -7,7 +7,34 @@ import pytest
 from mmcif.io.PdbxWriter import PdbxWriter
 
 import molsysmt as msm
+from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
 from molsysmt.native.cif_file_handler import CifFileHandler
+
+
+@pytest.mark.parametrize("suffix", [".cif", ".cif.gz", ".bcif", ".bcif.gz"])
+def test_document_limit_is_in_uncompressed_bytes(tmp_path, monkeypatch, suffix):
+    from molsysmt.native import cif_file_handler
+
+    if suffix.startswith(".bcif"):
+        factory = BinaryCifFileHandler
+        document = [("B", [("_entry", 1, [("id", ["β" * 300], None)])])]
+    else:
+        factory = CifFileHandler
+        document = [("B", [(False, ["_entry.id"], ["'{}'".format("β" * 300)])])]
+    path = tmp_path / f"source{suffix}"
+    factory(path).write_document(document)
+    original = path.read_bytes()
+    size = len(gzip.decompress(original)) if suffix.endswith(".gz") else len(original)
+    monkeypatch.setattr(cif_file_handler, "_MAX_DOCUMENT_BYTES", size)
+    assert factory(path).read_document() == document
+    monkeypatch.setattr(cif_file_handler, "_MAX_DOCUMENT_BYTES", size - 1)
+    with pytest.raises(ValueError, match="materialized reader limit"):
+        factory(path).read_document()
+    dest = tmp_path / f"output{suffix}"
+    with pytest.raises(ValueError, match="materialized reader limit"):
+        factory(dest).write_document(document)
+    assert path.read_bytes() == original
+    assert set(tmp_path.iterdir()) == {path}
 
 
 def test_cif_document_preserves_literals_missing_values_and_block_order(tmp_path):
@@ -119,6 +146,13 @@ def test_repacking_real_cif_preserves_document_and_molecular_data(
     CifFileHandler(output).write_document(document)
     assert CifFileHandler(output).read_document() == document
 
+    (native_container,) = CifFileHandler(source).read_native_containers()
+    (provider,) = CifFileHandler(source).read_containers()
+    assert native_container.getObjNameList() == provider.getObjNameList()
+    for name in provider.getObjNameList():
+        left, right = native_container.getObj(name), provider.getObj(name)
+        assert left.getAttributeList() == right.getAttributeList()
+        assert left.data == right.data, name
     expected = msm.convert(original, to_form="molsysmt.MolSys")
     observed = msm.convert(output, to_form="molsysmt.MolSys")
     assert msm.get(observed, n_atoms=True) == n_atoms
@@ -131,3 +165,33 @@ def test_repacking_real_cif_preserves_document_and_molecular_data(
         np.testing.assert_array_equal(
             msm.pyunitwizard.get_value(result), msm.pyunitwizard.get_value(reference)
         )
+
+
+def test_native_text_tables_keep_category_order_and_mixed_case_fields(tmp_path):
+    path = tmp_path / "test.cif"
+    path.write_text(
+        "data_first\n_entry.id 'A sample'\n"
+        "loop_\n_other.a\n_other.b\n. '?'\n"
+        "_ENTRY.extra 2\ndata_last\n_entry.id second\n"
+    )
+    handler = CifFileHandler(path)
+    first, last = handler.read_native_containers()
+    assert first.getObjNameList() == ["entry", "other"]
+    assert first.getObj("entry").getAttributeList() == ["id", "extra"]
+    assert first.getObj("entry").data == [["A sample", "2"]]
+    assert last.getObj("entry").data == [["second"]]
+    assert handler.read_document()[0][1][1][2] == [".", "'?'"]
+    first, last = handler.read_native_containers(tags=["_other.B"])
+    assert first.getObj("other").data == [["?"]]
+    assert last.getObjNameList() == []
+
+
+def test_general_cif_document_can_contain_non_pdbx_items(tmp_path):
+    from molsysmt._private.smonitor import FormatError
+
+    path = tmp_path / "generic.cif"
+    path.write_text("data_values\n_general_tag a\n")
+    handler = CifFileHandler(path)
+    assert handler.read_document() == [("values", [(False, ["_general_tag"], ["a"])])]
+    with pytest.raises(FormatError, match="category"):
+        handler.read_native_containers()

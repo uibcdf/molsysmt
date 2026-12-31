@@ -11,6 +11,7 @@ use rayon::prelude::*;
 
 mod angles;
 mod axes;
+mod bcif;
 mod cif;
 mod cif_python;
 mod dihedral_ops;

@@ -1236,13 +1236,14 @@ def convert(
         Semantic selections on these readers use that interpreted inventory;
         existing native types are not recomputed merely by adding metadata.
     cif_block_index : int, 'all', or none, default=None
-        Zero-based data block position for a single CIF or CIF.gz source
-        converted to ``molsysmt.Structures``. None keeps the standard file
-        route. Atom selections and structure indices refer to the chosen
-        block. Explicit atom indices and the full atom selection use the
-        native text reader when no conversion audit or naming override is
-        requested. Topology-dependent selections and conversion audits use
-        the installed mmCIF provider on that block.
+        Zero-based data block position in one CIF or BinaryCIF file,
+        optionally gzip-compressed, converted to ``molsysmt.Structures``.
+        None keeps the standard file route. Atom selections and structure
+        indices refer to the chosen block. Explicit atom indices and the full
+        atom selection use the native Rust reader when no conversion audit
+        or naming override is requested. This materialized reader accepts
+        up to 512 MiB after decompression. Topology-dependent selections
+        and conversion audits use the installed mmCIF provider on that block.
         With 'all', return a dictionary keyed by the original names of blocks
         containing atom sites, in file order. Apply each selection within
         each block.
@@ -1706,6 +1707,14 @@ def convert(
     (1, 1, 3)
     [('pose', 1)]
 
+    Reading selected atom positions from a compressed BinaryCIF block.
+
+    >>> source = msm.systems["chicken villin HP35"]["1vii.bcif.gz"]
+    >>> molsys = msm.convert(source, to_form="molsysmt.Structures",
+    ...                      cif_block_index=0, selection=[5, 0, 5])
+    >>> molsys.coordinates.shape
+    (1, 3, 3)
+
 
     .. admonition:: Tutorial with more examples
 
@@ -1806,7 +1815,7 @@ def convert(
         )
 
         if (
-            from_form not in ("file:cif", "file:cif.gz")
+            from_form not in ("file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz")
             or to_form != "molsysmt.Structures"
         ):
             raise ArgumentError(
@@ -1814,7 +1823,7 @@ def convert(
                 if cif_block_index is not None
                 else "cif_split_models",
                 caller="molsysmt.convert",
-                message="CIF block and model selection requires one CIF or CIF.gz input and a Structures target.",
+                message="Block and model selection requires one CIF or BinaryCIF input and a Structures target.",
             )
         if "atom_indices" in kwargs and not is_all(selection):
             raise ArgumentError(

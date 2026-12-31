@@ -1,6 +1,7 @@
-"""Experimental CIF text route for building Structures directly."""
+"""Experimental CIF and BinaryCIF routes for building Structures directly."""
 
 from operator import index
+from os import fspath
 
 import numpy as np
 
@@ -96,62 +97,6 @@ _SITE_IDENTITY_FIELDS = (
     "pdbx_PDB_ins_code",
     "pdbx_formal_charge",
 )
-
-
-def _value(lexeme):
-    if lexeme[0] in {"'", '"'}:
-        return lexeme[1:-1]
-    if lexeme[0] == ";" and lexeme.endswith(("\n;", "\r;")):
-        return lexeme[1:-3] if lexeme.endswith("\r\n;") else lexeme[1:-2]
-    return lexeme
-
-
-def _projected_container(block):
-    """Materialize only the structural categories for the shared table readers."""
-    from mmcif.api.DataCategory import DataCategory
-    from mmcif.api.PdbxContainers import DataContainer
-
-    name, items = block
-    container = DataContainer(name)
-    pairs = {}
-    for is_loop, tags, values in items:
-        names = [_ITEMS[tag.lower()] for tag in tags]
-        category = names[0][0]
-        if any(name != category for name, _ in names):
-            raise FormatError(
-                "A structural CIF loop spans multiple categories.", caller=_CALLER
-            )
-        attributes = [attribute for _, attribute in names]
-        if is_loop:
-            if container.exists(category) or category in pairs:
-                raise FormatError(f"Split CIF category {category!r}.", caller=_CALLER)
-            width = len(attributes)
-            rows = [
-                [_value(value) for value in values[start : start + width]]
-                for start in range(0, len(values), width)
-            ]
-            container.append(
-                DataCategory(
-                    category,
-                    attributeNameList=attributes,
-                    rowList=rows,
-                    copyInputData=False,
-                )
-            )
-        else:
-            if container.exists(category):
-                raise FormatError(f"Split CIF category {category!r}.", caller=_CALLER)
-            pairs.setdefault(category, {})[attributes[0]] = _value(values[0])
-    for category, fields in pairs.items():
-        container.append(
-            DataCategory(
-                category,
-                attributeNameList=list(fields),
-                rowList=[list(fields.values())],
-                copyInputData=False,
-            )
-        )
-    return container
 
 
 def _primary_sites(rows, columns, observations, model_numbers, chain_ids):
@@ -378,9 +323,18 @@ def _read_block(
     return result, facts
 
 
+def _handler(filename):
+    """Use the same file transport for direct and audited block selections."""
+    if fspath(filename).lower().endswith((".bcif", ".bcif.gz")):
+        from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
+
+        return BinaryCifFileHandler(filename)
+    return CifFileHandler(filename)
+
+
 def read_block_as_container(filename, cif_block_index):
     """Bind topology-dependent selections and audits to one provider data block."""
-    blocks = CifFileHandler(filename).read_containers()
+    blocks = _handler(filename).read_containers()
     item = select_cif_container(blocks, cif_block_index, caller="molsysmt.convert")
     if not item.exists("atom_site"):
         raise FormatError(
@@ -421,14 +375,14 @@ def read_structures(
     sites in the same order. With split_models=True each selected model is
     returned as an independent Structures in selection order.
     """
-    handler = CifFileHandler(filename)
+    handler = _handler(filename)
     blocks = handler.read_document(tags=list(_ITEMS))
     if block_index == "all":
         output = {}
         summaries = []
         skipped_indices = []
         for position, block in enumerate(blocks):
-            item = _projected_container(block)
+            item = handler.container_from_block(block, fields=_ITEMS)
             if not item.exists("atom_site"):
                 skipped_indices.append(position)
                 continue
@@ -455,13 +409,13 @@ def read_structures(
         position = 0
         block = first_cif_container(
             blocks,
-            file_format="CIF_GZ" if handler.compressed else "CIF",
+            file_format=handler.file_format,
             caller=_CALLER,
         )
     else:
         position = index(block_index)
         block = select_cif_container(blocks, position, caller=_CALLER)
-    item = _projected_container(block)
+    item = handler.container_from_block(block, fields=_ITEMS)
     if not item.exists("atom_site"):
         raise FormatError(
             f"Block {block[0]!r} contains no atom-site observations.", caller=_CALLER
