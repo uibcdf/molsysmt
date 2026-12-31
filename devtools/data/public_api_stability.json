@@ -240,9 +240,10 @@
       }
     },
     "molsysmt/physchem/get_peptide_chemical_template.py:get_peptide_chemical_template": {
-      "reason": "MolI/molsysmt#655 adds explicit H representations and optional Recorda capture. The free-terminal default retains the original stored counts, graph hash and result. See tests/physchem/test_peptide_terminal_references.py.",
+      "reason": "MolI/molsysmt#655 adds explicit H representations, opt-in absolute stereocenters and optional Recorda capture. The free-terminal default retains the original stored counts, graph hash and result. See tests/physchem/test_peptide_terminal_references.py.",
       "added_keyword_only": {
         "hydrogen_policy": "stored_counts",
+        "stereocenters": null,
         "return_recorda": false
       }
     },

@@ -160,6 +160,30 @@ def _native_template(groups, atoms, bonds, residues):
     return template
 
 
+def _center_rows(atoms, groups, residues, declarations, caller):
+    """Resolve the tetrahedral sites supported by the curated fragment set."""
+    by_name = {(int(a["group_index"]), a["name"]): i for i, a in enumerate(atoms)}
+    sites = {}
+    for group, name in enumerate(groups):
+        if name in residues and name != "GLY":
+            sites[group, "CA"] = by_name[group, "CA"]
+        if name in {"ILE", "THR"}:
+            sites[group, "CB"] = by_name[group, "CB"]
+    labels = {(g, atom): label for g, atom, label in declarations}
+    if not labels.keys() <= sites.keys():
+        raise ArgumentError(
+            "stereocenters",
+            caller=caller,
+            message="Use template group indices including caps. Only non-Gly CA and Ile/Thr CB are supported.",
+        )
+    return [
+        dict(
+            group_index=g, atom_name=atom, atom_index=index, label=labels.get((g, atom))
+        )
+        for (g, atom), index in sites.items()
+    ]
+
+
 def assemble(
     residue_names,
     n_terminal_state,
@@ -168,6 +192,7 @@ def assemble(
     caller,
     *,
     hydrogen_policy="stored_counts",
+    stereocenters=None,
 ):
     """Close every declared port before claiming complete peptide connectivity."""
     from molsysmt import __version__, _ackredit
@@ -285,6 +310,12 @@ def assemble(
         definition.update(
             hydrogen_policy=hydrogen_policy, terminal_fragment_sha256=extra_sha256
         )
+    centers = None
+    if stereocenters is not None:
+        centers = _center_rows(
+            atoms, groups, library["residues"], stereocenters, caller
+        )
+        definition.update(rule_version=3, stereocenters=centers)
     checksum = sha256(
         json.dumps(definition, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -315,6 +346,23 @@ def assemble(
             terminal_fragment_sha256=extra_sha256,
             terminal_curation=deepcopy(extra["curation"]),
             terminal_caps=deepcopy(caps),
+        )
+    if centers is not None:
+        labels = ["unspecified"] * len(atoms)
+        for center in centers:
+            labels[center["atom_index"]] = center["label"] or "unspecified"
+        template.chemical_states._states[0].set_atom_attribute(
+            "stereochemistry", labels
+        )
+        assigned = sum(value != "unspecified" for value in labels)
+        provenance.update(
+            stereochemistry="unspecified"
+            if not assigned
+            else "declared"
+            if assigned == len(centers)
+            else "partially_declared",
+            stereocenters=deepcopy(centers),
+            stereochemistry_source="caller_absolute_cip",
         )
     items = [
         dict(
@@ -368,6 +416,13 @@ def assemble(
             ),
             cap_bond_pairs=np.asarray(cap_links, dtype=np.int64).reshape(-1, 2),
         )
+    if centers is not None:
+        report.update(
+            stereocenters=centers,
+            n_declared_centers=assigned,
+            n_unassigned_centers=len(centers) - assigned,
+        )
+        report["unassessed_checks"][0] = "independent_stereochemistry_verification"
     with _ackredit.scope(caller) as provider:
         _ackredit.credit(provider, items, caller)
     from molsysmt._private.preparation_history import append_report

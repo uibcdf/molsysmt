@@ -921,6 +921,7 @@ class _PhyschemTools:
         *,
         disulfide_group_pairs=None,
         hydrogen_policy="stored_counts",
+        stereocenters=None,
         return_recorda=False,
     ):
         from molsysmt import physchem
@@ -933,6 +934,7 @@ class _PhyschemTools:
             skip_digestion=skip_digestion,
             disulfide_group_pairs=disulfide_group_pairs,
             hydrogen_policy=hydrogen_policy,
+            stereocenters=stereocenters,
             return_recorda=return_recorda,
         )
 

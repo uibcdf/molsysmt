@@ -107,11 +107,15 @@ covers all 27 supported states with CYX twice. RDKit receives the same
 graph after H removal under the three policies. The inventory is always
 215 H, with 0, 7 or 215 indexed.
 
-**Still open.** BindingMT owns independent receiving, sequence boundaries
-and any subsequent geometry or docking decision. The [original request](https://git.uibcdf.org/MolI/molsysmt/issues/655)
-also asks for declared stereochemistry. Keep it open until a separate
-policy can represent explicit centres, including side chains, unassigned
-centres and incompatible declarations. The controls above still refuse
-strict stereochemical correspondence on the unassigned alanines.
-No L configuration, primary-amide geometry, receptor-wide chemical
-readiness or force field follows from this work.
+## Absolute declarations on 31 December 2026
+
+The [rule 3 tests](../../tests/physchem/test_peptide_stereocenters.py)
+cover absolute R and S declarations, an unassigned site, strict graph
+correspondence, opposite references, three H policies and H5MSM. Recorda
+preserves the declaration counts and definition digest. The optional
+`stereocenters` list addresses template group indices including ACE.
+Rules 1 and 2 retain their original graph hashes when it is omitted.
+
+The [BindingMT receipt](https://git.uibcdf.org/MolI/molsysmt/issues/655)
+covers the earlier cap profile. The optional rule still needs independent
+receiving. No geometry or L configuration follows from the declaration.

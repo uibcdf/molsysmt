@@ -1153,3 +1153,17 @@ biological acceptance remains separate evidence. The real EST control is in
 - {ref}`cookbook-native-sdf` — native SDF inspection before preparation.
 - {ref}`Cookbook_Auditing_Residue_Chemistry` — bounded receptor-residue assessment.
 :::
+
+## Checking the configuration map before transfer
+
+```python
+declared = msm.physchem.get_peptide_chemical_template(
+    ["THR"], "ACE", "NME", stereocenters=[(1, "CA", "S"), (1, "CB", "R")]
+)
+assert declared["report"]["n_unassigned_centers"] == 0
+print(declared["report"]["stereocenters"])
+```
+
+ACE occupies template group zero. Confirm each absolute label against your
+own reference before applying it. Omitting `stereocenters` retains the
+original factory behavior. Never use unassigned sites to override evidence.

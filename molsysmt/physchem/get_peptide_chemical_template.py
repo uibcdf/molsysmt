@@ -19,6 +19,7 @@ def get_peptide_chemical_template(
     *,
     disulfide_group_pairs=None,
     hydrogen_policy="stored_counts",
+    stereocenters=None,
     return_recorda=False,
 ):
     """Constructing a coordinate-free peptide template with declared terminal chemistry.
@@ -45,6 +46,12 @@ def get_peptide_chemical_template(
     hydrogen_policy : {'stored_counts', 'explicit_caps', 'explicit_atoms'}, default='stored_counts'
         Store H counts on heavy atoms, index just the cap hydrogens, or index
         all hydrogens. The second option requires a cap. No coordinates are built.
+    stereocenters : list, tuple or None, default=None
+        Optional (group_index, atom_name, label) declarations on the template
+        axis, including any ACE group. Supply absolute CIP labels 'R' or 'S'
+        for CA except Gly, or CB in Ile and Thr. Unlisted sites stay unassigned.
+        None preserves the historical graph and provenance. An empty list
+        requests the site inventory without declaring a configuration.
     return_recorda : bool, default=False
         Return the result and an independent Recorda operation view.
 
@@ -82,9 +89,9 @@ def get_peptide_chemical_template(
 
     Bundled fragments are curated from a pinned Meeko data snapshot. Meeko and
     RDKit are not runtime dependencies. No conformer, atom matching, protonation
-    prediction or force-field parameters are generated. Stereochemistry remains
-    unspecified, including peptide cis/trans and residue enantiomers; this is
-    not a declaration of L stereochemistry. Existing conflicting source chemistry
+    prediction or force-field parameters are generated. Only explicit absolute
+    labels enter the template. Peptide cis/trans, geometric compatibility
+    and interpretation as L or D remain unassessed. Existing conflicting source chemistry
     is never overwritten by template application. H5MSM and ChemicalStatesDict
     preserve the template's construction report, original producer version and
     provenance. Its indices remain in the original synthetic template domain
@@ -147,6 +154,11 @@ def get_peptide_chemical_template(
         digest_n_terminal_state(n_terminal_state, caller=_CALLER)
         digest_c_terminal_state(c_terminal_state, caller=_CALLER)
         digest_hydrogen_policy(hydrogen_policy, caller=_CALLER)
+        from molsysmt._private.argdigest.argument.stereocenters import (
+            digest_stereocenters,
+        )
+
+        stereocenters=digest_stereocenters(stereocenters,caller=_CALLER)
     result = assemble(
         residue_names,
         n_terminal_state,
@@ -154,6 +166,7 @@ def get_peptide_chemical_template(
         disulfide_group_pairs,
         _CALLER,
         hydrogen_policy=hydrogen_policy,
+        stereocenters=stereocenters,
     )
     if captures_outputs():
         report = result["report"]
@@ -170,6 +183,9 @@ def get_peptide_chemical_template(
             n_groups=report["n_groups"],
             n_indexed_hydrogens=report["n_indexed_hydrogens"],
             n_stored_hydrogens=report["n_stored_hydrogens"],
+            n_declared_centers=report.get("n_declared_centers"),
+            n_unassigned_centers=report.get("n_unassigned_centers"),
+            stereochemistry=provenance["stereochemistry"],
             n_disulfides=len(report["disulfide_bond_pairs"]),
             cap_bond_pairs=report["cap_bond_pairs"].tolist()
             if "cap_bond_pairs" in report

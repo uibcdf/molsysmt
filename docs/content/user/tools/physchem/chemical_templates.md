@@ -438,10 +438,17 @@ The copied/derived source data retain their separate upstream license under
 `molsysmt/data/databases/peptide_templates/`. Backbone amide/carboxyl conjugation
 is declared during assembly; other assignments use the curated fragment model.
 
-**Stereochemistry remains unspecified**, including residue enantiomers and
-peptide cis/trans: this factory does not certify an L peptide. An already declared
-source stereo assignment needs a compatible, explicitly prepared template rather
-than being overwritten. Modified residues, other caps, cyclic backbones, arbitrary
+**Absolute atom configurations are optional.** By default the historical
+reference makes no declaration. To list the supported positions, pass
+`stereocenters=[]`. For a known reference supply triples on the synthetic
+group axis, for example `stereocenters=[(1, "CA", "S"), (1, "CB", "R")]`
+for a declared Thr after ACE. The third field is an absolute CIP label.
+The accepted sites are CA except Gly and CB of Ile or Thr. This rule 3
+profile stores `unspecified` at all other atoms. An unassigned potential
+centre still prevents strict stereochemical correspondence. The definition
+hash incorporates the full site inventory and declarations. A supplied
+label does not verify geometry, peptide cis/trans or L/D identity.
+Conflicting source assignments are rejected. Modified residues, other caps, cyclic backbones, arbitrary
 crosslinks and multiple chains are outside this factory's current scope.
 
 Supply `peptide_definition['template']` and its `template_provenance` to the

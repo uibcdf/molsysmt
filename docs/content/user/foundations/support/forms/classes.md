@@ -187,3 +187,10 @@ A native MolSys keeps each retained atom once, in parent order. Choose
 a single occurrence of each endpoint when reading bond pairs. Without a
 bond table, any stored formal charges remain available and connectivity
 is unknown. If both are absent, the native chemical domain is absent.
+
+### Configuration in a chemical reference
+
+A native chemical state can hold absolute atom configurations. An absent
+field differs from an explicit unassigned value. For a declared peptide
+reference use the {ref}`factory contract <Tutorial_Get_Peptide_Chemical_Template>`
+and retain the map from its group indices to the observed molecule.
