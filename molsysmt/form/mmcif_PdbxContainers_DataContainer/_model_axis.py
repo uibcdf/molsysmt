@@ -61,11 +61,16 @@ def unreduced_atom_count(item):
 
 def project_ensemble(item, **options):
     """Require one shared atom inventory before projecting a domain or file."""
-    from molsysmt._private.smonitor import StructuralInconsistencyError
-
     from .to_molsysmt_MolSys import to_molsysmt_MolSys
 
     native = to_molsysmt_MolSys(item, skip_digestion=True, **options)
+    return require_shared_inventory(native)
+
+
+def require_shared_inventory(native):
+    """Check the same single-inventory rule during inspection and conversion."""
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+
     if isinstance(native, list):
         if len(native) == 1:
             return native[0]

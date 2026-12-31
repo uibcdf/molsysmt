@@ -127,6 +127,15 @@ def to_molsysmt_MolSys(
 
     .. versionadded:: 1.0.0
     """
+    return _project_molsys(
+        item, atom_indices, structure_indices, get_missing_bonds, inspection=False
+    )
+
+
+def _project_molsys(
+    item, atom_indices, structure_indices, get_missing_bonds, *, inspection
+):
+    """Share the deposited model mapping without announcing a preflight as a conversion."""
 
     from molsysmt._private.name_resolution import (
         classify_group_name as get_group_type_from_group_name,
@@ -814,7 +823,8 @@ def to_molsysmt_MolSys(
                 dict_old_to_new_atom_indices[ii] for ii in atoms_without_bonds
             ]
 
-        record_alternate_sites(primary_sites)
+        if not inspection:
+            record_alternate_sites(primary_sites)
         aux_alternate_location = alternate_payload(
             primary_sites, atom_indices_to_be_kept, observations
         )
@@ -861,13 +871,14 @@ def to_molsysmt_MolSys(
     box = read_cell(item)
     bioassembly = read_bioassembly(item, chain_id)
 
-    from ._quality import projection_facts
+    if not inspection:
+        from ._quality import projection_facts
 
-    quality = projection_facts(item)
-    if quality and captures_outputs():
-        record_conversion_result("modelcif_quality", **quality)
-    if b_column is not None:
-        record_b_factors(b_factor)
+        quality = projection_facts(item)
+        if quality and captures_outputs():
+            record_conversion_result("modelcif_quality", **quality)
+        if b_column is not None:
+            record_b_factors(b_factor)
     b_factor = (
         None
         if b_column is None
@@ -972,7 +983,7 @@ def to_molsysmt_MolSys(
         or unassessed_tpo
         else "complete"
     )
-    if captures_outputs():
+    if not inspection and captures_outputs():
         counts = (
             {}
             if reference_state.bonds.empty
@@ -1013,7 +1024,7 @@ def to_molsysmt_MolSys(
         for first, second in atom_pairs_bonded_by_struct_conn
         if atom_chain_indices[first] != atom_chain_indices[second]
     ]
-    if cross_chain_pairs:
+    if cross_chain_pairs and not inspection:
         warn(
             CrossChainCovalentBondsWarning(
                 molecular_system=tmp_item,
@@ -1067,15 +1078,16 @@ def to_molsysmt_MolSys(
             )
 
         if all(comparison):
-            tmp_item = _combine_model_structures(item_per_model)
+            tmp_item = _combine_model_structures(item_per_model, inspection=inspection)
 
         else:
-            warn(
-                MolecularSystemMismatchWarning(
-                    caller="molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys",
-                    n_models=n_models,
+            if not inspection:
+                warn(
+                    MolecularSystemMismatchWarning(
+                        caller=_CALLER,
+                        n_models=n_models,
+                    )
                 )
-            )
 
             return _select_separate_models(
                 item_per_model, structure_indices, atom_indices
@@ -1135,7 +1147,7 @@ def _select_separate_models(models, structure_indices, atom_indices):
     ]
 
 
-def _combine_model_structures(models):
+def _combine_model_structures(models, *, inspection=False):
     """Append structures whose stable atom inventories were already aligned."""
     from molsysmt._recorda import (
         _recorded_indices,
@@ -1165,7 +1177,7 @@ def _combine_model_structures(models):
 
     if chemistry.n_chemical_states > 1:
         first._set_structure_chemical_state_indices(state_indices)
-    if captures_outputs():
+    if not inspection and captures_outputs():
         record_conversion_result(
             "cif_model_chemistry",
             scope="numeric_model_order_before_output_selection",

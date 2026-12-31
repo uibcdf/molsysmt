@@ -65,7 +65,12 @@ def has_attribute(
     # reduction as get(). A column name alone does not prove assignment.
     from molsysmt.form.molsysmt_MolSys.has_attribute import has_attribute as native_has
 
-    from ._model_axis import project_ensemble
+    from ._model_axis import require_shared_inventory
+    from .to_molsysmt_MolSys import _project_molsys
 
-    native = project_ensemble(molecular_system)
+    native = require_shared_inventory(
+        _project_molsys(
+            molecular_system, "all", "all", get_missing_bonds=True, inspection=True
+        )
+    )
     return native_has(native, attribute, skip_digestion=True)
