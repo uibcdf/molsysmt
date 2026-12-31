@@ -22,16 +22,65 @@ The plan deliberately separates:
 
 ## Current coordination
 
-Follow the [documentation review checkpoint](../release_1_0_status.md#resume-from-here).
+Follow the [engineering checkpoint](../release_1_0_status.md#resume-from-here).
 The [27 December audit follow-up](../release_1_0_status.md#engineering-priorities-after-the-audit-on-27-december-2026)
 tracks conversion fidelity and access on each form independently. The
 [consolidation phase](#architectural-simplification-and-consolidation)
 is complete. Apply
 the [Segment A triage rules](#segment-a--restore-conversion-fidelity-coherence)
 to regressions. Keep the scientific scope, documentation review and
-installed qualification distinct. The maintainer resumed the MolSysMT
-editorial review on 30 December. Final producer agreement remains paused
+installed qualification distinct. The maintainer paused editorial work again on 31 December. Final producer agreement remains paused
 under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
+
+## Engineering milestones on 31 December 2026
+
+Keep the 0.26.0 tag as the editorial baseline. The maintainer requested
+technical work before resuming either review. These milestones order
+engineering work. They do not automatically add eleven blockers to
+the 1.0 release contract.
+
+1. **Chemical integrity**. Validate the 1RX2 folate selection (#826),
+   the interpretation of ModelCIF confidence (#755) and the distinction
+   between RDKit map numbers and native IDs (#828). Keep per-source
+   reports, strict refusals and bounded Recorda evidence.
+2. **Outstanding receipts**. Reconcile #74, #80, #746, #781, #782 and
+   #823 against their limited acceptance criteria. Keep consumer decisions
+   and missing confirmations separate from provider tests.
+3. **Spatial selection**. Reproduce #829 with the shared pentalanine
+   trajectory. Check the original indices against direct distances, two
+   unit policies, exact boundary, periodic cells and repeated calls.
+   Leave browser timing to MolSysViewer. Profile #12 and #76 separately.
+4. **Access by form**. For #29 run conversion, getters, setters and
+   iterators as four independent checks. Distinguish read-only or absent
+   axes from unsupported projections and actual defects. Start with the
+   four CIF forms and the unadvertised getters. Keep PyTraj on hold.
+5. **Native conversion paths**. Compare direct external edges with
+   paths through the owning native domains. Measure loss reports, order,
+   units, state identity, memory and latency before removing a converter.
+   Apply #762 to the mechanics boundary.
+6. **Scientific data provenance**. Check historical charge assignments
+   under #764 beyond 181L. Preserve uncertainty on the primary sources
+   for #61 and #62. Keep measured and inferred attributes separate.
+7. **Mapped OpenMM coupling**. For #827 start with independent disjoint
+   selections, endpoint forces and energies, unchanged exceptions and
+   unchanged source System. Reject unsupported models before mutation.
+8. **Trajectory statistics and peptide geometry**. Address #791–#794
+   with bounded reductions, explicit peptide graphs, virtual N–H
+   directions and second-rank order. Retain maps and undefined values.
+9. **Preparation chemistry**. Review stereo and peptide caps (#655)
+   against public controls. Keep #723 open until the published Praxis
+   revision can repeat the terminal reconstruction with its evidence.
+10. **Loop modelling**. Extend the measured range of #689. Compare
+    proposals and independent post-release geometry for PATCHR and
+    minimization methods. Keep experimental FIRE separate from L-BFGS.
+11. **Complete CIF and BinaryCIF rewrite in Rust**. Start alongside
+    milestones 1 and 4. Follow the [codec and projection plan](native_cif_and_binarycif.md)
+    for #771 and #23. Preserve scientific scope, existing forms and an
+    independent reader throughout the transition.
+
+Record progress in the [execution status](../release_1_0_status.md#resume-from-here).
+Recheck incoming issues and pull requests between blocks. Reserve the
+complete suite for the end of the plan and wait for explicit resumption of #49.
 
 ## Architectural simplification and consolidation
 

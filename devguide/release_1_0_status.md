@@ -2,9 +2,54 @@
 
 ## Resume from here
 
+### Engineering work on 31 December 2026
+
+Follow the [eleven milestones](pending_proposals/release_1_0_execution_plan.md#engineering-milestones-on-31-december-2026).
+The maintainer paused the editorial walkthrough and final MolSysViewer
+agreement. Retain the 0.26.0 source baseline and the exact tutorial
+position below. The complete suite belongs at the end of the plan.
+
+* [Folate typing](archive/resolved_bugs/folate_group_typing.md) at
+  `7d356d7f0` keeps 1RX2 FOL 161 out of the 159 C-alpha positions.
+  The PDB, rebuild and group checks passed 1,085 tests.
+* `43e4921f6` reports omitted [local ModelCIF confidence](forms_and_conversions.md#cif-primary-observations)
+  and records selected RDKit atom-map losses. The reader tests passed
+  1,209 cases with the current extension. On AF-P52270-F1 v6 with SHA-256
+  `5f33a9bc769eed6f07d4e775431d714137fbc7f5a0d1bfcf1609c79683d66c41`,
+  the B column in square angstroms still matches the local score
+  numerically within 2.85e-14 for all 1,925 sites, joining by deposited
+  ID and the label asymmetry and sequence keys. That coincidence does
+  not establish the meaning of B. Keep prediction execution with ModelMT.
+* `e94d746fe` reuses validated endpoints in small dense contact maps.
+  The [#829](https://git.uibcdf.org/MolI/molsysmt/issues/829) probe used
+  ten pentalanine structures, three passes per process and three fresh
+  processes per side, alternating with `2c39e89a5` on the same extension.
+  All 180 selections matched independent Euclidean distances. Median
+  warm times per process were 11.21, 10.39, 12.43 ms before and 3.79,
+  3.78, 3.83 ms after. First calls were 179–190 ms and 81–85 ms.
+  This measures Python selection only. The Jupyter budget needs a
+  separate consumer observation. No paired release is implied.
+* The focused geometry, selection, OpenFF and force checks passed
+  718 cases. [Archived decisions](archive/resolved_proposals/) at
+  `914f97372` cover #74, #80, #781, #782 and #823. The [radius
+  study](development_plan_0_24_0.md#steric-radius-sensitivity) covers
+  #746 without changing the default. Keep #783 and #804 separate.
+* `python -B devtools/scripts/audit_form_attributes.py --consolidation`
+  on `914f97372` returns 584 assigned directions out of 602. Among
+  228 external directions, 166 have a native alternative and 159 have
+  assignments for the direct edge and both legs. The 99 forms have
+  4,005 read declarations, 245 with partial levels, 84 unadvertised
+  getters, 541 setter candidates and 55 inventory and 60 structure
+  iterator candidates. These are static counts. Begin the next
+  [CIF and BinaryCIF work](pending_proposals/native_cif_and_binarycif.md)
+  by checking actual values, masks and axis order.
+* The only open pull request at this checkpoint was
+  [#765](https://git.uibcdf.org/MolI/molsysmt/pulls/765). Measure
+  discovery and the first scientific operation together before adoption.
+
 ### Convert tutorial review on 30 December 2026
 
-Continue with [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb)
+When editorial work resumes, continue with [Tools → Basic → Convert](../docs/content/user/tools/basic/convert.ipynb)
 at **Multiple items into one**. Check the pentalanine PRMTOP and INPCRD
 pair, then the POPC PSF and DCD in both orders. Compare the atom inventory
 and the complete coordinate series. Check the declared positional

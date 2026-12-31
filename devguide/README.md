@@ -35,8 +35,10 @@ See [DOCUMENT_POLICY.md](DOCUMENT_POLICY.md) for maintenance and status rules.
 
 ## Start here
 
-Resume the [documentation review](release_1_0_status.md#resume-from-here)
-at **Tools → Basic → Convert → Multiple items into one**.
+Start with the [engineering handoff](release_1_0_status.md#resume-from-here)
+and the [active milestones](pending_proposals/release_1_0_execution_plan.md#engineering-milestones-on-31-december-2026).
+Editorial work is paused at **Tools → Basic → Convert → Multiple items into one**.
+The final MolSysMT and MolSysViewer pair is also paused.
 Use the [pre-1.0 consolidation phase](pending_proposals/release_1_0_execution_plan.md#architectural-simplification-and-consolidation)
 to decide which implementations to share and which direct paths to keep.
 The [20 December checkpoint](development_plan_0_24_0.md#resume-on-20-december-2026)
