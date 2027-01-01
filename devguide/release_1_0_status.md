@@ -2,6 +2,37 @@
 
 ## Resume from here
 
+### Engineering work on 1 January 2027
+
+The [follow-up](pending_proposals/release_1_0_execution_plan.md#engineering-follow-up-on-1-january-2027)
+covers two gaps from the previous pass. The editorial review and the
+joint producer agreement under #49 remain paused.
+
+* `6a7809865` implements construction with per-operation chain sets.
+  In the [CIF and BinaryCIF control](../tests/conversion_truth/test_native_cif_assemblies.py),
+  three operations on two chains produce four copies, 12 atoms and eight
+  bonds. The control verifies all atom maps and the coordinates of three
+  requested structures in order `[1, 0, 1]`. The [generator control](../tests/form/mmcif_PdbxContainers_DataContainer/test_bioassembly_generators.py)
+  applies four operations to the 1BRS inventory, including a repeated
+  transform. Recorda records the declared chain counts and bounded
+  indices per operation. The local selection passed 141 tests including
+  the doctest. The separate network check passed for 3U71.
+* `af51c6f31` aligns primary occupancy on legacy H5MSM paths and open
+  handlers. [The 0.3 and 0.4 cases](../tests/form/file_h5msm/test_legacy_unit_contract.py)
+  check repeated positions, NaN, independent iterator batches and native
+  Structures conversion. Grouped metadata reads preserve the original
+  assembly catalogue and count. Dense alternate labels lack the site
+  observations required for the modern mapping. The focused legacy
+  selection passed 637 tests and two additional doctests passed.
+  The broader H5MSM and iterator run passed 2,121 tests, including
+  expected legacy warnings. The final iterator revision also passed
+  670 focused checks on public iteration, the open handler and path.
+
+The [access audit](conversion_execution.md#comparing-conversion-and-access-coverage)
+finds 4,070 declared reads and 47 unadvertised getters across 99 forms.
+The remaining work includes the 245 partial levels, the 18 outstanding
+conversion directions and further Rust projection under #771.
+
 ### Engineering work on 31 December 2026
 
 Follow the [eleven milestones](pending_proposals/release_1_0_execution_plan.md#engineering-milestones-on-31-december-2026).

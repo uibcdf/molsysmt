@@ -32,6 +32,14 @@ to regressions. Keep the scientific scope, documentation review and
 installed qualification distinct. The maintainer paused editorial work again on 31 December. Final producer agreement remains paused
 under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
+## Engineering follow-up on 1 January 2027
+
+See the [assembly and legacy H5MSM results](../release_1_0_status.md#engineering-work-on-1-january-2027).
+Extend #771 through construction of the deposited operators and verify the
+atom maps of copies with different chain scopes. Under #29, check actual
+delivery from a path and a borrowed handler before advertising a getter.
+Keep dense legacy labels distinct from complete alternate site observations.
+
 ## Engineering milestones on 31 December 2026
 
 Keep the 0.26.0 tag as the editorial baseline. The maintainer requested
