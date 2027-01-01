@@ -15,6 +15,9 @@ form = "openmm.Modeller"
 
 def _coordinates_quantity(item, indices, structure_indices):
     """Select the coordinate axes in the units provided by OpenMM."""
+    from ._positions import check_positions
+
+    check_positions(item, _coordinates_quantity)
     positions = item.positions
     unit = puw.get_unit(positions)
     coordinates = np.array(puw.get_value(positions))

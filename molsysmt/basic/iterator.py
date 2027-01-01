@@ -86,12 +86,13 @@ class Iterator:
       position even when conformer IDs repeat. Request coordinates for
       repeated atom positions. Each ``output_form="rdkit.Mol"`` block owns an
       independent graph and preserves conformer IDs.
-    - Explicit structural fields on an OpenMM Context or Simulation come
+    - Explicit structural fields on an OpenMM Context, Modeller or Simulation come
       from a snapshot taken when the iterator opens. Repeating structure
       zero selects that same instant. Opening a new iterator observes
-      subsequent edits. Use a separate iterator for Simulation topology
-      labels. A bare OpenMM Topology supports inventory rows. Read its
-      single periodic cell with ``msm.get``.
+      subsequent edits. Use a separate iterator for Simulation or Modeller
+      inventory rows. PDBFixer also supports component rows. A bare
+      OpenMM Topology supports inventory rows. Read its single periodic
+      cell with ``msm.get``.
     - ParmEd Structure and GromacsTopologyFile provide inventory rows,
       including retained bonds and components. Select ``bonded_atom_pairs``
       on the bond axis. For geometry, each block keeps the requested

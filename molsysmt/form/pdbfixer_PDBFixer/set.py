@@ -1,6 +1,5 @@
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import ArgumentError, NotImplementedMethodError
-from molsysmt.form._resident_edits import destinations as _destinations
+from molsysmt._private.smonitor import NotImplementedMethodError
 
 __all__ = [
     "set_group_name_to_group",
@@ -60,37 +59,9 @@ def set_coordinates_to_atom(
 
     .. versionadded:: 1.0.0
     """
-    import numpy as np
-    from openmm import unit
+    from ..openmm_Modeller._positions import assign_positions
 
-    from molsysmt import pyunitwizard as puw
-
-    from ._selection import check_positions
-
-    check_positions(item, set_coordinates_to_atom)
-    rows = _destinations(structure_indices, 1, "structure_indices")
-    atoms = _destinations(indices, item.topology.getNumAtoms(), "indices")
-    if not len(rows) or not len(atoms):
-        return
-
-    xyz = None if value is None else np.asarray(puw.get_value(value, to_unit="nm"))
-    if xyz is None or xyz.shape != (1, len(atoms), 3) or not np.isfinite(xyz).all():
-        raise ArgumentError(
-            "value",
-            caller=set_coordinates_to_atom,
-            message=f"Supply finite coordinates of shape (1, {len(atoms)}, 3).",
-        )
-    updated = np.array(
-        item.positions.value_in_unit(unit.nanometer), dtype=float, copy=True
-    )
-    if updated.shape != (item.topology.getNumAtoms(), 3):
-        raise ArgumentError(
-            "positions",
-            caller=set_coordinates_to_atom,
-            message="PDBFixer positions must have shape (n_atoms, 3).",
-        )
-    updated[atoms] = xyz[0]
-    item.positions = unit.Quantity(updated, unit.nanometer)
+    assign_positions(item, indices, structure_indices, value, set_coordinates_to_atom)
 
 
 @arg_digest(form="pdbfixer.PDBFixer")

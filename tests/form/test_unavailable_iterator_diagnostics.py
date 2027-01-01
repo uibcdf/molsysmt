@@ -177,18 +177,6 @@ ROUTES = [
         "openmm.Context",
     ),
     (
-        "molsysmt.form.openmm_Modeller.iterators",
-        "StructuresIterator",
-        "__next__",
-        "openmm.Modeller",
-    ),
-    (
-        "molsysmt.form.openmm_Modeller.iterators",
-        "TopologyIterator",
-        "__next__",
-        "openmm.Modeller",
-    ),
-    (
         "molsysmt.form.openmm_State.iterators",
         "TopologyIterator",
         "__next__",

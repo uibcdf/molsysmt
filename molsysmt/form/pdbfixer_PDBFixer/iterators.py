@@ -49,6 +49,8 @@ class StructuresIterator(_Structures):
 class TopologyIterator(_InventoryRows):
     """Traverse selected source inventory rows without reusing returned blocks."""
 
+    _elements = _InventoryRows._elements | {"component"}
+
     @arg_digest(form=_FORM, **_INVENTORY_DIGEST)
     def __init__(
         self,
