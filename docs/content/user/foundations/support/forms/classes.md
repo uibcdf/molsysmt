@@ -48,7 +48,7 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`openmm.Topology`** | OpenMM | Atom and group inventory with one optional box. Read the box separately from inventory rows. |
 | **`openmm.System`** | OpenMM | Particle and force model with default box vectors. It has no positions. Full conversions to the same form copy it unless `copy_if_all=False`. |
 | **`openmm.State`** | OpenMM | Captured snapshot containing only the requested observations; independent copying is currently unsupported. A snapshot is not a complete live runtime/model. |
-| **`openmm.Modeller`** | OpenMM | Structural editing, residue addition, and solvation object. |
+| **`openmm.Modeller`** | OpenMM | One editable pose with separate inventory and structure iterators. |
 | **`openmm.Simulation`** | OpenMM | Topology and live Context. Use separate iterators for labels and the current pose. Edits update the live positions. Independent runtime copying is unavailable. |
 | **`openmm.Context`** | OpenMM | Live particle positions and integrator state. Structural iteration captures one instant. Independent runtime copying is unavailable. |
 | **`openmm.app.PDBFile`** | OpenMM | OpenMM PDB file object representation. |
@@ -130,6 +130,14 @@ element and isolation when recognizing the CHARMM labels `POT` and `CLA`.
 Charge assignment is independent of this classification. See
 {ref}`Tutorial_Form_openmm_Topology` and {ref}`Tutorial_Add_ions` for the
 distinction between counting existing ions and adding new ones.
+
+An OpenMM Topology, Modeller, Simulation or PDBFixer object supplies a
+`chain_id`. It has no separate `chain_name`. MolSysMT derives component,
+molecule and entity labels on the whole inventory before selecting rows.
+When the source contains no bonds, use `get_missing_bonds=False` in
+`msm.get` or in a conversion to native MolSys or Topology to keep the
+empty graph. A native Topology stores stable membership. Use a MolSys
+to retain the bonds as well.
 
 An OpenMM PDBFile supplies `n_atoms`, `n_groups` and `n_chains` directly from
 its topology. You can request all three counts together with `n_structures`.

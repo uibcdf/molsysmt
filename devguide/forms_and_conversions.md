@@ -2371,6 +2371,23 @@ applies to HDF5 velocities. Adapters opt in through
 `_system_vector_attributes` after testing both scopes. Preserve the
 [XYZ boundary](../tests/form/XYZ/test_public_coordinate_delivery.py).
 
+For [Modeller pose access](../tests/form/openmm_Modeller/test_pose_access.py),
+open separate iterators for inventory and structure fields. Repeated
+structure zero refers to the pose captured at opening. Reopen the
+iterator to observe an edit. Modeller and PDBFixer share the position
+assignment boundary. Validate both axes, the source count and finite
+lengths before replacing positions in the source unit. Reject repeated
+destinations and preserve the topology, cell and unselected positions.
+
+Both native inventory targets accept the same `get_missing_bonds`
+policy from OpenMM Topology, Modeller, Simulation and PDBFixer. The
+default permits template inference on an empty graph. Existing edges
+remain explicit. A disabled search also governs the selection probe.
+The stable Topology keeps membership and the MolSys carries the graph
+in ChemicalStates. Check [joint queries](native_queries.md#selection-and-counts-on-foreign-inventories)
+and the [executed conversion](recorda_provenance.md#reading-pdb-and-mol2-projections)
+independently.
+
 Simulation, Modeller and PDBFixer delegate individual topology queries
 to their current OpenMM topology without building a copy. Explicit
 conversions and mutable exports keep their own ownership rules. The

@@ -188,6 +188,23 @@ Reading does not supply engine defaults, certify support or credit execution.
 
 ## Selection and counts on foreign inventories
 
+Use the [OpenMM hierarchy controls](../tests/form/test_openmm_inventory_projections.py)
+for Topology, Modeller, Simulation and PDBFixer. Derive component,
+molecule and entity labels on the complete inventory, then gather the
+requested occurrences. Equal display names can belong to distinct
+entities. A source chain ID remains distinct from an absent chain name,
+including in a grouped query. Check single fields, grouped requests
+and iterator chunks on all six element axes.
+
+An explicitly disabled bond search on an edge-free inventory also
+applies to the selection expression. Asking for an absent field in
+the same call must leave that choice intact. A Simulation label query
+requires no Context read. A request for coordinates uses one snapshot.
+Settings such as temperature still come from the integrator.
+OpenMM atom queries keep one aggregate bond count per selection,
+including an empty selection. A joint request for component indices
+must preserve that result shape.
+
 [Masked group and chain selection](../tests/basic/select/test_masked_inventory.py)
 can share a single unfiltered inventory across two ordinary MolSysMT
 expressions. Project the matching atoms from each expression onto the

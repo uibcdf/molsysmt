@@ -331,6 +331,16 @@ identifies the serial and group label sources. The trajectory leg adds
 policy. A subsequent MDTraj PDB export records label conversion and
 provider numbering in `mdtraj_pdb`.
 
+On an OpenMM inventory read, `openmm_connectivity` records
+`inference_enabled`, `inference_attempted`, `n_declared_bonds` and
+`n_inferred_bonds` for the whole source. `n_retained_bonds` counts
+edges with both endpoints in the selected inventory. This also holds
+when a reader attaches assignments before extracting the requested atoms.
+A native Topology output retains the resulting stable memberships only.
+Check both the [water projection](../tests/form/test_openmm_inventory_projections.py)
+and the [PSF subset](../tests/form/file_psf/test_contract.py) after
+reopening the journal. Keep selection probes out of the conversion path.
+
 For an ordinary conversion through MolSys, inspect both entries of
 `conversion_path`. The first adapter receives the source indices and
 the second receives `"all"` on the newly selected inventory. Check

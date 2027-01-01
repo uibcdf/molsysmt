@@ -1431,6 +1431,9 @@ def convert(
       captured forces or energies. XYZ also omits time, box and velocities.
       Imports of OpenMM inventories into native Topology or MolSys report
       insertion codes on the selected groups that the native inventory omits.
+      For Topology, Modeller, Simulation and PDBFixer sources, set
+      ``get_missing_bonds=False`` to suppress template inference when the
+      source has no bonds. Any declared bonds take precedence.
     - Reports for MDAnalysis trajectories check optional fields on the
       selected source structures. They flag dropped forces, incomplete series
       and positional times assigned by the destination. Materializing an

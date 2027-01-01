@@ -274,6 +274,25 @@ The new file stores selected atoms in topology order and structures in the
 requested order. An HDF5 reader opened on the original file retains its
 position when you use `extract()` to write a subset.
 
+For an OpenMM Modeller called `pose` with at least three atoms, save the
+current coordinates before editing two positions. The iterator captures
+the pose when it opens.
+
+```python
+saved = msm.Iterator(pose, coordinates=True, structure_indices=[0, 0])
+labels = msm.get(pose, element="atom", chain_id=True, entity_id=True)
+xyz = msm.get(pose, element="atom", selection=[2, 0], coordinates=True)
+shift = msm.pyunitwizard.quantity([[[0.01, 0.0, 0.0]]], "nm")
+msm.set(pose, selection=[2, 0], coordinates=xyz + shift)
+before = list(saved)
+```
+
+Both entries in `before` refer to the original positions. A new iterator
+sees the displacement of 0.01 nm along x. To traverse labels separately,
+use `msm.Iterator(pose, element="atom", atom_name=True, chunk=2)`.
+To keep a bond-free source disconnected when materializing the pose,
+use `msm.convert(pose, to_form="molsysmt.MolSys", get_missing_bonds=False)`.
+
 For selected AMBER `.inpcrd` coordinates, use
 `msm.convert(source, to_form='molsysmt.Structures', selection=[2, 0, 2])`.
 The OpenMM `AmberInpcrdFile` route requires the complete source record.

@@ -255,6 +255,10 @@ def test_selected_native_read_reports_mass_loss_and_records_assignments(
     assert not msm.has_attribute(native, "bond_order")
     operation = recorda.inspect_operation(view.journal_path, view.operation_id)
     (leg,) = operation.operations[0]["outputs"]["conversion_path"]
+    graph = leg["openmm_connectivity"]
+    assert graph["n_declared_bonds"] == 2
+    assert graph["n_retained_bonds"] == 1
+    assert not graph["inference_attempted"]
     facts = leg["psf_read"]
     assert facts["n_source_atoms"] == 3 and facts["n_selected_atoms"] == 2
     assert facts["assignments_retained"] and not facts["particle_masses_retained"]

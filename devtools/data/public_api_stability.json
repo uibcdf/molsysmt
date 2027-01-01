@@ -116,6 +116,42 @@
     }
   },
   "signature_waivers": {
+    "molsysmt/form/openmm_Modeller/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Forward the explicit connectivity policy to the native OpenMM reader under #29. Keep the original positional arguments and default inference on edge-free inputs. See tests/form/test_openmm_inventory_projections.py."
+    },
+    "molsysmt/form/openmm_Modeller/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Forward the explicit connectivity policy to the native OpenMM reader under #29. Keep the original positional arguments and default inference on edge-free inputs. See tests/form/test_openmm_inventory_projections.py."
+    },
+    "molsysmt/form/openmm_Simulation/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Forward the explicit connectivity policy to the native OpenMM reader under #29. Keep the original positional arguments and default inference on edge-free inputs. See tests/form/test_openmm_inventory_projections.py."
+    },
+    "molsysmt/form/openmm_Simulation/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Forward the explicit connectivity policy to the native OpenMM reader under #29. Keep the original positional arguments and default inference on edge-free inputs. See tests/form/test_openmm_inventory_projections.py."
+    },
+    "molsysmt/form/pdbfixer_PDBFixer/to_molsysmt_MolSys.py:to_molsysmt_MolSys": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Forward the explicit connectivity policy to the native OpenMM reader under #29. Keep the original positional arguments and default inference on edge-free inputs. See tests/form/test_openmm_inventory_projections.py."
+    },
+    "molsysmt/form/pdbfixer_PDBFixer/to_molsysmt_Topology.py:to_molsysmt_Topology": {
+      "added_keyword_only": {
+        "get_missing_bonds": true
+      },
+      "reason": "Forward the explicit connectivity policy to the native OpenMM reader under #29. Keep the original positional arguments and default inference on edge-free inputs. See tests/form/test_openmm_inventory_projections.py."
+    },
     "molsysmt/form/molsysmt_MolSysBuilder/to_molsysmt_MolSysBuilder.py:to_molsysmt_MolSysBuilder": {
       "reason": "MolI/molsysmt#29 adds explicit atom and structure selections to the staged copy. The default still copies the full builder. See tests/form/molsysmt_MolSysBuilder/test_cross_domain_access.py.",
       "added_keyword_only": {

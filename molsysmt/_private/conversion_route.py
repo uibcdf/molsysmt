@@ -121,6 +121,11 @@ def selection_structures(source, structure_indices, options):
     return structure_indices
 
 
+OPENMM_INVENTORIES = frozenset(
+    {"openmm.Topology", "openmm.Modeller", "openmm.Simulation", "pdbfixer.PDBFixer"}
+)
+
+
 def select_for_conversion(
     item, source, element, selection, structure_indices, syntax, options
 ):
@@ -141,6 +146,20 @@ def select_for_conversion(
         or source in {container, "file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz"}
     )
     rows = selection_structures(source, structure_indices, options)
+    if (
+        options.get("get_missing_bonds") is False
+        and syntax == "MolSysMT"
+        and isinstance(selection, str)
+        and source in OPENMM_INVENTORIES
+    ):
+        from molsysmt._recorda import projected_conversion_facts
+        from molsysmt.form.openmm_Topology._declared import declared_openmm_inventory
+
+        # Keep the unfiltered selection probe out of the conversion receipt.
+        with projected_conversion_facts():
+            native = declared_openmm_inventory(item, source, selection)
+        if native is not None:
+            item = native
     if positions or declared_only:
         from molsysmt.form import _dict_modules, load_converter
         from molsysmt.form.mmcif_PdbxContainers_DataContainer._model_axis import (

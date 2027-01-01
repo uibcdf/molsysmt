@@ -140,6 +140,7 @@ def read_native(
     tmp_item.chains["chain_name"] = chain_name
 
     # Bonds
+    inferred_count = 0
     if n_bonds > 0:
         bonds = list(item.bonds())
         from molsysmt.form._engine_bonds import native_bond_fields
@@ -162,6 +163,7 @@ def read_native(
             skip_digestion=True,
         )
         if bonded_atoms is not None and len(bonded_atoms) > 0:
+            inferred_count = len(bonded_atoms)
             native.chemical_states._append_chemical_state_bonds(
                 bonded_atoms, evidence=["inferred"] * len(bonded_atoms)
             )
@@ -191,8 +193,27 @@ def read_native(
     if captures_outputs():
         from ._selection import count_insertion_codes
 
-        facts = {}
         retained = atom_indices if retained_for_report is None else retained_for_report
+        bonds = native.chemical_states._resolve_chemical_state().bonds
+        retained_count = len(bonds)
+        if retained_for_report is not None and not is_all(retained_for_report):
+            # PSF and GROMACS readers slice after attaching the assignments.
+            retained_count = int(
+                (
+                    bonds["atom1_index"].isin(retained_for_report)
+                    & bonds["atom2_index"].isin(retained_for_report)
+                ).sum()
+            )
+        record_conversion_result(
+            "openmm_connectivity",
+            scope="complete_topology_before_atom_selection",
+            inference_enabled=bool(get_missing_bonds),
+            inference_attempted=bool(get_missing_bonds and not n_bonds),
+            n_declared_bonds=n_bonds,
+            n_inferred_bonds=inferred_count,
+            n_retained_bonds=retained_count,
+        )
+        facts = {}
         count = count_insertion_codes(item, retained)
         if count:
             facts["n_groups_with_omitted_insertion_codes"] = count

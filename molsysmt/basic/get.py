@@ -97,6 +97,13 @@ def get(
 
     Notes
     -----
+    With an OpenMM Topology, Modeller, Simulation or PDBFixer object,
+    component, molecule and entity labels are derived from the full
+    inventory before selecting rows. Use ``chain_id`` for the source
+    chain label. OpenMM supplies no independent ``chain_name``. On an
+    edge-free topology, ``get_missing_bonds=False`` keeps components
+    separate when reading the hierarchy.
+
     ``n_groups=True`` counts positions in one- or three-letter sequence text
     and in Biopython sequences. Terminal caps count as source groups. A record
     without a sequence returns None. A known length remains available when
@@ -518,6 +525,30 @@ def _get(
                     skip_digestion=True,
                     **kwargs,
                 )
+
+        if not get_missing_bonds:
+            from molsysmt._private.conversion_route import OPENMM_INVENTORIES
+
+            if form[0] in OPENMM_INVENTORIES:
+                from molsysmt.form.openmm_Topology._declared import declared_query
+
+                values = declared_query(
+                    molecular_system[0],
+                    form[0],
+                    in_attributes,
+                    attributes_filter,
+                    element=element,
+                    selection=selection,
+                    mask=mask,
+                    structure_indices=structure_indices,
+                    syntax=syntax,
+                    chemical_state=chemical_state,
+                )
+                if values is not None:
+                    if output_type == "dictionary":
+                        return values
+                    rows = list(values.values())
+                    return rows[0] if len(rows) == 1 else rows
 
     # A file provider can gather a whole request before element grouping
     # separates particle arrays from the time and cell on the same records.
@@ -1194,6 +1225,12 @@ def _piped_molecular_system(
         bonds_required_by_attributes = False
 
         for in_attribute in in_attributes:
+            # A converter can generate labels absent from every input. Leave
+            # those fields on the original source, as for a single getter.
+            if not any(
+                _dict_modules[f].attributes.get(in_attribute, False) for f in form
+            ):
+                continue
             bonds_required_by_attributes += bonds_are_required_to_get_attribute(
                 in_attribute, element, skip_digestion=True
             )

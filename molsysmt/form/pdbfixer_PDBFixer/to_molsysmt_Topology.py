@@ -2,7 +2,9 @@ from molsysmt._private.argdigest import arg_digest
 
 
 @arg_digest(form="pdbfixer.PDBFixer")
-def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
+def to_molsysmt_Topology(
+    item, atom_indices="all", skip_digestion=False, *, get_missing_bonds=True
+):
     """
     Converting from pdbfixer.PDBFixer to molsysmt.Topology.
 
@@ -15,6 +17,9 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
         Unique source atom positions. The native inventory retains source order.
     skip_digestion : bool, default=False
         Whether to skip MolSysMT's internal argument digestion mechanism.
+    get_missing_bonds : bool, default=True
+        Allow template inference when the source topology has no bonds.
+        False keeps the declared graph for the native inventory.
 
     Returns
     -------
@@ -31,7 +36,10 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
 
     tmp_item = item.topology
     tmp_item = openmm_Topology_to_molsysmt_Topology(
-        tmp_item, atom_indices=atom_indices, skip_digestion=True
+        tmp_item,
+        atom_indices=atom_indices,
+        get_missing_bonds=get_missing_bonds,
+        skip_digestion=True,
     )
 
     return tmp_item
