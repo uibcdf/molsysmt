@@ -1050,7 +1050,15 @@ def _project_molsys(
     models = np.unique(atom_num_model)
     n_models = models.shape[0]
 
+    repeated = None
     if n_models > 1:
+        from ._repeated_models import repeated_models
+
+        repeated = repeated_models(tmp_item, atom_num_model, models, model_structure_ids)
+    if repeated is not None:
+        tmp_item = repeated
+        _record_model_chemistry(tmp_item.chemical_states, [0] * n_models, inspection)
+    elif n_models > 1:
         item_per_model = []
         for model_index in models:
             aux_atom_indices = np.where(atom_num_model == model_index)[0].tolist()
@@ -1161,11 +1169,6 @@ def _select_separate_models(models, structure_indices, atom_indices):
 
 def _combine_model_structures(models, *, inspection=False):
     """Append structures whose stable atom inventories were already aligned."""
-    from molsysmt._recorda import (
-        _recorded_indices,
-        captures_outputs,
-        record_conversion_result,
-    )
     from molsysmt.native._table_columns import equivalent
 
     first, *remaining = models
@@ -1189,12 +1192,23 @@ def _combine_model_structures(models, *, inspection=False):
 
     if chemistry.n_chemical_states > 1:
         first._set_structure_chemical_state_indices(state_indices)
+    _record_model_chemistry(chemistry, state_indices, inspection)
+    return first
+
+
+def _record_model_chemistry(chemistry, state_indices, inspection):
+    """Capture the complete model axis before the caller selects structures."""
+    from molsysmt._recorda import (
+        _recorded_indices,
+        captures_outputs,
+        record_conversion_result,
+    )
+
     if not inspection and captures_outputs():
         record_conversion_result(
             "cif_model_chemistry",
             scope="numeric_model_order_before_output_selection",
-            n_models=len(models),
+            n_models=len(state_indices),
             n_chemical_states=chemistry.n_chemical_states,
             structure_chemical_state_indices=_recorded_indices(state_indices),
         )
-    return first
