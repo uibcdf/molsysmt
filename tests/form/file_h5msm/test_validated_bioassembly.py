@@ -285,8 +285,21 @@ def test_validated_dictionary_matches_named_assembly_and_analytical_transform(
 
 
 @pytest.mark.parametrize("chains", [[[0], [1]], [[0], [0, 1]]])
-def test_builder_keeps_explicit_limit_on_heterogeneous_chain_scopes(chains):
+def test_builder_uses_each_chain_scope_after_reopening(chains, tmp_path):
     operation = _operation()
     operation["chain_indices"] = chains
-    with pytest.raises(NotImplementedError):
-        msm.build.make_bioassembly(build_minimal_molsys(1), bioassembly=operation)
+    source = build_minimal_molsys(1)
+    source.structures.bioassembly = {"1": operation}
+    path = tmp_path / "scopes.h5msm"
+    msm.h5msm.write(source, path)
+    xyz = puw.get_value(source.structures.coordinates, to_unit="nm")[0]
+    selected = [2, 3] if chains[1] == [1] else [0, 1, 2, 3]
+    expected = np.vstack(
+        [xyz[:2], xyz[selected] @ operation["rotations"][1].T + [1, 2, 3]]
+    )
+    for item in (source, path):
+        out = msm.build.make_bioassembly(item, bioassembly="1")
+        np.testing.assert_allclose(
+            puw.get_value(out.structures.coordinates, to_unit="nm")[0], expected
+        )
+        assert out.topology.n_chains == 1 + len(chains[1])

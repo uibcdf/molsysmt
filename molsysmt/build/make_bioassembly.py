@@ -45,8 +45,7 @@ def make_bioassembly(
         shape (n_operations, 3, 3) and must be proper rotation matrices.
         Translations carry length units and have shape (n_operations, 3), or
         are a list of unit-bearing vectors. Chain indices select a common set
-        or the same set repeated per operation. Different per-operation sets
-        are not supported by this builder. None selects the first stored assembly.
+        or one set for each operation. None selects the first stored assembly.
         The supplied dictionary is not modified.
     structure_indices : int, list, tuple, or numpy.ndarray, default=0
         Positional structure indices to include, preserving their order and
@@ -81,9 +80,10 @@ def make_bioassembly(
 
     Raises
     ------
+    ArgumentError
+        An operation selects no chains or references an unknown chain.
     NotImplementedError
-        Raised when the bioassembly specifies different chain sets for different
-        operators or an input/output form cannot provide a correspondence report.
+        An input or output form cannot provide a correspondence report.
 
 
     Notes
@@ -91,8 +91,10 @@ def make_bioassembly(
     Each transformation in the bioassembly consists of a rotation matrix and a
     translation vector. The function extracts the relevant chains, applies each
     rotation and translation in sequence, and merges all transformed copies into
-    a single molecular system. In a native MolSys, every stored alternate
-    observation follows its atom's operator. Selecting its location before
+    a single molecular system. Each operation contributes its selected atoms
+    in source order. Repeated operations create distinct copies. In a native
+    MolSys, every stored alternate observation follows its atom's operator.
+    Selecting its location before
     assembly or on the corresponding copy gives the same coordinates.
 
     Source ``chain_id`` values are preserved for their first occurrence. Generated
@@ -134,7 +136,7 @@ def make_bioassembly(
     """
 
     from molsysmt._private.smonitor import ArgumentError, StructuralInconsistencyError
-    from molsysmt.basic import convert, copy, extract, get, merge
+    from molsysmt.basic import convert, extract, get, merge
     from molsysmt.form import is_file
     from molsysmt.native import MolSys
     from molsysmt.structure import rotate, translate
@@ -165,47 +167,58 @@ def make_bioassembly(
         bioassembly = aux_bioassemblies[assembly_id]
 
     chains = bioassembly["chain_indices"]
-    if is_iterable_of_iterables(chains):
-        if any(not np.array_equal(scope, chains[0]) for scope in chains[1:]):
-            raise NotImplementedError(
-                "Assembly construction requires the same chain set for every operation."
-            )
-        chains = chains[0]
-    if isinstance(chains, int):
+    if isinstance(chains, (int, np.integer)):
         chains = [chains]
-
-    selection = "chain_index in @chains"
-    if return_report:
-        topology = molecular_system.topology
-        if any(index < 0 or index >= topology.n_chains for index in chains):
-            raise ArgumentError(
-                "bioassembly",
-                caller=_CALLER,
-                message="An operation references an unknown source chain.",
-            )
-        selection = np.flatnonzero(topology.atoms["chain_index"].isin(chains)).astype(
-            np.int64, copy=False
+    n_ops = len(bioassembly["rotations"])
+    scopes = chains if is_iterable_of_iterables(chains) else [chains] * n_ops
+    if not n_ops or len(scopes) != n_ops or any(len(scope) == 0 for scope in scopes):
+        raise ArgumentError(
+            "bioassembly",
+            caller=_CALLER,
+            message="Supply a nonempty chain set for each operation.",
         )
-    subsystem = extract(
-        molecular_system,
-        structure_indices=structure_indices,
-        selection=selection,
-        syntax="MolSysMT",
-        skip_digestion=True,
+    native = (
+        isinstance(molecular_system, MolSys) and molecular_system.topology is not None
     )
+    topology = molecular_system.topology if native else None
+    n_chains = topology.n_chains if native else get(molecular_system, n_chains=True)
+    if any(index < 0 or index >= n_chains for scope in scopes for index in scope):
+        raise ArgumentError(
+            "bioassembly",
+            caller=_CALLER,
+            message="An operation references an unknown source chain.",
+        )
 
     units = []
+    selections = []
+    extracted = {}
     n_alternate_positions = 0
-    for rotation, translation in zip(
-        bioassembly["rotations"], bioassembly["translations"], strict=True
+    for scope, rotation, translation in zip(
+        scopes, bioassembly["rotations"], bioassembly["translations"], strict=True
     ):
+        key = tuple(scope)
+        if key not in extracted:
+            atoms = (
+                np.flatnonzero(topology.atoms["chain_index"].isin(scope))
+                if native
+                else None
+            )
+            subsystem = extract(
+                molecular_system,
+                structure_indices=structure_indices,
+                selection=atoms if native else "chain_index in @scope",
+                syntax="MolSysMT",
+                skip_digestion=True,
+            )
+            extracted[key] = (subsystem, atoms)
+        subsystem, atoms = extracted[key]
+        selections.append(atoms)
         rotation = rotation[np.newaxis, np.newaxis, :, :]
         value, unit = puw.get_value_and_unit(translation)
         translation = puw.quantity(
             value[np.newaxis, np.newaxis, :], unit, standardized=True
         )
-        transformed = copy(subsystem, skip_digestion=True)
-        transformed = rotate(transformed, rotation=rotation, skip_digestion=True)
+        transformed = rotate(subsystem, rotation=rotation, skip_digestion=True)
         transformed = translate(
             transformed, translation=translation, skip_digestion=True
         )
@@ -225,27 +238,19 @@ def make_bioassembly(
     report = None
     if return_report or (
         recording
-        and all(
-            isinstance(item, MolSys)
-            and item.topology is not None
-            and item.structures is not None
-            for item in (molecular_system, subsystem, output)
-        )
+        and native
+        and molecular_system.structures is not None
+        and isinstance(output, MolSys)
+        and output.topology is not None
+        and output.structures is not None
     ):
-        atoms = (
-            selection
-            if return_report
-            else np.flatnonzero(
-                molecular_system.topology.atoms["chain_index"].isin(chains)
-            )
-        )
         report = _assembly_report(
             molecular_system,
-            subsystem,
+            units,
             output,
             bioassembly,
             assembly_id,
-            atoms,
+            selections,
             structure_indices,
             include_atom_correspondence=return_report,
         )
@@ -253,7 +258,7 @@ def make_bioassembly(
         _record_assembly(
             bioassembly,
             assembly_id,
-            chains,
+            scopes,
             structure_indices,
             report,
             n_alternate_positions,
@@ -282,11 +287,11 @@ def _move_alternate_positions(series, rotation, translation):
 
 def _assembly_report(
     source,
-    subsystem,
+    units,
     output,
     assembly,
     assembly_id,
-    atoms,
+    selections,
     structure_indices,
     *,
     include_atom_correspondence,
@@ -295,28 +300,16 @@ def _assembly_report(
     from molsysmt._private.smonitor import StructuralInconsistencyError
 
     topology = source.topology
-    source_chains = (
-        np.arange(topology.n_chains, dtype=np.int64)
-        if len(atoms) == topology.n_atoms
-        else np.asarray(
-            topology.atoms["chain_index"].iloc[atoms].unique(), dtype=np.int64
-        )
-    )
-    # Native extraction takes atoms in source order and (for a subset) chains in
-    # first-atom order. Native merge appends each complete subsystem in turn.
     source_chain_ids = topology.chains["chain_id"].to_numpy(dtype=object, na_value=None)
     output_chain_ids = output.topology.chains["chain_id"].to_numpy(dtype=object)
-    n_ops = len(assembly["rotations"])
     frames = (
         np.arange(source.structures.n_structures, dtype=np.int64)
         if is_all(structure_indices)
         else np.atleast_1d(np.asarray(structure_indices, dtype=np.int64)).copy()
     )
     if (
-        len(source_chains) != subsystem.topology.n_chains
-        or len(atoms) != subsystem.topology.n_atoms
-        or output.topology.n_chains != n_ops * len(source_chains)
-        or output.topology.n_atoms != n_ops * len(atoms)
+        sum(unit.topology.n_chains for unit in units) != output.topology.n_chains
+        or sum(unit.topology.n_atoms for unit in units) != output.topology.n_atoms
         or output.structures.n_structures != len(frames)
     ):
         if not include_atom_correspondence:
@@ -325,19 +318,38 @@ def _assembly_report(
             reason="The assembled axes do not match the source selection and operations.",
             caller=_CALLER,
         )
-
     if include_atom_correspondence:
-        local_atoms = subsystem.topology.atoms.groupby(
-            "chain_index", sort=False
-        ).indices
         output_atom_chains = output.topology.atoms["chain_index"].to_numpy(
             dtype=np.int64, na_value=-1
         )
 
     copies = []
-    for operation_index in range(n_ops):
+    atom_offset = 0
+    chain_offset = 0
+    for operation_index, (unit, atoms) in enumerate(
+        zip(units, selections, strict=True)
+    ):
+        # A full extraction keeps the original chain axis. A subset orders
+        # its chains by first atom occurrence.
+        source_chains = (
+            np.arange(topology.n_chains)
+            if len(atoms) == topology.n_atoms
+            else topology.atoms["chain_index"].iloc[atoms].unique()
+        )
+        if (
+            len(source_chains) != unit.topology.n_chains
+            or len(atoms) != unit.topology.n_atoms
+        ):
+            if not include_atom_correspondence:
+                return None
+            raise StructuralInconsistencyError(
+                reason="An operation does not match the selected source axes.",
+                caller=_CALLER,
+            )
+        if include_atom_correspondence:
+            local_atoms = unit.topology.atoms.groupby("chain_index", sort=False).indices
         for local_chain, source_chain in enumerate(source_chains):
-            output_chain = operation_index * len(source_chains) + local_chain
+            output_chain = chain_offset + local_chain
             chain_copy = dict(
                 source_chain_index=int(source_chain),
                 source_chain_id=source_chain_ids[source_chain],
@@ -347,7 +359,7 @@ def _assembly_report(
             )
             if include_atom_correspondence:
                 positions = local_atoms.get(local_chain, np.empty(0, dtype=np.int64))
-                output_atoms = positions + operation_index * len(atoms)
+                output_atoms = positions + atom_offset
                 if not np.all(output_atom_chains[output_atoms] == output_chain):
                     raise StructuralInconsistencyError(
                         reason="The assembled atom order does not match the output chain axis.",
@@ -357,6 +369,8 @@ def _assembly_report(
                     (atoms[positions], output_atoms)
                 )
             copies.append(chain_copy)
+        atom_offset += len(atoms)
+        chain_offset += len(source_chains)
     return dict(
         schema="molsysmt.bioassembly@1",
         assembly_id=assembly_id,
@@ -384,7 +398,7 @@ def _assembly_operations(assembly):
 
 
 def _record_assembly(
-    assembly, assembly_id, chains, structure_indices, report, n_alternate_positions
+    assembly, assembly_id, scopes, structure_indices, report, n_alternate_positions
 ):
     from itertools import islice
 
@@ -396,7 +410,7 @@ def _record_assembly(
     copies = [] if report is None else report["chain_copies"]
     record_selection(
         "assembly_selection",
-        chain_indices=chains,
+        chain_indices=list(dict.fromkeys(index for scope in scopes for index in scope)),
         structure_indices=structure_indices
         if report is None
         else report["source_structure_indices"],
@@ -416,6 +430,10 @@ def _record_assembly(
         operations=[
             {
                 "operation_index": operation["operation_index"],
+                "source_chain_indices": [
+                    int(i) for i in scopes[operation["operation_index"]][:32]
+                ],
+                "n_source_chains": len(scopes[operation["operation_index"]]),
                 "operator_ids": operation["operator_ids"],
                 "rotation": operation["rotation"].tolist(),
                 "translation_nm": puw.get_value(

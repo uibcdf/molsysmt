@@ -92,6 +92,8 @@ def test_praxis_style_call_records_preparation_and_its_children(
     assert summary["assembly_id"] == "1"
     assert summary["operations"][0] == {
         "operation_index": 0,
+        "source_chain_indices": [0, 1, 2, 3],
+        "n_source_chains": 4,
         "operator_ids": None,
         "rotation": np.eye(3).tolist(),
         "translation_nm": [0.0, 0.0, 0.0],

@@ -919,8 +919,9 @@ accumulates every `pdbx_struct_assembly_gen` row under its own assembly ID.
 Source row order, expanded operation order, duplicates and ordered chain sets
 are retained. Equal chain sets share a flat `chain_indices` sequence; different
 sets use one sequence per operation. Native storage and H5MSM preserve those
-scopes. `build.make_bioassembly` still refuses heterogeneous scopes explicitly;
-storage support is not construction support. Translations retain length units.
+scopes. `build.make_bioassembly` extracts each distinct chain set once and
+applies the operations to independent copies in catalogue order. Translations
+retain length units.
 
 The reader supports individual/list/range factors and products of two factors
 with the existing right-to-left composition. Empty factors and products with
@@ -942,7 +943,10 @@ must agree with resolving the same source observation before assembly.
 Occupancies, atom IDs, labels and B factors travel with the observation.
 The catalogue stores expanded operations without deposited operator IDs, so
 `operator_ids` is None. Reporting requires a native MolSys output and a
-native or file input. Heterogeneous chain scopes still fail explicitly.
+native or file input. Each operation contributes the atoms of its own
+chains in source order. Compute the offsets of each copy from the actual
+preceding atom and chain counts. The [file controls](../tests/conversion_truth/test_native_cif_assemblies.py)
+exercise three operations on two chains with the same author name.
 
 The [Forgejo #726](https://git.uibcdf.org/MolI/molsysmt/issues/726) controls
 verified the coordinates of every mapped output atom from the reported

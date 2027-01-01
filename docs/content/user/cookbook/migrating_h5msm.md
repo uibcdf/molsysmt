@@ -380,14 +380,16 @@ sequence supplies one set per operation. Reconstructing with
 `Structures(bioassembly=structures.bioassembly)` keeps the operation shapes
 and does not modify the input. Building coordinates with
 {func}`molsysmt.build.make_bioassembly` additionally requires a system with
-compatible topology and coordinates. That builder accepts a common chain set
-or identical sets repeated per operation; heterogeneous sets remain unsupported.
+compatible topology and coordinates. With `chain_indices=[[0], [0, 1]]`
+the first operation copies chain 0 and the second copies both chains.
+Use `return_report=True` to inspect the operation index and atom map for
+each of the three resulting chains.
 
 When reading mmCIF or BinaryCIF, all generator rows belonging to the same
 assembly ID are retained in source order, including repeated operations. A
 common ordered chain set stays flat; different sets are retained per operation.
-The builder refuses heterogeneous chain sets rather than combining them into a
-single scope. Empty operation factors or products with more than two factors
+The builder applies each transform to its own chains in source atom order.
+Empty operation factors or products with more than two factors
 fail conversion explicitly instead of yielding a partial assembly. Inspect the
 stored declarations before choosing an assembly; their presence does not
 establish biological relevance or unique physical copies.

@@ -165,17 +165,83 @@ def test_report_maps_a_source_chain_twice_with_its_declared_transforms(molsys):
         )
 
 
-def test_report_refuses_non_native_axes_and_different_operation_scopes(molsys):
+def test_report_refuses_non_native_axes(molsys):
     with pytest.raises(NotImplementedError, match="native MolSys axes"):
         msm.build.make_bioassembly(
             molsys, to_form="molsysmt.Structures", return_report=True
         )
-    with pytest.raises(NotImplementedError, match="same chain set"):
-        msm.build.make_bioassembly(
-            molsys,
-            bioassembly=_operation([[0], [1]]),
-            return_report=True,
+
+
+@pytest.mark.parametrize("chains", [[[0], [2]], [[0], []], []])
+def test_invalid_late_scope_raises_before_extraction(molsys, chains, monkeypatch):
+    monkeypatch.setattr(
+        msm.basic, "extract", lambda *a, **k: pytest.fail("Partial assembly")
+    )
+    with pytest.raises(msm.ArgumentError):
+        msm.build.make_bioassembly(molsys, bioassembly=_operation(chains))
+
+
+def test_variable_scopes_with_repeated_frames_and_interleaved_atoms(
+    molsys, tmp_path, monkeypatch
+):
+    recorda = pytest.importorskip("recorda")
+    monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))
+    source = msm.permute_atoms(molsys, [2, 0, 3, 1])
+    source.topology.chains["chain_id"] = "A"
+    operation = _operation([[0], [1, 0]])
+    rows = [2, 0, 2]
+    xyz = puw.get_value(source.structures.coordinates, to_unit="nm").copy()
+    result, view = msm.build.make_bioassembly(
+        source,
+        bioassembly=operation,
+        structure_indices=rows,
+        return_report=True,
+        return_recorda=True,
+    )
+    out = result["molecular_system"]
+    copies = result["report"]["chain_copies"]
+    assert [c["operation_index"] for c in copies] == [0, 1, 1]
+    assert [c["source_chain_index"] for c in copies] == [0, 0, 1]
+    assert [c["output_chain_id"] for c in copies] == ["A", "B", "C"]
+    selected = np.flatnonzero(source.topology.atoms.chain_index == 0)
+    expected = np.concatenate(
+        [xyz[rows][:, selected], xyz[rows] @ operation["rotations"][1].T + [1, 2, 3]],
+        axis=1,
+    )
+    np.testing.assert_allclose(
+        puw.get_value(out.structures.coordinates, to_unit="nm"), expected
+    )
+    np.testing.assert_array_equal(
+        out.structures.occupancy,
+        source.structures.occupancy[rows][:, [*selected, 0, 1, 2, 3]],
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(source.structures.coordinates, to_unit="nm"), xyz
+    )
+    for copy in copies:
+        src, dst = copy["atom_correspondence"].T
+        np.testing.assert_array_equal(
+            src,
+            np.flatnonzero(
+                source.topology.atoms.chain_index == copy["source_chain_index"]
+            ),
         )
+        np.testing.assert_array_equal(
+            dst,
+            np.flatnonzero(
+                out.topology.atoms.chain_index == copy["output_chain_index"]
+            ),
+        )
+        np.testing.assert_array_equal(
+            dst, np.arange(len(src)) if not copy["operation_index"] else src + 2
+        )
+    saved = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+        0
+    ]["outputs"]
+    assert saved["assembly_selection"]["chain_indices"] == [0, 1]
+    assert [
+        op["source_chain_indices"] for op in saved["bioassembly"]["operations"]
+    ] == [[0], [1, 0]]
 
 
 def test_report_uses_chain_indices_for_interleaved_atoms_with_repeated_labels(molsys):
@@ -271,7 +337,10 @@ def test_assembly_moves_alternate_observations_before_resolution(molsys, label, 
     )
 
 
-def test_alternate_observations_counted_per_structure_and_copy(molsys, tmp_path):
+@pytest.mark.parametrize("chains, count", [([1], 8), ([[0], [1]], 4)])
+def test_alternate_observations_counted_per_structure_and_copy(
+    molsys, tmp_path, chains, count
+):
     recorda = pytest.importorskip("recorda")
     molsys.structures.alternate_location = [
         {},
@@ -286,11 +355,14 @@ def test_alternate_observations_counted_per_structure_and_copy(molsys, tmp_path)
     with recorda.session("assembly", path=tmp_path / "events"):
         _, view = msm.build.make_bioassembly(
             molsys,
-            bioassembly=_operation([1]),
+            bioassembly=_operation(chains),
             structure_indices=[2, 0, 2],
             return_recorda=True,
         )
     operation = recorda.inspect_operation(
         tmp_path / "events", view.operation_id
     ).operations[0]
-    assert operation["outputs"]["bioassembly"]["n_transformed_alternate_positions"] == 8
+    assert (
+        operation["outputs"]["bioassembly"]["n_transformed_alternate_positions"]
+        == count
+    )

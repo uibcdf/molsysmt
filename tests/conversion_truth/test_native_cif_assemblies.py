@@ -72,6 +72,37 @@ def test_native_assembly_scope_order_and_units(pair, target, tmp_path):
     assert msm.get(filename, n_bioassemblies=True) == 2
 
 
+@pytest.mark.parametrize("target", sorted(CIF_FORMS))
+def test_construct_from_file_with_scoped_operators(pair, target, tmp_path):
+    path = tmp_path / ("assembly." + target[5:])
+    msm.convert(pair, to_form=path)
+    result = msm.build.make_bioassembly(
+        path, bioassembly="7", structure_indices=[1, 0, 1], return_report=True
+    )
+    out = result["molecular_system"]
+    copies = result["report"]["chain_copies"]
+    assert [c["source_chain_id"] for c in copies] == ["K", "K", "Z", "Z"]
+    assert [c["operation_index"] for c in copies] == [0, 1, 1, 2]
+    xyz = puw.get_value(pair.structures.coordinates, to_unit="nm")[[1, 0, 1]]
+    expected = np.concatenate(
+        [
+            xyz[:, :3],
+            xyz[:, :, [1, 0, 2]] * [-1, 1, 1] + [1, -2, 3],
+            xyz[:, 3:] + [4, 5, 6],
+        ],
+        axis=1,
+    )
+    np.testing.assert_allclose(
+        puw.get_value(out.structures.coordinates, to_unit="nm"), expected, atol=1e-13
+    )
+    assert out.get(n_bonds=True) == 8
+    assert out.structures.structure_id.tolist() == ["52", "017", "52"]
+    for c, start, source_start in zip(copies, [0, 3, 6, 9], [0, 0, 3, 3], strict=True):
+        np.testing.assert_array_equal(
+            c["atom_correspondence"], [[source_start + i, start + i] for i in range(3)]
+        )
+
+
 def test_exported_operations_are_consumable_as_gemmi_assemblies(pair, tmp_path):
     gemmi = pytest.importorskip("gemmi")
     path = tmp_path / "independent.cif"

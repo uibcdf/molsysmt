@@ -134,7 +134,7 @@ def test_interleaved_parents_ranges_products_and_duplicates_remain_separate(
     assert operations["2"]["chain_indices"] == [chain_ids.index("B")]
 
 
-def test_different_chain_scopes_persist_and_builder_refuses_them(
+def test_different_chain_scopes_persist_and_build_in_source_order(
     public_container, tmp_path
 ):
     source = msm.convert(
@@ -165,8 +165,28 @@ def test_different_chain_scopes_persist_and_builder_refuses_them(
     )
     for item in (source, restored):
         assert msm.get(item, bioassembly=True)["1"]["chain_indices"] == expected
-        with pytest.raises(NotImplementedError):
-            msm.build.make_bioassembly(item, bioassembly="1", structure_indices=0)
+        result = msm.build.make_bioassembly(
+            item, bioassembly="1", structure_indices=0, return_report=True
+        )
+        out = result["molecular_system"]
+        copies = result["report"]["chain_copies"]
+        assert [c["operation_index"] for c in copies] == [0, 1, 2, 2, 3]
+        xyz = puw.get_value(item.structures.coordinates, to_unit="nm")[0]
+        selected = np.flatnonzero(item.topology.atoms.chain_index == a)
+        both = np.flatnonzero(item.topology.atoms.chain_index.isin([a, b]))
+        rotated = xyz[both][:, [1, 0, 2]] * [-1, 1, 1] + [0, 2, 0]
+        expected_xyz = np.vstack(
+            [xyz[selected], xyz[selected] + [1, 0, 0], rotated, xyz[selected]]
+        )
+        np.testing.assert_allclose(
+            puw.get_value(out.structures.coordinates, to_unit="nm")[0],
+            expected_xyz,
+            atol=1e-13,
+        )
+        np.testing.assert_array_equal(
+            np.sort(np.concatenate([c["atom_correspondence"][:, 1] for c in copies])),
+            np.arange(len(expected_xyz)),
+        )
 
 
 @pytest.mark.parametrize("expression", ["(1)(2)(3)", "()", "(1)()", "", "(2-1)"])
