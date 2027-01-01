@@ -9,6 +9,45 @@ The maintainer paused the editorial walkthrough and final MolSysViewer
 agreement. Retain the 0.26.0 source baseline and the exact tutorial
 position below. The complete suite belongs at the end of the plan.
 
+#### Third engineering pass
+
+The [next ten checks](pending_proposals/release_1_0_execution_plan.md#third-engineering-pass-on-31-december)
+have development evidence on Linux and Python 3.14.10. The starting
+revision was `a6512be39`. Forgejo showed 108 open issues and no open
+pull request during the final check. The evidence below extends #771
+and #29. Both issues have wider acceptance criteria.
+
+| Check | Outcome and replay |
+| --- | --- |
+| 1. Regular ensembles | `6c516efa0` extracts one inventory after proving equality. On the 38 models of 1L2Y the two warm reads gave medians of 472.1 ms with the ordinary reader and 771.5 ms with explicit block selection, previously 2,753.8 and 2,985.6 ms. See the [benchmark and digest](pending_proposals/native_cif_and_binarycif.md#regular-ensembles-and-biological-assemblies-on-31-december-2026). |
+| 2. Assembly export | `beede69e0` retains chain scopes, operation order and units in the four file forms. [Gemmi read two assemblies](../tests/conversion_truth/test_native_cif_assemblies.py) and reproduced a rotated and translated point. |
+| 3. Operator integrity | The [generator tests](../tests/form/mmcif_PdbxContainers_DataContainer/test_bioassembly_generators.py) cover repeated references, invalid expressions, ambiguous IDs and nonfinite transforms. Different chain scopes survive storage. Building copies with those scopes remains unsupported. |
+| 4–5. Modeller iteration | `2c0b5c332` provides [inventory batches and snapshots](../tests/form/openmm_Modeller/test_pose_access.py). Repeated structure zero reads the original positions across an intervening edit. |
+| 6. Pose edits | Modeller and PDBFixer share validation of finite lengths, distinct destinations and atom counts. The [worked edit](../docs/content/user/cookbook/copying_disk_systems.md) moved atoms 2 and 0 by 0.01 nm along x and left atom 1 fixed. |
+| 7–8. Hierarchy and availability | `675c52484` derives labels on the full OpenMM inventory before gathering requested occurrences. [Individual and joint reads](../tests/form/test_openmm_inventory_projections.py) preserve absent chain names on Topology, Modeller, Simulation and PDBFixer. |
+| 9. Grouped requests | Iterator chunks match repeated positions on six axes. The four higher axes returned nucleotide counts of 1, 2 and 1. Atom bond counts stay aggregate when queried with component labels. |
+| 10. Graph and provenance | With inference disabled, the edge-free water has three components and one H1 at component 1. With inference enabled, both bonds are inferred and one survives the selected pair. [Recorda](recorda_provenance.md#reading-pdb-and-mol2-projections) also reports two declared and one retained edge for the [PSF control](../tests/form/file_psf/test_contract.py). |
+
+The pytest-receptor selections overlap. The broad CIF selection passed
+1,386 cases. OpenMM, PDBFixer and the basic query and iteration tests
+passed 2,900. Follow-ups passed 271 provider and conversion checks,
+81 developer controls and five doctests. The final 600 passed with
+two warnings concerning off-axis structural data and a dummy CRYST1
+cell. This last selection includes mixed missing fields, a live
+integrator, the PSF subset, the CIF ensemble and the assembly writer.
+Five edited notebooks passed schema validation. The OpenMM adapter
+signature check records six keyword-only additions with preserved
+positional calls and defaults.
+
+The [access audit](conversion_execution.md#comparing-conversion-and-access-coverage)
+now finds 4,067 declared reads, none unreachable by static analysis.
+Review the remaining 50 unadvertised getters and 245 partial levels
+against examples before changing availability. The 18 outstanding
+conversion directions retain their earlier dispositions. Keep the
+current CIF provider while extending the Rust path and checking it
+against independent readers. Preserve the 0.26.0 baseline, paused
+editorial review and joint agreement under #49.
+
 #### Second engineering pass
 
 The [ten follow-up checks](pending_proposals/release_1_0_execution_plan.md#second-engineering-pass-on-31-december)

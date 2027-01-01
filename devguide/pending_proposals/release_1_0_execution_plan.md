@@ -82,6 +82,23 @@ Record progress in the [execution status](../release_1_0_status.md#resume-from-h
 Recheck incoming issues and pull requests between blocks. Reserve the
 complete suite for the end of the plan and wait for explicit resumption of #49.
 
+### Third engineering pass on 31 December
+
+The [development results](../release_1_0_status.md#third-engineering-pass)
+extend the CIF work under #771 and exercise the resident providers under
+#29. Keep the editorial and joint release checkpoints on hold.
+
+1. Prove repeated model inventories equal before reusing an extraction in CIF and BinaryCIF.
+2. Write retained biological assembly operations and chain scopes in the four coordinate file forms.
+3. Reject ambiguous or incomplete operator references and check transformation order independently.
+4. Iterate over selected OpenMM Modeller inventory rows in occurrence order.
+5. Capture a repeatable Modeller structure snapshot independent of later edits.
+6. Validate coordinate replacements and their provenance for Modeller and PDBFixer.
+7. Derive the OpenMM hierarchy on the full source before selecting labels.
+8. Align the four providers' field declarations with actual delivery, including missing chain names.
+9. Check grouped reads and iterator chunks against single fields and per-occurrence nucleotide counts.
+10. Respect explicit bond inference choices on both native targets and record source and retained counts.
+
 ### Second engineering pass on 31 December
 
 See the [measured outcomes](../release_1_0_status.md#second-engineering-pass).
