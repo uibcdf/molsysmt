@@ -70,7 +70,9 @@ system first. The source files are read-only through {func}`molsysmt.basic.set`.
 
 A native MolSys can supply a new CIF or BinaryCIF file, optionally compressed
 with gzip. This coordinate exchange profile supports a shared inventory,
-one chemical state and typed covalent connections. A named dataset such
+one chemical state, typed covalent connections and biological assembly
+operations. Each operation identifies its source chains by label asymmetry
+ID. Selecting atoms retains only operations whose chains remain present. A named dataset such
 as H5MSM can retain native annotations that this profile omits. Check
 the conversion report before using an exported copy.
 

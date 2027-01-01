@@ -744,7 +744,26 @@ PDBx inventory for the two Rust document writers with optional gzip. It
 writes new files, never edits imported documents. Preserve primary sites,
 the first model's atom IDs, representable ordered model labels, one
 conventional cell and explicit covalent connections with supported orders.
-Generate distinct site IDs for the later models. A peptide component
+Generate distinct site IDs for the later models.
+
+The [regular ensemble reader](../molsysmt/form/mmcif_PdbxContainers_DataContainer/_repeated_models.py)
+can extract the first inventory once. Require consecutive models in
+numeric order, matching chain and molecule references, identical local
+group and component axes, matching isotope and state assignments and
+an identical rebased graph with all metadata. Use independent model
+extraction for alternatives, differences or an inconclusive comparison.
+Both routes record the source model-to-state map before selection.
+
+The [assembly checks](../tests/conversion_truth/test_native_cif_assemblies.py)
+exercise both shared and per-operation chain sets. Store one operator per
+occurrence, with label asymmetry IDs and translations in angstroms.
+H5MSM and CIF share validation of the native operations. Author details
+and original symbolic expressions cannot be recovered from native affine
+maps. Preserve operator order, multiplicity and chain membership. Refuse
+ambiguous references, duplicate operator IDs and partial expressions.
+Gemmi independently applies a rotation and translation from the text output.
+
+A peptide component
 declaration does not establish handedness. Use `get_missing_bonds=False`
 to read just the declarations. The [four-route
 checks](../tests/conversion_truth/test_native_cif_export.py) cover strict

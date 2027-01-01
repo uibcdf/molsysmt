@@ -516,6 +516,11 @@ On fallback after an optional engine error, the record identifies the
 error type. Detailed declaration diagnostics and original bond indices
 remain in chemical-state preparation history.
 
+On a native CIF or BinaryCIF export, `cif_writer` counts the selected
+assemblies and operations alongside sites, structures and covalent
+connections. Inspect `omitted_fields` before using the exchange copy.
+The writer records counts and leaves the affine transforms in the file.
+
 For an aligned ensemble from CIF or BinaryCIF, `cif_model_chemistry`
 identifies the structure-to-state association in numeric model order
 before output selection. The leg's adapter indices describe the

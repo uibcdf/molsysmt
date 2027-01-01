@@ -54,7 +54,9 @@ def _model_container(item, source_rows):
             generators = [
                 row
                 for row in category.data
-                if chains.issuperset(row[chain_list].split(","))
+                if chains.issuperset(
+                    name.strip() for name in row[chain_list].split(",")
+                )
             ]
             if not generators:
                 continue

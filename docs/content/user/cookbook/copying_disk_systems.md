@@ -278,6 +278,12 @@ For selected AMBER `.inpcrd` coordinates, use
 `msm.convert(source, to_form='molsysmt.Structures', selection=[2, 0, 2])`.
 The OpenMM `AmberInpcrdFile` route requires the complete source record.
 
+To exchange a biological assembly without expanding the coordinates,
+write a new CIF or BinaryCIF from a MolSys. Check
+`msm.get(path, bioassembly=True)` after reopening. Match each operator
+to its selected chain IDs, even when several chains share an author name.
+Recorda reports the numbers of assemblies and operations written.
+
 For the second data block of a local CIF or BinaryCIF file, with or without gzip, use
 `msm.convert(source, to_form="molsysmt.Structures", cif_block_index=1,
 selection='atom_name == "CA"', structure_indices=[0])`. The atom query and

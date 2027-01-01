@@ -176,3 +176,63 @@ def test_uninterpreted_generator_cannot_return_a_partial_assembly(
     container = _container(public_container, [["1", "A", "1"], ["1", "A", expression]])
     with pytest.raises(FormatError, match="operation expression"):
         msm.convert(container, to_form="molsysmt.MolSys")
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "(1",
+        "1)",
+        "(1)garbage",
+        "(1)(2)!",
+        "1,,2",
+        "0",
+        "(1-10000000000)",
+        "(1-3)(9)",
+        "(1,)",
+        "(1,2-1)",
+    ],
+)
+def test_broken_expression_never_returns_a_partial_operation(
+    public_container, expression
+):
+    from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_metadata import (
+        read_bioassembly,
+    )
+
+    item = _container(public_container, [["1", "A", expression]])
+    with pytest.raises(FormatError, match="operation expression"):
+        read_bioassembly(item, ["A"])
+
+
+def test_spaced_factors_keep_order_and_asymmetric_rotations(public_container):
+    from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_metadata import (
+        read_bioassembly,
+    )
+
+    item = _container(public_container, [["1", "B, A", "( 2, 3 ) (1-2)"]])
+    assembly = read_bioassembly(item, ["A", "B"])["1"]
+    assert assembly["chain_indices"] == [1, 0]
+    np.testing.assert_allclose(
+        _translations(assembly), [[1, 0, 0], [2, 0, 0], [0, 2, 0], [0, 3, 0]]
+    )
+
+
+@pytest.mark.parametrize("bad", ["absent", "duplicate", "nonfinite", "unknown_chain"])
+def test_generator_requires_an_unambiguous_finite_transform(public_container, bad):
+    from molsysmt.form.mmcif_PdbxContainers_DataContainer._structure_metadata import (
+        read_bioassembly,
+    )
+
+    item = _container(
+        public_container, [["1", "Z" if bad == "unknown_chain" else "A", "1"]]
+    )
+    operators = item.getObj("pdbx_struct_oper_list")
+    if bad == "absent":
+        item.remove("pdbx_struct_oper_list")
+    if bad == "duplicate":
+        operators.setValue("1", "id", 1)
+    if bad == "nonfinite":
+        operators.setValue("nan", "matrix[3][1]", 0)
+    with pytest.raises(FormatError, match="assembly"):
+        read_bioassembly(item, ["A"])

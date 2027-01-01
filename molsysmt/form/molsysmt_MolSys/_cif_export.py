@@ -277,6 +277,97 @@ def _inventory(item, target):
     return sites, tables
 
 
+def _assembly_tables(item, target):
+    """Emit ordered, explicit operations on the selected label asymmetries."""
+    from molsysmt.native._bioassembly import prepare_bioassembly
+
+    try:
+        prepared = prepare_bioassembly(item.structures.bioassembly)
+    except (TypeError, ValueError, OverflowError) as error:
+        _refuse(target, "bioassembly", str(error))
+    definitions, generators, operators = [], [], []
+    if prepared:
+        present = set(item.topology.atoms["chain_index"].unique())
+        labels = item.topology.chains["chain_id"].tolist()
+        for key, scope, indices, offsets, rotations, translations in prepared:
+            key = _label(key, target, "bioassembly")
+            if not len(rotations):
+                _refuse(target, "bioassembly", "An assembly requires an operation.")
+            # Supply the dictionary fields used by independent readers. The
+            # native operations carry no author attribution or oligomer count.
+            definitions.append((key, None, None, None, None))
+            # A separate ID per operation preserves order and repeated copies.
+            for i, (matrix, vector) in enumerate(
+                zip(rotations, translations, strict=True)
+            ):
+                j = i if scope == "per_operation" else 0
+                selected = indices[offsets[j] : offsets[j + 1]]
+                if not len(selected) or not present.issuperset(selected):
+                    _refuse(
+                        target,
+                        "bioassembly",
+                        "Assembly chains must occur in the selected inventory.",
+                    )
+                chain_ids = [_label(labels[c], target, "chain_id") for c in selected]
+                if any("," in c or any(ch.isspace() for ch in c) for c in chain_ids):
+                    _refuse(
+                        target,
+                        "bioassembly",
+                        "Ambiguous or absent label asymmetry in assembly.",
+                    )
+                identifier = str(len(operators) + 1)
+                generators.append((key, identifier, ",".join(chain_ids)))
+                with np.errstate(over="ignore"):
+                    angstroms = vector * 10.0
+                if not np.isfinite(angstroms).all():
+                    _refuse(
+                        target,
+                        "bioassembly",
+                        "Assembly translation exceeds the coordinate range.",
+                    )
+                operators.append(
+                    (
+                        identifier,
+                        None,
+                        None,
+                        None,
+                        *map(float, matrix.ravel()),
+                        *map(float, angstroms),
+                    )
+                )
+
+    return [
+        (
+            "pdbx_struct_assembly",
+            [
+                "id",
+                "details",
+                "method_details",
+                "oligomeric_details",
+                "oligomeric_count",
+            ],
+            definitions,
+        ),
+        (
+            "pdbx_struct_assembly_gen",
+            ["assembly_id", "oper_expression", "asym_id_list"],
+            generators,
+        ),
+        (
+            "pdbx_struct_oper_list",
+            [
+                "id",
+                "type",
+                "name",
+                "symmetry_operation",
+                *(f"matrix[{i}][{j}]" for i in (1, 2, 3) for j in (1, 2, 3)),
+                *(f"vector[{i}]" for i in (1, 2, 3)),
+            ],
+            operators,
+        ),
+    ]
+
+
 def _connections(state, sites, target):
     keys = ["id", "conn_type_id"]
     for side in (1, 2):
@@ -361,7 +452,6 @@ def _losses(item):
     for field in (
         "time",
         "velocities",
-        "bioassembly",
         "temperature",
         "potential_energy",
         "kinetic_energy",
@@ -512,6 +602,8 @@ def write_file(item, output_filename, target, atom_indices, structure_indices):
     tables.append(("atom_site", fields, rows))
     connections = _connections(state, sites, target)
     tables.append(connections)
+    assemblies = _assembly_tables(item, target)
+    tables.extend(assemblies)
     binary = target.startswith("file:bcif")
     handler = (BinaryCifFileHandler if binary else CifFileHandler)(
         Path(output_filename)
@@ -531,6 +623,8 @@ def write_file(item, output_filename, target, atom_indices, structure_indices):
         n_structures=len(labels),
         n_sites=len(rows),
         n_connections=len(connections[2]),
+        n_assemblies=len(assemblies[0][2]),
+        n_assembly_operations=len(assemblies[2][2]),
         model_labels_regenerated=renumbered,
         omitted_fields=omitted,
     )

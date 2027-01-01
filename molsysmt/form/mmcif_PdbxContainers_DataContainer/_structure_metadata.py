@@ -1,5 +1,7 @@
 """Reading cell and assembly metadata from mmCIF category tables."""
 
+import re
+
 import numpy as np
 
 from molsysmt import pyunitwizard as puw
@@ -46,158 +48,124 @@ def read_cell(item):
     return box
 
 
+_CALLER = "molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys"
+
+
+def _operations(expression, operators, assembly_id):
+    """Resolve one list or two factors without ignoring unparsed text."""
+    expression = str(expression).strip()
+
+    def invalid():
+        raise FormatError(
+            reason=f"Invalid operation expression {expression!r} for assembly {assembly_id!r}.",
+            caller=_CALLER,
+        )
+
+    factors = re.fullmatch(r"\(([^()]+)\)(?:\s*\(([^()]+)\))?", expression)
+    if factors is None and ("(" in expression or ")" in expression):
+        invalid()
+    resolved = []
+    for factor in factors.groups() if factors else (expression,):
+        ids = []
+        if factor is not None:
+            for raw in factor.split(","):
+                token = raw.strip()
+                if token in operators:
+                    ids.append(token)
+                    continue
+                interval = re.fullmatch(r"([0-9]+)\s*-\s*([0-9]+)", token)
+                if not interval:
+                    invalid()
+                try:
+                    first, last = map(int, interval.groups())
+                except ValueError:
+                    invalid()
+                # Reject impossible intervals before materializing a range.
+                if last < first or last - first >= len(operators):
+                    invalid()
+                for number in range(first, last + 1):
+                    if str(number) not in operators:
+                        invalid()
+                    ids.append(str(number))
+        resolved.append(ids)
+    return resolved[0], resolved[1] if len(resolved) == 2 else []
+
+
+def _operators(item):
+    """Read the named matrix and translation fields in deposited units."""
+    table = item.getObj("pdbx_struct_oper_list")
+    fields = [
+        "id",
+        *(f"matrix[{i}][{j}]" for i in (1, 2, 3) for j in (1, 2, 3)),
+        *(f"vector[{i}]" for i in (1, 2, 3)),
+    ]
+    operators = {}
+    try:
+        columns = [table.getAttributeList().index(field) for field in fields]
+        for row in table:
+            key = str(row[columns[0]]).strip()
+            if key in {"", ".", "?"} or key in operators:
+                raise ValueError("Missing or duplicate operator ID.")
+            values = np.asarray([row[c] for c in columns[1:]], dtype=float)
+            if not np.isfinite(values).all():
+                raise ValueError("Nonfinite operator.")
+            operators[key] = (
+                puw.quantity(values[9:], unit="angstroms", standardized=True),
+                values[:9].reshape(3, 3),
+            )
+    except (IndexError, TypeError, ValueError, OverflowError) as error:
+        raise FormatError(
+            reason=f"Invalid CIF assembly operator table. {error}", caller=_CALLER
+        ) from error
+    return operators
+
+
 def read_bioassembly(item, chain_ids):
     """Build assembly operations on the given order of source chain IDs."""
+    if not item.exists("pdbx_struct_assembly_gen"):
+        return None
+    if not item.exists("pdbx_struct_oper_list"):
+        raise FormatError(reason="Missing CIF assembly operator table.", caller=_CALLER)
+    operators = _operators(item)
+    table = item.getObj("pdbx_struct_assembly_gen")
+    chain_positions = {str(cid): i for i, cid in enumerate(chain_ids)}
     bioassembly = {}
-
-    if item.exists("pdbx_struct_oper_list") and item.exists("pdbx_struct_assembly_gen"):
-        operators = {}
-
-        index_att = {
-            jj: ii
-            for ii, jj in enumerate(
-                item.getObj("pdbx_struct_oper_list").getAttributeList()
+    for record in table:
+        try:
+            key, chain_list, expression = (
+                record[table.getAttributeList().index(field)]
+                for field in ("assembly_id", "asym_id_list", "oper_expression")
             )
-        }
-        for record in item.getObj("pdbx_struct_oper_list"):
-            matrix = np.zeros([3, 3], dtype=float)
-            vector = np.zeros([3], dtype=float)
-            matrix[0, 0] = record[index_att["matrix[1][1]"]]
-            matrix[0, 1] = record[index_att["matrix[1][2]"]]
-            matrix[0, 2] = record[index_att["matrix[1][3]"]]
-            matrix[1, 0] = record[index_att["matrix[2][1]"]]
-            matrix[1, 1] = record[index_att["matrix[2][2]"]]
-            matrix[1, 2] = record[index_att["matrix[2][3]"]]
-            matrix[2, 0] = record[index_att["matrix[3][1]"]]
-            matrix[2, 1] = record[index_att["matrix[3][2]"]]
-            matrix[2, 2] = record[index_att["matrix[3][3]"]]
-            vector[0] = record[index_att["vector[1]"]]
-            vector[1] = record[index_att["vector[2]"]]
-            vector[2] = record[index_att["vector[3]"]]
-            vector = puw.quantity(vector, unit="angstroms", standardized=True)
-            operators[str(record[index_att["id"]])] = {
-                "matrix": matrix,
-                "vector": vector,
-            }
-
-        index_att = {
-            jj: ii
-            for ii, jj in enumerate(
-                item.getObj("pdbx_struct_assembly_gen").getAttributeList()
-            )
-        }
-        old_chain_id_to_chain_index = {jj: ii for ii, jj in enumerate(chain_ids)}
-        for record in item.getObj("pdbx_struct_assembly_gen"):
-            assembly_id = str(record[index_att["assembly_id"]])
-            aux = {"chain_indices": [], "rotations": [], "translations": []}
-            old_chain_ids = record[index_att["asym_id_list"]].split(",")
-            aux["chain_indices"] = [
-                old_chain_id_to_chain_index[ii] for ii in old_chain_ids
+            assembly_id = str(key).strip()
+            if assembly_id in {"", ".", "?"}:
+                raise ValueError("Missing assembly ID.")
+            chains = [
+                chain_positions[name.strip()] for name in str(chain_list).split(",")
             ]
-            operation_expression = record[index_att["oper_expression"]]
-            if isinstance(operation_expression, int):
-                operation_expression = str(operation_expression)
-            oper = []
-            oper2 = []
-            parenCount = operation_expression.count("(")
-            if parenCount == 0:
-                if "," in operation_expression:
-                    oper.extend(operation_expression.split(","))
-                else:
-                    oper.append(operation_expression)
-            if parenCount == 1:
-                oper.extend(_parse_operation_expression(operation_expression))
-            if parenCount == 2:
-                temp = operation_expression.find(")")
-                oper.extend(
-                    _parse_operation_expression(operation_expression[0 : temp + 1])
-                )
-                oper2.extend(
-                    _parse_operation_expression(operation_expression[temp + 1 :])
-                )
-            if (
-                not oper
-                or any(not factor for factor in oper)
-                or (parenCount == 2 and not oper2)
-            ):
-                raise FormatError(
-                    reason=(
-                        f"Unsupported or empty operation expression "
-                        f"{operation_expression!r} for assembly {assembly_id!r}."
-                    ),
-                    caller="molsysmt.form.mmcif_PdbxContainers_DataContainer.to_molsysmt_MolSys",
-                )
-            if len(oper2) == 0:
-                for ii in oper:
-                    aux["rotations"].append(operators[str(ii)]["matrix"])
-                    aux["translations"].append(operators[str(ii)]["vector"])
-            else:
-                for ii in oper:
-                    for jj in oper2:
-                        aux_trans, aux_rot = _compose_operation(
-                            operators[str(ii)]["vector"],
-                            operators[str(ii)]["matrix"],
-                            operators[str(jj)]["vector"],
-                            operators[str(jj)]["matrix"],
-                        )
-                        aux["rotations"].append(aux_rot)
-                        aux["translations"].append(aux_trans)
+        except (KeyError, IndexError, TypeError, ValueError) as error:
+            raise FormatError(
+                reason=f"Invalid CIF assembly generator. {error}", caller=_CALLER
+            ) from error
 
-            if assembly_id not in bioassembly:
-                bioassembly[assembly_id] = aux
-            else:
-                previous = bioassembly[assembly_id]
-                previous_chains = previous["chain_indices"]
-                if previous_chains and isinstance(previous_chains[0], list):
-                    previous_chains.extend(
-                        [list(aux["chain_indices"]) for _ in aux["rotations"]]
+        left, right = _operations(expression, operators, assembly_id)
+        assembly = bioassembly.setdefault(
+            assembly_id, {"chain_indices": [], "rotations": [], "translations": []}
+        )
+        for i in left:
+            for j in right or [None]:
+                translation, rotation = operators[i]
+                if j is not None:
+                    translation, rotation = _compose_operation(
+                        translation, rotation, *operators[j]
                     )
-                elif previous_chains != aux["chain_indices"]:
-                    previous["chain_indices"] = [
-                        list(previous_chains) for _ in previous["rotations"]
-                    ] + [list(aux["chain_indices"]) for _ in aux["rotations"]]
-                previous["rotations"].extend(aux["rotations"])
-                previous["translations"].extend(aux["translations"])
+                assembly["chain_indices"].append(chains.copy())
+                assembly["rotations"].append(rotation)
+                assembly["translations"].append(translation)
+    for assembly in bioassembly.values():
+        scopes = assembly["chain_indices"]
+        if all(scope == scopes[0] for scope in scopes):
+            assembly["chain_indices"] = scopes[0]
     return bioassembly or None
-
-
-def _parse_operation_expression(expression):
-    operations = []
-    stops = [",", "-", ")"]
-
-    currentOp = ""
-    i = 1
-
-    # Iterate over the operation expression
-    while i in range(1, len(expression) - 1):
-        pos = i
-
-        # Read an operation
-        while expression[pos] not in stops and pos < len(expression) - 1:
-            pos += 1
-        currentOp = expression[i:pos]
-
-        # Handle single operations
-        if expression[pos] != "-":
-            operations.append(currentOp)
-            i = pos
-
-        # Handle ranges
-        if expression[pos] == "-":
-            pos += 1
-            i = pos
-
-            # Read in the range's end value
-            while expression[pos] not in stops:
-                pos += 1
-            end = int(expression[i:pos])
-
-            # Add all the operations in [currentOp, end]
-            for val in range((int(currentOp)), end + 1):
-                operations.append(str(val))
-            i = pos
-        i += 1
-    return operations
 
 
 def _compose_operation(trans1, rot1, trans2, rot2):

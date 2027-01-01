@@ -234,3 +234,35 @@ Repeated reads were slower in the 38-model 1L2Y case. These measurements
 do not warrant changing the default. Profile the Python work per model,
 compare independent sources and readers, and check the remaining
 chemistry, memory and export cases before a change of provider.
+
+### Regular ensembles and biological assemblies on 31 December 2026
+
+The Python projection in `6c516efa0` checks the full repeated inventory,
+including atom assignments and locally rebased bond endpoints, before
+extracting one model. The [reader test](../../tests/form/mmcif_PdbxContainers_DataContainer/test_repeated_models.py)
+also runs independent extraction of all 38 models of 1L2Y. Both paths
+gave the same inventory SHA-256
+`742a677bc1f88d30bab4cfd621a0f39ada7d5025ba6631a130eb6e425b51f70e`.
+With the same extension and benchmark as above, the first reads took
+2,006.4 and 1,816.4 ms and the two warm reads had medians of 472.1 and
+771.5 ms for the provider and explicit Rust route respectively. Peaks
+before digest were 186.5 and 181.5 MiB. These measurements cover this
+regular layout. Keep the ordinary provider and the general model fallback.
+
+The [writer](../forms_and_conversions.md#native-cif-coordinate-export)
+exports effective assembly operations on all four file forms. Gemmi
+0.7.5 parsed the two assemblies in the text control and transformed
+(1, 2, 3) to (8, −19, 33) in angstroms for the second operation. The
+shared reader rejects incomplete products and unknown references.
+Independent readers and explicit source identities remain necessary.
+
+For an additional offline check, use Sabueso's prediction-confidence
+capture of AF-P52270-F1-model_v6.cif with SHA-256
+`5f33a9bc769eed6f07d4e775431d714137fbc7f5a0d1bfcf1609c79683d66c41`.
+With `get_missing_bonds=False`, ordinary and explicit block zero reads
+gave the same inventory digest `c7c9e46d720633f8` for 1,925 atoms and
+251 groups. After writing a CIF and a gzip BinaryCIF and reading each
+both ways, atom names, IDs and group names matched. Coordinates and B
+values agreed within 1e-12 in nm and square nm respectively. The input
+warning about local pLDDT belongs to the ModelCIF. The coordinate export
+retains the B values without the predictor's quality tables.
