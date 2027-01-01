@@ -11,11 +11,11 @@ have independent execution and access tests. Out of 228 external
 nonidentity directions, 171 have a native alternative. For 164 the
 direct route and both native legs have assigned cases.
 
-After the [OpenMM hierarchy and access controls](native_queries.md#selection-and-counts-on-foreign-inventories),
+After the [legacy H5MSM controls](forms_and_conversions.md#h5msm-inventory-cursors),
 `python -B devtools/scripts/audit_form_attributes.py --consolidation`
-counts 4,067 read declarations on 99 forms. Of these, 2,407 are direct,
+counts 4,070 read declarations on 99 forms. Of these, 2,410 are direct,
 153 derived and 1,507 through conversion alone. None is unreachable.
-Review 245 partial levels and 50 unadvertised getters separately.
+Review 245 partial levels and 47 unadvertised getters separately.
 There are 543 setter candidates and 56 inventory and 61 structure
 iterator candidates. These counts describe available paths. A numerical
 or identity check still needs an independent reference.

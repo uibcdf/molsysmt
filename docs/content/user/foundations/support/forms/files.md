@@ -17,7 +17,7 @@ for the format specifications.
 
 | Form Name | Extension | Description | Native Handler / Parser | Streaming Support |
 | :--- | :--- | :--- | :--- | :--- |
-| **`file:h5msm`** | `.h5msm` | Native HDF5 binary container | Modular reader or legacy `H5MSMFileHandler` | Structure chunks and selected inventory snapshots |
+| **`file:h5msm`** | `.h5msm` | Native HDF5 binary container | Modular reader or legacy `H5MSMFileHandler` | Structure chunks, selected inventory snapshots and stored legacy occupancy |
 
 ---
 

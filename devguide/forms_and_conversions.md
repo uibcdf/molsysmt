@@ -1255,6 +1255,15 @@ count shortcut. See [the native query contract](native_queries.md).
 
 ### H5MSM inventory cursors
 
+The [legacy observation controls](../tests/form/file_h5msm/test_legacy_unit_contract.py)
+exercise 0.3 and 0.4 paths and open handlers. Primary occupancy follows
+both axes in queries, structure batches and native Structures conversion.
+The source supplies its JSON assembly catalogue and count directly.
+The dense legacy alternate labels lack the site coordinates required for
+the sparse mapping. A path query rejects that representation explicitly.
+The handler advertises only fields it can deliver. Keep its lifetime
+under caller control.
+
 For a path or a borrowed legacy handler, `msm.Iterator` uses the shared
 inventory reader. It snapshots row-valued fields once and then applies
 the traversal window to those selected positions. Keep the original order,

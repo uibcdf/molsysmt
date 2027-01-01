@@ -1,10 +1,6 @@
-import numpy as np
-
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.h5msm_units import legacy_dataset_unit
 from molsysmt._private.indices import indices_iterator
-from molsysmt._private.variables import is_all
 from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST, _InventoryRows
 
 
@@ -57,13 +53,6 @@ class StructuresIterator:
             chunk=self.chunk,
         )
 
-        self._units = {
-            field: legacy_dataset_unit(molecular_system.file["structures"][field])
-            for field in self.arguments
-            if field in {"coordinates", "box", "time"}
-            and molecular_system.file["structures"][field].size
-        }
-
     def __iter__(self):
 
         return self
@@ -73,94 +62,40 @@ class StructuresIterator:
         indices = self._indices_iterator.__next__()
 
         if indices is not None:
-            f = self.molecular_system.file["structures"]
+            from . import get_structural_attributes
 
             for argument in self.arguments:
-                if argument == "coordinates":
-                    if is_all(self.atom_indices):
-                        coords = f["coordinates"][indices, :, :].astype("float64")
-                    else:
-                        # h5py only supports 1D fancy indexing per axis.
-                        # Load frames first (1D → valid), then slice atoms in numpy.
-                        coords = f["coordinates"][
-                            np.atleast_1d(np.array(indices)), :, :
-                        ].astype("float64")
-                        coords = coords[:, self.atom_indices, :]
-                    self._output_dictionary["coordinates"] = puw.quantity(
-                        coords, self._units["coordinates"]
+                if argument in {"coordinates", "occupancy", "alternate_location"}:
+                    getter = getattr(
+                        get_structural_attributes, f"get_{argument}_from_atom"
                     )
-
-                elif argument == "box":
-                    if not f["box"].size:
-                        self._output_dictionary["box"] = None
-                        continue
-                    if f.attrs["constant_box"]:
-                        box = f["box"][0, :, :].astype("float64")
-                        n = len(np.atleast_1d(indices))
-                        box = np.repeat(box[np.newaxis, :, :], n, axis=0)
-                    else:
-                        box = f["box"][indices, :, :].astype("float64")
-                    self._output_dictionary["box"] = puw.quantity(
-                        box, self._units["box"]
+                    value = getter(
+                        self.molecular_system,
+                        indices=self.atom_indices,
+                        structure_indices=indices,
+                        skip_digestion=True,
                     )
-
-                elif argument == "alternate_location":
-                    from .get_structural_attributes import (
-                        get_alternate_location_from_atom,
+                elif argument in {"box", "time", "structure_id"}:
+                    getter = getattr(
+                        get_structural_attributes, f"get_{argument}_from_system"
                     )
-
-                    self._output_dictionary[argument] = (
-                        get_alternate_location_from_atom(
-                            self.molecular_system,
-                            indices=self.atom_indices,
-                            structure_indices=indices,
-                            skip_digestion=True,
-                        )
+                    value = getter(
+                        self.molecular_system,
+                        structure_indices=indices,
+                        skip_digestion=True,
                     )
-
-                elif argument == "time":
-                    if f["time"].shape[0] == 0:
-                        self._output_dictionary["time"] = None
-                    elif f.attrs["constant_time_step"]:
-                        init_time = f["time"][0]
-                        time_step = f.attrs["time_step"]
-                        self._output_dictionary["time"] = puw.quantity(
-                            init_time
-                            + time_step
-                            * np.atleast_1d(np.array(indices, dtype="float64")),
-                            self._units["time"],
-                        )
-                    else:
-                        self._output_dictionary["time"] = puw.quantity(
-                            f["time"][indices].astype("float64"),
-                            self._units["time"],
-                        )
-
-                elif argument == "structure_id":
-                    if f["id"].shape[0] == 0:
-                        # The dataset exists but stores nothing, as with 'time' above:
-                        # reading it would index an empty dimension.
-                        self._output_dictionary["structure_id"] = None
-                    elif f.attrs["constant_id_step"]:
-                        init_id = f["id"][0]
-                        id_step = f.attrs["id_step"]
-                        self._output_dictionary["structure_id"] = (
-                            init_id + id_step * np.atleast_1d(np.array(indices))
-                        )
-                    else:
-                        self._output_dictionary["structure_id"] = f["id"][indices]
-
-            for field in self._units:
-                value = self._output_dictionary[field]
-                if value is not None:
-                    self._output_dictionary[field] = puw.standardize(value)
+                else:
+                    continue
+                if value is not None and argument in ("coordinates", "box", "time"):
+                    value = puw.standardize(value)
+                self._output_dictionary[argument] = value
 
             if self._output_type == "values":
                 output = list(self._output_dictionary.values())
                 if len(output) == 1:
                     output = output[0]
             elif self._output_type == "dictionary":
-                output = self._output_dictionary
+                output = self._output_dictionary.copy()
 
             return output
 

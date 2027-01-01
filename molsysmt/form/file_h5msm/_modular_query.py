@@ -240,6 +240,8 @@ class _LegacyQuery(_FileQuery):
             return False
         if include_none:
             return True
+        if attribute == "alternate_location":
+            return False
         if attribute in {"bioassembly", "n_bioassemblies"}:
             return "bioassembly" in self.file
         if attribute in _STRUCTURAL:

@@ -86,6 +86,9 @@ class Iterator:
       position even when conformer IDs repeat. Request coordinates for
       repeated atom positions. Each ``output_form="rdkit.Mol"`` block owns an
       independent graph and preserves conformer IDs.
+    - On a legacy H5MSM 0.3 or 0.4 path or handler, use
+      ``occupancy=True`` to read stored primary occupancy in the same
+      batches as coordinates. An absent series returns None.
     - Explicit structural fields on an OpenMM Context, Modeller or Simulation come
       from a snapshot taken when the iterator opens. Repeating structure
       zero selects that same instant. Opening a new iterator observes

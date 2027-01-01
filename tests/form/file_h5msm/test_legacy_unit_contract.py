@@ -203,3 +203,106 @@ def test_empty_structure_selection_preserves_atom_axis_units_and_series(
         assert result.topology.n_atoms == n_atoms
         assert result.chemical_states.n_atoms == n_atoms
         assert result.chemical_states.n_chemical_states == 1
+
+
+@pytest.mark.parametrize("version", ["0.3", "0.4"])
+def test_legacy_observation_delivery(legacy_file, version):
+    values = np.array([[0.0, np.nan], [0.25, 0.75]])
+    with h5py.File(legacy_file, "r+") as file:
+        file.attrs["version"] = version
+        file["structures"].create_dataset("occupancy", data=values)
+        file.create_dataset("bioassembly", data='{"1":{"chain_indices":[0]}}')
+    rows, atoms = [1, 0, 1], [1, 0, 1]
+    expected = values[rows][:, atoms]
+    args = dict(selection=atoms, structure_indices=rows)
+    with H5MSMFileHandler(legacy_file) as handler:
+        for source in (legacy_file, handler):
+            for field in ("occupancy", "bioassembly", "n_bioassemblies"):
+                assert msm.has_attribute(source, field)
+            assert msm.get(source, bioassembly=True, n_bioassemblies=True) == [
+                {"1": {"chain_indices": [0]}},
+                1,
+            ]
+            assert msm.get(source, occupancy=True, n_bioassemblies=True)[1] == 1
+            observed = msm.get(
+                source, element="atom", **args, occupancy=True, coordinates=True
+            )
+            np.testing.assert_equal(observed[0], expected)
+            assert observed[1].shape == (3, 3, 3)
+            box = msm.get(source, box=True, structure_indices=rows)
+            assert box.shape == (3, 3, 3)
+            empty = msm.get(
+                source,
+                element="atom",
+                selection=atoms,
+                structure_indices=[],
+                occupancy=True,
+            )
+            assert empty.shape == (0, 3)
+            batches = list(
+                msm.Iterator(
+                    source,
+                    **args,
+                    occupancy=True,
+                    coordinates=True,
+                    box=True,
+                    time=True,
+                    chunk=2,
+                    output_type="dictionary",
+                )
+            )
+            assert [batch["coordinates"].shape for batch in batches] == [
+                (2, 3, 3),
+                (1, 3, 3),
+            ]
+            np.testing.assert_equal(
+                np.concatenate([batch["occupancy"] for batch in batches]), expected
+            )
+            np.testing.assert_equal(
+                np.concatenate(
+                    [
+                        msm.pyunitwizard.get_value(batch["time"], to_unit="ps")
+                        for batch in batches
+                    ]
+                ),
+                [2.0, 1.0, 2.0],
+            )
+            converted = msm.convert(
+                source,
+                to_form="molsysmt.Structures",
+                selection=[1],
+                structure_indices=rows,
+            )
+            np.testing.assert_equal(converted.occupancy, values[rows, 1:2])
+        assert handler.file
+
+
+def test_legacy_absent_fields_and_unsupported_alternate_labels(legacy_file):
+    with H5MSMFileHandler(legacy_file) as handler:
+        for field in ("occupancy", "bioassembly", "n_bioassemblies"):
+            assert msm.has_attribute(handler, field, include_none=True)
+            assert not msm.has_attribute(handler, field)
+        assert msm.get(
+            handler, occupancy=True, bioassembly=True, n_bioassemblies=True
+        ) == [None, None, 0]
+    with h5py.File(legacy_file, "r+") as file:
+        file["structures"].create_dataset(
+            "alternate_location", data=[[b"A", b""], [b"B", b""]]
+        )
+    with H5MSMFileHandler(legacy_file) as handler:
+        for source in (legacy_file, handler):
+            assert not msm.has_attribute(source, "alternate_location")
+        with pytest.raises(
+            msm.NotWithThisFormError, match="alternate site observations"
+        ):
+            msm.get(legacy_file, alternate_location=True)
+        assert handler.file
+
+
+def test_legacy_wrong_occupancy_axis_fails_before_selection(legacy_file):
+    with h5py.File(legacy_file, "r+") as file:
+        file["structures"].create_dataset("occupancy", data=np.ones((2, 1)))
+    with H5MSMFileHandler(legacy_file) as handler:
+        for source in (legacy_file, handler):
+            with pytest.raises(FormatError, match="occupancy must match"):
+                msm.get(source, structure_indices=[0], occupancy=True)

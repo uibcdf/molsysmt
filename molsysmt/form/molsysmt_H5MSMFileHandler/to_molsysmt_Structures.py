@@ -133,6 +133,15 @@ def to_molsysmt_Structures(
     else:
         tmp_item.box = None
 
+    from .get_structural_attributes import get_occupancy_from_atom
+
+    tmp_item.occupancy = get_occupancy_from_atom(
+        item,
+        indices=atom_indices,
+        structure_indices=structure_indices,
+        skip_digestion=True,
+    )
+
     # B factor
     if "b_factor" in structures_ds and structures_ds["b_factor"].shape[0] > 0:
         b_factor_unit = legacy_dataset_unit(structures_ds["b_factor"])

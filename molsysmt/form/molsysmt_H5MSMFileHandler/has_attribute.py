@@ -34,7 +34,10 @@ def has_attribute(
     output = attributes[attribute]
 
     if not include_none:
+        if attribute in {"bioassembly", "n_bioassemblies"}:
+            return "bioassembly" in molecular_system.file
         if attribute in {
+            "occupancy",
             "velocities",
             "temperature",
             "potential_energy",

@@ -39,6 +39,19 @@ from .set import *  # noqa: E402, F403
 # isort: on
 
 
+def _can_get_without_conversion(item, element, fields, indices):
+    """Keep legacy assembly metadata on the open file during grouped reads."""
+    return (
+        element == "system"
+        and bool({"bioassembly", "n_bioassemblies"}.intersection(fields))
+        and all(
+            attributes.get(name, False)
+            and callable(globals().get(f"get_{name}_from_system"))
+            for name in fields
+        )
+    )
+
+
 @arg_digest(form=form_name)
 def get(
     item,

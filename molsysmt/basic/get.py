@@ -329,7 +329,9 @@ def get(
       order and repetitions, independently of stored structure IDs. Empty
       selections return ``[]`` and ``structure_indices=None`` returns ``None``.
       Bounds checks, explicit unit validation and deprecation warnings remain
-      active. Full H5MSM conversion loads the selected native domains.
+      active. Stored primary occupancies follow both selected axes.
+      Legacy assembly metadata is available directly on the source.
+      Dense alternate labels cannot supply individual site observations.
     - Sparse ``alternate_location`` mappings are keyed by integer atom indices
       in the source system. Atom selections filter these keys without renumbering
       them. The outer list follows ``structure_indices``, including repeated

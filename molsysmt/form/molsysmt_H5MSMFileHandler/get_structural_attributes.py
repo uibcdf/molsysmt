@@ -24,6 +24,8 @@ def _read_structure_rows(dataset, structure_indices):
 
     if is_all(structure_indices):
         return dataset[:]
+    if not len(structure_indices):
+        return np.empty((0, *dataset.shape[1:]), dtype=dataset.dtype)
     return np.asarray([dataset[int(index)] for index in structure_indices])
 
 
@@ -327,6 +329,8 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
+    if not item.file["structures"]["box"].size or structure_indices is None:
+        return None
     if item.file["structures"].attrs["constant_box"]:
         if is_all(structure_indices):
             n_structures = item.file["structures"].attrs["n_structures_written"]
@@ -337,10 +341,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
             output = item.file["structures"]["box"][0, :, :]
             output = np.repeat(output[np.newaxis, :, :], n_structures, axis=0)
     else:
-        if is_all(structure_indices):
-            output = item.file["structures"]["box"][:, :, :]
-        else:
-            output = item.file["structures"]["box"][structure_indices, :, :]
+        output = _read_structure_rows(item.file["structures"]["box"], structure_indices)
 
     output = puw.quantity(output, legacy_dataset_unit(item.file["structures"]["box"]))
 
@@ -732,7 +733,7 @@ def get_occupancy_from_atom(
     item, indices="all", structure_indices="all", skip_digestion=False
 ):
     """
-    Getting occupancy from atom in form molsysmt.H5MSMFileHandler.
+    Reading primary occupancy from selected legacy H5MSM rows.
 
 
     Parameters
@@ -748,37 +749,41 @@ def get_occupancy_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    numpy.ndarray or None
+        Dimensionless values of shape (n_structures, n_atoms) in request order.
+        Unknown values remain NaN. An absent series returns None.
+
+    Raises
+    ------
+    FormatError
+        The stored occupancy axes differ from the coordinate axes.
 
 
     .. versionadded:: 1.0.0
     """
-    if "occupancy" not in item.file["structures"]:
+    dataset = item.file["structures"].get("occupancy")
+    if dataset is None or not dataset.shape[0] or structure_indices is None:
         return None
+    if dataset.shape != item.file["structures"]["coordinates"].shape[:2]:
+        from molsysmt._private.smonitor import FormatError
 
-    if item.file["structures"]["occupancy"].shape[0] == 0:
-        return None
-
-    if is_all(structure_indices):
-        if is_all(indices):
-            output = item.file["structures"]["occupancy"][:, :].astype("float")
-        else:
-            output = item.file["structures"]["occupancy"][:, indices].astype("float")
+        raise FormatError(
+            reason="Legacy H5MSM occupancy must match the structure and atom axes.",
+            caller="molsysmt.get",
+        )
+    if is_all(indices):
+        columns = slice(None)
     else:
-        output = []
-        for ii in structure_indices:
-            if is_all(indices):
-                output.append(
-                    item.file["structures"]["occupancy"][ii, :].astype("float")
-                )
-            else:
-                output.append(
-                    item.file["structures"]["occupancy"][ii, indices].astype("float")
-                )
-        output = np.array(output)
-
-    return output
+        columns, restore = _h5py_atom_indices(indices)
+    if is_all(structure_indices):
+        values = dataset[:, columns]
+    else:
+        values = np.asarray([dataset[int(i), columns] for i in structure_indices])
+        if not len(values):
+            return np.empty((0, dataset.shape[1] if is_all(indices) else len(indices)))
+    if not is_all(indices):
+        values = values[:, restore]
+    return values.astype(float, copy=False)
 
 
 @arg_digest(form=form)
@@ -830,48 +835,26 @@ def get_alternate_location_from_atom(
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    None
+        An absent series returns None.
+
+    Raises
+    ------
+    NotWithThisFormError
+        Legacy atom labels lack the observations needed for alternate sites.
 
 
     .. versionadded:: 1.0.0
     """
-    if "alternate_location" not in item.file["structures"]:
+    dataset = item.file["structures"].get("alternate_location")
+    if dataset is None or not dataset.shape[0]:
         return None
-
-    if item.file["structures"]["alternate_location"].shape[0] == 0:
-        return None
-
-    if is_all(structure_indices):
-        if is_all(indices):
-            output = (
-                item.file["structures"]["alternate_location"][:, :]
-                .astype("str")
-                .tolist()
-            )
-        else:
-            output = (
-                item.file["structures"]["alternate_location"][:, indices]
-                .astype("str")
-                .tolist()
-            )
-    else:
-        output = []
-        for ii in structure_indices:
-            if is_all(indices):
-                output.append(
-                    item.file["structures"]["alternate_location"][ii, :]
-                    .astype("str")
-                    .tolist()
-                )
-            else:
-                output.append(
-                    item.file["structures"]["alternate_location"][ii, indices]
-                    .astype("str")
-                    .tolist()
-                )
-
-    return output
+    raise NotWithThisFormError(
+        caller="molsysmt.get",
+        form=form,
+        requested_attribute="alternate_location",
+        message="Legacy H5MSM stores labels without the alternate site observations required for this query.",
+    )
 
 
 @arg_digest(form=form)

@@ -69,6 +69,15 @@ validates bounds and does not rewrite the file. Stored structure IDs are separat
 labels. Use `[]` for an empty result or `None` to leave the structure axis unset.
 The legacy warning and unit checks remain active.
 
+If a legacy file contains primary occupancy, check its values with
+`msm.get(source, occupancy=True)` before converting to native Structures.
+Use `msm.Iterator(source, coordinates=True, occupancy=True, chunk=2)` to
+check the observations in small batches. The reader preserves zeros and
+NaN values. Legacy alternate labels alone lack the individual positions
+required for a sparse alternate-site query. Inspect a stored assembly
+catalogue with `msm.get(source, bioassembly=True, n_bioassemblies=True)`
+on the original file or open handler.
+
 After migration, inspect counts and selected dense fields directly:
 
 ```python
