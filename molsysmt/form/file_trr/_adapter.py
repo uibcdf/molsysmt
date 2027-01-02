@@ -8,6 +8,8 @@ from molsysmt.form._mdtraj_file import selected_structures
 from molsysmt.native.trr_file_handler import TrrFileHandler
 
 _ATTRIBUTES = {
+    "atom_index",
+    "structure_index",
     "n_atoms",
     "n_structures",
     "coordinates",

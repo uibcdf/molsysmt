@@ -23,6 +23,8 @@ _convert_to = {"molsysmt.Structures": "to_molsysmt_Structures"}
 _heavy_support = {"coordinates": True, "velocities": True, "box": True}
 
 _ATTRIBUTES = {
+    "atom_index",
+    "structure_index",
     "n_atoms",
     "n_structures",
     "coordinates",
@@ -46,7 +48,12 @@ def has_attribute(
     """Checking which attributes this H5MD trajectory provides."""
     if not attributes.get(attribute, False):
         return False
-    if include_none or attribute in {"n_atoms", "n_structures"}:
+    if include_none or attribute in {
+        "n_atoms",
+        "n_structures",
+        "atom_index",
+        "structure_index",
+    }:
         return True
     with H5mdFileHandler(molecular_system) as reader:
         return reader.has_field(attribute)

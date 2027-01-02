@@ -7,6 +7,9 @@ and the alchemical lambda value. MolSysMT reads the trajectory with its Rust
 codec. Pair the file with a topology in the same atom order when you need
 atom names, groups or chemistry.
 
+Use `atom_index` and `structure_index` to read positions in the trajectory.
+`structure_id` reports the stored step labels.
+
 ```python
 import molsysmt as msm
 

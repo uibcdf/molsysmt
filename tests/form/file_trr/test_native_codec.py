@@ -28,6 +28,12 @@ def test_native_trr_matches_mdtraj_and_composes_with_pdb(tmp_path):
     indices = [2, 0, 2]
     selected = [5, 1, 4]
     assert msm.get(path, element="atom", selection=[5, 1, 5], n_atoms=True) == 3
+    assert msm.get(path, element="atom", selection=[5, 1, 5], atom_index=True) == [
+        5,
+        1,
+        5,
+    ]
+    assert msm.get(path, structure_indices=indices, structure_index=True) == indices
     data = msm.convert(
         path,
         to_form="molsysmt.Structures",

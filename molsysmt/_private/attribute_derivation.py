@@ -12,9 +12,11 @@ DERIVED_ATTRIBUTE_DEPENDENCIES = {
 
 def can_derive_attribute(module, attribute_name, element):
     """Return whether a form can derive an attribute at the requested level."""
-    if element == "atom" and attribute_name == "n_atoms":
-        return module.attributes.get("n_atoms", False) and callable(
-            getattr(module, "get_n_atoms_from_system", None)
+    if element == "atom" and attribute_name in {"atom_index", "n_atoms"}:
+        return (
+            module.attributes.get(attribute_name, False)
+            and module.attributes.get("n_atoms", False)
+            and callable(getattr(module, "get_n_atoms_from_system", None))
         )
     if element != "system":
         return False
@@ -59,6 +61,21 @@ def derive_attribute(
     if not can_derive_attribute(module, attribute_name, element):
         return NOT_DERIVABLE
 
+    if attribute_name in {"atom_index", "structure_index"}:
+        from molsysmt._private.variables import is_all
+
+        positions = indices if attribute_name == "atom_index" else structure_indices
+        if positions is None:
+            return None
+        if not is_all(positions):
+            return list(positions)
+        count = (
+            module.get_n_atoms_from_system(item, skip_digestion=True)
+            if attribute_name == "atom_index"
+            else module.get_n_structures_from_system(item, skip_digestion=True)
+        )
+        return None if count is None else list(range(count))
+
     if attribute_name == "n_atoms":
         from molsysmt._private.variables import is_all
 
@@ -84,17 +101,6 @@ def derive_attribute(
 
     if attribute_name == "n_inner_bonds":
         return module.get_n_bonds_from_system(item, skip_digestion=True)
-
-    if attribute_name == "structure_index":
-        from molsysmt._private.variables import is_all
-
-        if structure_indices is None:
-            return None
-        if not is_all(structure_indices):
-            # The public boundary has already validated these source positions.
-            return list(structure_indices)
-        count = module.get_n_structures_from_system(item, skip_digestion=True)
-        return None if count is None else list(range(count))
 
     source_attribute = DERIVED_ATTRIBUTE_DEPENDENCIES[attribute_name]
     source_getter = getattr(module, f"get_{source_attribute}_from_system")

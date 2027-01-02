@@ -221,6 +221,11 @@ declares a system count and has no more specific atom getter. An empty
 selection has zero positions. Repeated positions count separately.
 The complete atom axis uses the provider's count. DCD source positions
 can label a native conversion without supplying stored structure IDs.
+For DCD and XTC paths and MDTraj readers, TRR and H5MD, the declared
+`atom_index` uses the same source axis. A request for all positions
+uses the count. Explicit selections return the validated indices,
+including repeats. The structure axis follows the same rule. The
+stored step label, when available, remains a separate field.
 
 For [MDTraj, OpenMM and MDAnalysis nucleotide counts and labels](../tests/form/test_provider_nucleotide_counts.py),
 compute entity membership before slicing the complete inventory.

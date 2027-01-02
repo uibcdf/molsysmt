@@ -25,6 +25,22 @@ def test_atom_counts_use_the_selected_axis(tmp_path, mdtraj_selection_ensemble, 
             assert msm.get(item, element="atom", n_atoms=True) == source.n_atoms
             assert msm.get(item, element="atom", selection=[], n_atoms=True) == 0
             assert msm.get(item, element="atom", selection=[2, 0, 2], n_atoms=True) == 3
+            assert msm.get(item, element="atom", atom_index=True) == list(
+                range(source.n_atoms)
+            )
+            assert msm.get(
+                item, element="atom", selection=[2, 0, 2], atom_index=True
+            ) == [2, 0, 2]
+            assert msm.get(item, structure_indices=[3, 0, 3], structure_index=True) == [
+                3,
+                0,
+                3,
+            ]
+            assert list(
+                msm.Iterator(
+                    item, element="atom", selection=[2, 0, 2], atom_index=True, chunk=2
+                )
+            ) == [[2, 0], [2]]
             count, xyz = msm.get(
                 item,
                 selection=[2, 0, 2],
@@ -139,7 +155,8 @@ def test_projected_system_query_reads_only_distinct_runs(
                 puw.get_value(result["time"], to_unit="ps"), source.time[rows]
             )
             assert result["structure_id"] == [str(i) for i in rows]
-            assert result["structure_index"] is result["box_lengths"] is None
+            assert result["structure_index"] == rows
+            assert result["box_lengths"] is None
         else:
             np.testing.assert_allclose(
                 puw.get_value(result["box_lengths"], to_unit="nm"),

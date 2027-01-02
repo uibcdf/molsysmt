@@ -2526,3 +2526,25 @@ On Linux/Python 3.14.10 the focused pytest-receptor selections passed
 527 coordinate and query tests. These selections overlap. Recheck
 the provider and ownership controls after changes in the selected-axis
 readers, capture policy or underlying metadata interpretation.
+
+## Trajectory positions on 1 January 2027
+
+The [position derivation](../../molsysmt/_private/attribute_derivation.py)
+uses validated selections or the declared source count. The earlier
+query for `atom_index` on the DCD, XTC and TRR paths and the two MDTraj
+readers returned None even with valid coordinate selections. These
+forms and H5MD now expose positions. MDTraj XTC, TRR and H5MD also
+declare `structure_index`. These fields require neither an ID nor a
+parent assignment. The [stream test](../../tests/form/test_mdtraj_coordinate_streams.py)
+checks repeated positions, empty selections, selected coordinate counts,
+the atom iterator and the borrowed cursor. The [TRR](../../tests/form/file_trr/test_native_codec.py)
+and [H5MD](../../tests/form/file_h5md/test_h5md.py) controls compare
+positions with the original selection and stored steps with provider
+observations. These reads have no independent Recorda boundary.
+Revisit if the source axis becomes variable or the query starts
+reconstructing identity.
+
+The Linux/Python 3.14.10 focused run passed 166 tests with three
+structural off-axis warnings. The [access inventory](../conversion_execution.md#comparing-conversion-and-access-coverage)
+counts these six new atom declarations as partial. The number of
+conversion directions and the available iterator factories are unchanged.

@@ -90,9 +90,10 @@ with md.open(str(msm.systems["rhodopsin"]["md_1u19.xtc"])) as reader:
     reader.seek(1)
     samples = msm.get(
         reader, structure_indices=[2, 0, 2], time=True, box=True,
-        structure_id=True, output_type="dictionary",
+        structure_index=True, structure_id=True, output_type="dictionary",
     )
     assert reader.tell() == 1
+    assert samples["structure_index"] == [2, 0, 2]
     assert samples["structure_id"] == ["20000", "0", "20000"]
     assert samples["box"].shape == (3, 3, 3)
     np.testing.assert_allclose(puw.get_value(samples["time"], to_unit="ps"), [40, 0, 40])

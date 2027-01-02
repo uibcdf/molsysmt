@@ -17,7 +17,9 @@ structures = msm.convert(
 ```
 
 The reader preserves the requested structure and atom order, including
-repeated indices. It projects positions and boxes in nm, sample times in ps
+repeated indices. Use `atom_index` and `structure_index` for source
+positions and `structure_id` for the stored steps. The reader projects
+positions and boxes in nm, sample times in ps
 and velocities in nm/ps if they align with the selected position samples.
 It can read fixed or structure-dependent boxes. It uses explicit units
 when supplied. For files declaring GROMACS as creator, the default units

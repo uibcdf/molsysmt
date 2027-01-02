@@ -11,14 +11,14 @@ have independent execution and access tests. Out of 228 external
 nonidentity directions, 171 have a native alternative. For 164 the
 direct route and both native legs have assigned cases.
 
-After the [reader checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reader-coverage-on-1-january-2027),
+After the [trajectory position checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#trajectory-positions-on-1-january-2027),
 `python -B devtools/scripts/audit_form_attributes.py --consolidation`
-counts 4,072 read declarations on 99 forms. Of these, 2,412 are direct,
-153 derived and 1,507 through conversion alone. None is unreachable.
-There are 247 partial field declarations and 45 unadvertised getter
-candidates. The two newly declared group counts cover the complete
-inventory and selected atoms, so both count as partial. A new route
-for a missing atom-level count can leave other levels partial.
+counts 4,081 read declarations on 99 forms. Of these, 2,412 are direct,
+181 derived and 1,488 through conversion alone. None is unreachable.
+There are 253 partial field declarations and 45 unadvertised getter
+candidates. The six new atom-position declarations are partial because
+these sources supply no parent inventory. The three new structure-position
+declarations cover their entire catalogued scope.
 There are 543 setter candidates and 56 inventory and 64 structure
 iterator candidates. These counts describe available paths. A numerical
 or identity check still needs an independent reference.

@@ -255,6 +255,10 @@ private session-owned copy; an explicit destination must differ from the source.
 These byte copies preserve original headers and do not require MDTraj to decode
 the payload. They do not validate a trajectory's contents.
 
+DCD, XTC, TRR and H5MD supply positional `atom_index` and
+`structure_index` fields. These positions follow the source axes.
+Use `structure_id` for stored step labels when available.
+
 For selected atoms or structures, convert DCD, XTC or TRR to
 `molsysmt.Structures` or H5MSM. To write a selected XTC, convert the native
 structures to a new trajectory path. TRR can write selections directly and
