@@ -2695,3 +2695,21 @@ route can retain integers. This distinction and other provider-specific
 fields preclude treating the two routes as interchangeable in general.
 The existing conversion record owns the selection. Repeat these checks
 when export label rules, provider graphs or retained atom axes change.
+
+## Selected MDTraj provider fields
+
+The [resident controls](../../tests/conversion_truth/test_resident_mdtraj_labels.py)
+compare provider copies with native projections. A retained nonblank
+segment ID has no native destination. A typed Double bond with no
+integer order loses its label on a round trip through MolSys. The
+preflight reports both losses and strict conversion stops before writing
+a destination. A matching order, aromaticity or the explicit amide
+convention can preserve the corresponding label.
+
+For native Topology, the report now checks charges only on retained
+atoms and bonds only when both endpoints survive. The [GRO controls](../../tests/form/file_gro/test_provider_selection_contract.py)
+check both companion orders. The H5MSM test protects a pre-existing
+file and the Recorda test reopens a failed request. The focused
+pytest-receptor run passed 174 checks including the convert doctest,
+with one legacy H5MSM warning. This is a partial audit of provider
+semantics. Repeat it when the inventory or native bond schema changes.

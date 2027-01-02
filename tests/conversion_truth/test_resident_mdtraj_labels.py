@@ -213,3 +213,84 @@ def test_trp_cage_projections_match_loaded_openmm_models(as_modeller, subset):
             atol=1e-6,
             rtol=0,
         )
+
+
+def _labelled_topology():
+    topology = md.Topology()
+    chain = topology.add_chain(chain_id="A")
+    for i, label in enumerate((md.Single, md.Double, md.Triple, md.Amide, md.Aromatic)):
+        group = topology.add_residue(
+            "LIG", chain, resSeq=i, segment_id="S1" if i == 0 else ""
+        )
+        left = topology.add_atom("C1", md.element.carbon, group, serial=2 * i)
+        right = topology.add_atom("C2", md.element.carbon, group, serial=2 * i + 1)
+        topology.add_bond(left, right, type=label, order=3 if i == 2 else None)
+    return topology
+
+
+@pytest.mark.parametrize("trajectory", [False, True])
+def test_selected_mdtraj_provider_labels(trajectory):
+    topology = _labelled_topology()
+    source = md.Trajectory(np.zeros((1, 10, 3)), topology) if trajectory else topology
+    for selection, expected in (
+        ([0], {"segment_id"}),
+        ([3, 2, 3], {"bond_type"}),
+        ([0, 1], {"segment_id", "bond_type"}),
+        ([2, 4, 5, 6, 7, 8, 9], set()),
+    ):
+        native, report = msm.convert(source, selection=selection, return_report=True)
+        assert {issue.attribute for issue in report.issues} == expected
+        assert {"source_metadata", "chemical_state"} <= set(report.audited_scopes)
+        assert not report.is_exhaustive
+        if expected:
+            with pytest.raises(msm.NotCompatibleConversionError):
+                msm.convert(source, selection=selection, strict=True)
+        else:
+            restored = msm.convert(native, to_form="mdtraj.Topology")
+            assert [(b.type, b.order) for b in restored.bonds] == [
+                (md.Triple, 3),
+                (md.Amide, None),
+                (md.Aromatic, None),
+            ]
+            msm.convert(source, selection=selection, strict=True)
+
+    copy = msm.convert(source, to_form="mdtraj.Topology", selection=[1, 0])
+    assert copy.residue(0).segment_id == "S1"
+    assert list(copy.bonds)[0].type == md.Single
+
+
+def test_mdtraj_topology_projection_checks_only_retained_chemistry():
+    source = _labelled_topology()
+    source.atom(9).formal_charge = 0
+    for selection, expected in (
+        ([], set()),
+        ([0], {"segment_id"}),
+        ([2, 4], set()),
+        ([9], {"formal_charge"}),
+        ([4, 5], {"bond_order", "bond_type", "bond_is_aromatic", "bonded_atom_pairs"}),
+    ):
+        _, report = msm.convert(
+            source, to_form="molsysmt.Topology", selection=selection, return_report=True
+        )
+        assert {issue.attribute for issue in report.issues} == expected
+
+
+def test_mdtraj_preflight_protects_existing_h5msm(tmp_path):
+    target = tmp_path / "existing.h5msm"
+    target.write_bytes(b"previous content")
+    with pytest.raises(msm.NotCompatibleConversionError):
+        msm.convert(_labelled_topology(), to_form=target, strict=True)
+    assert target.read_bytes() == b"previous content"
+
+
+def test_mdtraj_native_label_loss_reopens_in_recorda(tmp_path):
+    recorda = pytest.importorskip("recorda")
+    path = tmp_path / "projection.jsonl"
+    with recorda.session("projection", path=path) as session:
+        with pytest.raises(msm.NotCompatibleConversionError):
+            msm.convert(_labelled_topology(), selection=[0, 1], strict=True)
+    failure = recorda.inspect_operation(path, session.record.operations[0]["id"])
+    assert failure.status == "failed"
+    rejection = failure.operations[0]["outputs"]["rejection"]
+    assert rejection["reason"] == "strict_loss"
+    assert rejection["fields"] == ["bond_type", "segment_id"]

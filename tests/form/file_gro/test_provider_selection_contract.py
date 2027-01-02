@@ -478,6 +478,7 @@ def test_mdt_gro_native_inventory_aligns_with_coordinates(tmp_path, order, atoms
             "topology",
             "structures",
             "chemical_state",
+            "source_metadata",
         }
         retained = [0, 1, 2] if atoms == "all" else sorted(set(atoms))
         assert obj.topology.atoms.atom_id.tolist() == [
@@ -515,6 +516,21 @@ def test_mdt_gro_companion_must_match_even_outside_selection(tmp_path, reverse):
         ):
             msm.convert(items[::-1] if reverse else items, selection=[0, 2])
         assert reader._file.read() == SECOND
+
+
+def test_mdt_gro_companion_segment_is_checked_in_both_orders(tmp_path):
+    formats = pytest.importorskip("mdtraj.formats")
+    path = tmp_path / "source.gro"
+    path.write_text(GRO_TEXT)
+    with formats.GroTrajectoryFile(str(path)) as reader:
+        companion = reader.topology.copy()
+        companion.residue(0).segment_id = "S1"
+        for source in ([reader, companion], [companion, reader]):
+            _, report = msm.convert(source, return_report=True)
+            assert [issue.attribute for issue in report.issues] == ["segment_id"]
+            with pytest.raises(msm.NotCompatibleConversionError):
+                msm.convert(source, strict=True)
+            msm.convert(source, selection=[], strict=True)
 
 
 def test_mdt_gro_recorda_and_strict_projection(tmp_path):

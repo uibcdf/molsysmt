@@ -2781,6 +2781,17 @@ OpenMM GRO-to-MolSys conversion assembles topology and geometry before one
 native atom extraction, so selected coordinates follow native sorted source
 atom order. Structure ordering/repetitions retain matching periodic boxes.
 
+For MDTraj inventories, inspect segment IDs on groups containing a retained
+atom. Blank labels carry no segment identity. Native Topology omits the
+selected graph and formal charges, including explicit zero charges. Native
+MolSys retains the integer order separately from the provider label. A
+Single, Double or Triple label requires a matching order for reconstruction.
+The aromatic flag and the explicit amide convention preserve Aromatic and
+Amide without an integer order. Report a loss when the label cannot be
+recovered. Do not fill an absent order from the label. Apply the same check
+before writing H5MSM through MolSys and use the companion inventory if one
+accompanies a GRO reader.
+
 MDTraj PDB, GRO and HDF5 projections report the loss of a supplied
 inventory when targeting Structures. A selected bond contributes a loss
 only when both endpoints are retained. Topology targets report the

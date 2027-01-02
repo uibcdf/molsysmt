@@ -73,6 +73,12 @@ covers the provider graph, shared atom axis and strict loss preflight.
 Inspect `mdtraj_reader_preflight` on a reported conversion and
 `rejection` on a failed strict request. Recheck these records if
 the provider changes its graph or if a target gains a new domain.
+The [selected MDTraj field review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-mdtraj-provider-fields)
+extends this boundary to resident inventories and the native H5MSM
+intermediate. Reopening a strict rejection recovered `segment_id` and
+`bond_type` for the retained atoms. The preflight records field names and
+scopes without duplicating the topology. Repeat the check if either the
+provider labels or the native bond encoding changes.
 
 The [provider import check](pending_proposals/native_cif_and_binarycif.md#provider-import-precedence)
 and [MDTraj label comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#native-bridges-for-mdtraj-readers)

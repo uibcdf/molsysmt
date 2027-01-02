@@ -91,6 +91,12 @@ assert msm.get(topology, element="atom", atom_name=True) == msm.get(
 )
 ```
 
+If a companion MDTraj topology supplies segment IDs, use
+`msm.convert([reader, topology], return_report=True)` to check for
+loss before relying on the native inventory. The `segment_id` issue
+identifies a selected group with a nonblank segment label. Keep the
+provider topology to retain these labels.
+
 To keep both domains from an MDTraj GRO reader, convert the same
 selection to MolSys. The report covers the selected inventory and
 geometry. The topology and coordinate columns share the atom order.

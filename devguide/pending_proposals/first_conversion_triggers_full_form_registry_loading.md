@@ -516,3 +516,18 @@ PyTraj skips, 145 bridge cases and 294 graphics, chemistry, CIF and
 hierarchy cases. The selections overlap. The delivery check passed all
 99 adapters. Recheck the complete interval after changing adapter
 imports or native getter construction.
+
+## Independent 181L receipt
+
+MolSysViewer [published its development comparison](https://git.uibcdf.org/MolI/molsysviewer/src/commit/732744a0ae574fe48ed9f135629ef0972c0227a3/devguide/performance/startup_palettes_20270102.md#molsysmt-form-lookup)
+for #833. Three pairs compared MolSysMT b830cb9c6 and 9735a8e5e
+with the same native member and MolSysViewer source. The interval
+starts after loading 181L and selecting benzene. Median detection fell
+from 275.90 to 4.07 ms. Reading all 1,441 names took 2.25 and 2.77 ms.
+The combined medians were 282.22 and 6.93 ms. The two versions
+returned identical names and coordinates.
+
+The shared receipt manifest matched the published digest
+`43d6913aaba98a8c37f6e67f3324851c0bfc70e48f2795ca59e7f42c00528010`.
+All files passed verification and `verify_form.py.txt` reproduced
+`summary_form.json` byte for byte. These timings cover loaded views.

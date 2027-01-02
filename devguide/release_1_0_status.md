@@ -2,6 +2,16 @@
 
 ## Resume from here
 
+### Selected MDTraj provider fields on 2 January 2027
+
+The [projection review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-mdtraj-provider-fields)
+now covers segment IDs, retained bonds and formal charges. The 174
+focused checks passed. The [independent MolSysViewer receipt](pending_proposals/first_conversion_triggers_full_form_registry_loading.md#independent-181l-receipt)
+confirms the reduced interval through the first query. Continue #29 with
+other provider fields and intermediate representations. Refresh the
+editable metadata before qualification. Editorial review and release
+pairing remain paused.
+
 ### Provider imports and native alternatives on 2 January 2027
 
 The [ten milestones](pending_proposals/release_1_0_execution_plan.md#provider-imports-and-native-alternatives-on-2-january-2027)

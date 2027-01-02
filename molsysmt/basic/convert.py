@@ -1527,6 +1527,12 @@ def convert(
       conversion rejects it. On GRO, the reader graph has partial coverage
       and unknown bond provenance. An explicit MDTraj topology can accompany
       the reader in either order when their atom labels match.
+    - For MDTraj inventories, the report flags nonblank segment IDs on
+      retained groups. Native Topology omits retained bonds and formal
+      charges. MolSys keeps the supplied integer order and reports a bond
+      label that cannot be recovered from the native fields. For example,
+      a Double label alone does not supply an integer order. Strict mode
+      rejects these losses before conversion.
     - Reports classify semantics only within their ``audited_scopes``. Inspect
       ``is_exhaustive`` before treating an ``equivalent`` outcome as a claim
       about the complete represented source state. Strict lossy conversions

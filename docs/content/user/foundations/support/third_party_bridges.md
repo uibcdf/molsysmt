@@ -17,7 +17,7 @@ Comprehensive matrix of third-party packages bridged by MolSysMT, their target o
 
 | Library | Primary Data Objects | Bridge Capabilities | Dependency Tier |
 | :--- | :--- | :--- | :--- |
-| **MDTraj** | `mdtraj.Trajectory`, `mdtraj.Topology` | Inventory and coordinate iteration, serial edits, trajectory slicing, coordinate, time and cell edits, selection translation and file readers. See {ref}`the resident example <cookbook-resident-mdtraj>`. | Soft Dependency |
+| **MDTraj** | `mdtraj.Trajectory`, `mdtraj.Topology` | Inventory and coordinate iteration, serial edits, trajectory slicing, coordinate, time and cell edits, selection translation and file readers. Segment labels belong to the provider topology. Check the conversion report before projecting them onto a native inventory. See {ref}`the resident example <cookbook-resident-mdtraj>`. | Soft Dependency |
 | **OpenMM** | `openmm.Topology`, `openmm.System`, `openmm.Modeller`, `openmm.CharmmCrdFile`, `openmm.GromacsTopFile`, `openmm.GromacsGroFile` | {ref}`Parsed GROMACS inventories and cells <cookbook-parsed-top>`, GRO structure blocks with matching boxes, {ref}`CHARMM card iteration and PSF composition <cookbook-charmm-psf-crd>`, force field system creation, OpenMM state extraction, solvation modeling and simulation context bridge. | Soft Dependency |
 | **MDAnalysis** | `MDAnalysis.Universe`, `MDAnalysis.AtomGroup` | Trajectory ensemble digestion, selection expression parsing, Universe extraction. | Soft Dependency |
 | **ParmEd** | `parmed.Structure`, `parmed.GromacsTopologyFile` | Force-field editing, MOL2 conversion, {ref}`GROMACS TOP preprocessing <cookbook-top-inventory>` and {ref}`access to parsed copies and assignments <cookbook-parsed-top>`. | Soft Dependency |

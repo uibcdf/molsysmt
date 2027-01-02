@@ -12,10 +12,24 @@ def is_mdtraj_gro_pair(source, target):
     )
 
 
+def mdtraj_native_inventory(source, target):
+    """Identify MDTraj inventories projected onto native group and bond fields."""
+    return target in {_MOLSYS, "molsysmt.Topology", "file:h5msm"} and source in (
+        "mdtraj.Topology",
+        "mdtraj.Trajectory",
+        "mdtraj.GroTrajectoryFile",
+        "mdtraj.PDBTrajectoryFile",
+        "mdtraj.HDF5TrajectoryFile",
+        "file:h5",
+    )
+
+
 def mdtraj_reader_projection(source, target):
-    """Identify reader projections with an inventory and structural loss check."""
+    """Identify projections with an inventory or structural loss check."""
     if isinstance(source, (list, tuple)):
         return is_mdtraj_gro_pair(source, target)
+    if mdtraj_native_inventory(source, target):
+        return True
     return source in {
         "mdtraj.GroTrajectoryFile",
         "mdtraj.PDBTrajectoryFile",
@@ -23,10 +37,8 @@ def mdtraj_reader_projection(source, target):
         "mdtraj.HDF5TrajectoryFile",
     } and target in {
         "mdtraj.Topology",
-        "molsysmt.Topology",
         "openmm.Topology",
         "molsysmt.Structures",
-        _MOLSYS,
     }
 
 

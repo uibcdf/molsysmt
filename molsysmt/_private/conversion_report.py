@@ -404,11 +404,20 @@ _EXHAUSTIVE_AUDIT_PAIRS = frozenset(_CONVERSION_AUDIT_PROFILES) | TEXT_PROJECTIO
 
 def get_conversion_audit_scopes(source_form, target_form):
     """Returning the statically supported preflight scopes for a form pair."""
-    from .conversion_route import mdtraj_reader_projection
+    from .conversion_route import (
+        is_mdtraj_gro_pair,
+        mdtraj_native_inventory,
+        mdtraj_reader_projection,
+    )
 
     pair = (source_form, target_form)
     if pair in _EXHAUSTIVE_AUDIT_PAIRS:
         return ("all",)
+    if mdtraj_native_inventory(source_form, target_form) or is_mdtraj_gro_pair(
+        source_form, target_form
+    ):
+        scopes = ("chemical_state", "topology", "source_metadata")
+        return scopes if source_form == "mdtraj.Topology" else (*scopes, "structures")
     if mdtraj_reader_projection(source_form, target_form):
         return ("chemical_state", "topology", "structures")
     if source_form == target_form:
@@ -1503,26 +1512,82 @@ def _audit_trajectory_box(item, source_form, structure_indices):
     return []
 
 
-def _audit_mdtraj_reader_projection(item, source, target, atoms, rows, syntax):
+def _mdtraj_native_field_losses(topology, retained, target):
+    """Check provider labels independently of integer order and connectivity."""
+    issues = []
+    if any(
+        residue.segment_id
+        and residue.segment_id.strip()
+        and (retained is None or any(atom.index in retained for atom in residue.atoms))
+        for residue in topology.residues
+    ):
+        issues.append(_schema_limitation("segment_id", target, scope="source_metadata"))
+    if target == "molsysmt.Topology" and any(
+        getattr(atom, "formal_charge", None) is not None
+        and (retained is None or atom.index in retained)
+        for atom in topology.atoms
+    ):
+        issues.append(_schema_limitation("formal_charge", target))
+    expected_orders = {"single": 1, "double": 2, "triple": 3, "amide": None}
+    omitted = set()
+    for bond in topology.bonds:
+        if retained is not None and (
+            bond.atom1.index not in retained or bond.atom2.index not in retained
+        ):
+            continue
+        if target == "molsysmt.Topology":
+            omitted.add("bonded_atom_pairs")
+            if bond.order is not None:
+                omitted.add("bond_order")
+            if bond.type is not None:
+                omitted.update(("bond_type", "bond_is_aromatic"))
+            continue
+        if bond.type is None:
+            continue
+        label = str(bond.type).lower()
+        if label == "aromatic" or (
+            label in expected_orders and bond.order == expected_orders[label]
+        ):
+            continue
+        issues.append(
+            ConversionIssue(
+                attribute="bond_type",
+                reason="The MDTraj bond label cannot be recovered from the native "
+                "order, aromaticity and amide fields without changing the supplied order.",
+                kind="adapter_limitation",
+                scope="chemical_state",
+            )
+        )
+        break
+    issues.extend(_schema_limitation(field, target) for field in sorted(omitted))
+    return issues
+
+
+def _audit_mdtraj_reader_projection(
+    item, source, target, atoms, rows, syntax, *, companion=None
+):
     """Check the provider domains omitted by inventory or structural projections."""
     from molsysmt._private.variables import is_all
     from molsysmt.form._mdtraj_hdf5_query import _reader
 
     issues = []
-    if target == "molsysmt.MolSys":
-        return issues
+    drops_series = source != "mdtraj.Topology" and target not in {
+        "molsysmt.Structures",
+        "molsysmt.MolSys",
+    }
     if source in {"file:h5", "mdtraj.HDF5TrajectoryFile"}:
         with _reader(item) as reader:
-            if target == "molsysmt.Structures":
-                topology = reader.topology if "topology" in reader.root else None
-            else:
+            topology = reader.topology if "topology" in reader.root else None
+            if drops_series:
                 from molsysmt.form._mdtraj_hdf5_query import _present
                 from molsysmt.form.mdtraj_HDF5TrajectoryFile._selection import _FIELDS
 
                 fields = _present(reader, {*_FIELDS, "box"})
     else:
-        topology = item.topology
-        if target != "molsysmt.Structures":
+        topology = item if source == "mdtraj.Topology" else item.topology
+        if companion is not None:
+            topology = companion
+        if drops_series:
             from molsysmt.form import _dict_modules
 
             adapter = _dict_modules[source]
@@ -1531,7 +1596,11 @@ def _audit_mdtraj_reader_projection(item, source, target, atoms, rows, syntax):
                 for name in ("coordinates", "box", "time")
                 if adapter.has_attribute(item, name, skip_digestion=True)
             }
-    if target == "molsysmt.Structures" and topology is not None:
+    if topology is not None and target in {
+        "molsysmt.Structures",
+        "molsysmt.Topology",
+        "molsysmt.MolSys",
+    }:
         from molsysmt._private.conversion_route import select_for_conversion
 
         selected = atoms
@@ -1540,15 +1609,18 @@ def _audit_mdtraj_reader_projection(item, source, target, atoms, rows, syntax):
                 item, source, "atom", atoms, rows, syntax, {}
             )
         if is_all(selected) or len(selected):
-            issues.append(_schema_limitation("topology", target, scope="topology"))
-            if topology.n_bonds:
-                retained = None if is_all(selected) else set(selected)
+            retained = None if is_all(selected) else set(selected)
+            if target != "molsysmt.Structures":
+                issues.extend(_mdtraj_native_field_losses(topology, retained, target))
+            else:
+                issues.append(_schema_limitation("topology", target, scope="topology"))
+            if target == "molsysmt.Structures" and topology.n_bonds:
                 if retained is None or any(
                     bond.atom1.index in retained and bond.atom2.index in retained
                     for bond in topology.bonds
                 ):
                     issues.append(_schema_limitation("bonded_atom_pairs", target))
-    elif target != "molsysmt.Structures" and (is_all(rows) or len(rows)):
+    if drops_series and (is_all(rows) or len(rows)):
         issues.extend(
             _schema_limitation(field, target, scope="structures")
             for field in sorted(fields)
@@ -2446,6 +2518,8 @@ def build_conversion_report(
     from molsysmt._private.conversion_route import (
         canonical_target_form,
         conversion_targets,
+        is_mdtraj_gro_pair,
+        mdtraj_native_inventory,
         mdtraj_reader_projection,
         missing_conversion_inputs,
         missing_psf_assignments,
@@ -2618,12 +2692,29 @@ def build_conversion_report(
     )
     analysis_issues = audit_analysis_projection(molecular_system, target_form)
     issues = [*naming_issues, *analysis_issues]
-    if source_item is not None and mdtraj_reader_projection(source_form, target_form):
+    if is_mdtraj_gro_pair(source_form, target_form):
+        reader_form = "mdtraj.GroTrajectoryFile"
+        issues.extend(
+            _audit_mdtraj_reader_projection(
+                molecular_system[source_form.index(reader_form)],
+                reader_form,
+                target_form,
+                atom_selection,
+                structure_indices,
+                syntax,
+                companion=molecular_system[source_form.index("mdtraj.Topology")],
+            )
+        )
+    elif source_item is not None and mdtraj_reader_projection(source_form, target_form):
+        # The H5MSM writer receives a native MolSys from these providers.
+        inventory_target = (
+            "molsysmt.MolSys" if target_form == "file:h5msm" else target_form
+        )
         issues.extend(
             _audit_mdtraj_reader_projection(
                 source_item,
                 source_form,
-                target_form,
+                inventory_target,
                 atom_selection,
                 structure_indices,
                 syntax,
@@ -3054,7 +3145,11 @@ def build_conversion_report(
             from molsysmt.form.file_mol2._projection import audit_export
 
             issues.extend(audit_export(source_item, target_form, selection, syntax))
-        elif not registered_profile and not (rdkit_openff or stored_molecule_to_smiles):
+        elif not registered_profile and not (
+            rdkit_openff
+            or stored_molecule_to_smiles
+            or mdtraj_native_inventory(source_form, target_form)
+        ):
             # A native single-topology export places its chemical fields on
             # the embedded topology, independently of the container getters.
             chemical_target = target_form
