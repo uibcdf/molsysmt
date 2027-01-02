@@ -1403,6 +1403,11 @@ def convert(
     - RDKit export from MolSys and OpenFF Molecule keeps unique atoms in
       request order and carries independent fractional bond orders. The
       direct OpenFF route also keeps atom map numbers on their atoms.
+    - MDTraj and ParmEd exchange selected segment IDs, coordinates and
+      cell lengths and angles. ParmEd requires numeric orders for retained
+      bonds. The report identifies missing orders, generated identifiers
+      and times omitted from a trajectory. Strict conversion rejects
+      these losses. The return to MDTraj cannot recover the original times.
     - A ParmEd Structure supplies atom type labels and assigned partial
       charges to MolSys. The structural import omits the effective potential.
       Inspect the report before reusing the result for mechanics. Direct
@@ -2165,6 +2170,30 @@ def convert(
                 scopes=list(report.audited_scopes),
             )
             record_execution(f"{domain}_preflight", **facts)
+        if (
+            report.outcome == "rejected"
+            and domain == "mdtraj_reader"
+            and to_form == "parmed.Structure"
+        ):
+            error = NotCompatibleConversionError(
+                report.from_form,
+                report.to_form,
+                {
+                    issue.attribute
+                    for issue in report.issues
+                    if issue.kind == "unsupported_input"
+                },
+                caller="molsysmt.convert",
+                message=" ".join(
+                    issue.reason
+                    for issue in report.issues
+                    if issue.kind == "unsupported_input"
+                ),
+            )
+            error.extra["mdtraj_reader_loss"] = dict(
+                reason="unsupported_input", **facts
+            )
+            raise error
         if strict and report.is_lossy:
             error = NotCompatibleConversionError(
                 report.from_form,

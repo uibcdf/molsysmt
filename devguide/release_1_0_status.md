@@ -2,6 +2,16 @@
 
 ## Resume from here
 
+### MDTraj and ParmEd on 2 January 2027
+
+The [direct bridge review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-and-parmed-inventory-and-cell-parameters)
+preserved segment IDs, cells and positions through both providers.
+The report covers missing orders, generated identifiers and time loss.
+The expanded run passed 281 tests with two dummy PDB cell warnings
+using a temporary Recorda directory. The Trp-Cage example passed with
+20 selected Cα atoms. Continue #29 with other provider projections.
+Editorial review and release pairing remain paused.
+
 ### MDTraj to OpenMM inventory and pose on 2 January 2027
 
 The [direct bridge review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-to-openmm-pose-and-inventory)

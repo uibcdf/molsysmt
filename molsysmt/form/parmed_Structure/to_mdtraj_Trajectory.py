@@ -52,7 +52,8 @@ def to_mdtraj_Trajectory(
     from molsysmt import pyunitwizard as puw
     from molsysmt._private.resident_inventory import retained_atoms
 
-    from . import get_box_from_system, get_coordinates_from_atom
+    from . import get_coordinates_from_atom
+    from .get_structural_attributes import _selected_boxes
     from .to_mdtraj_Topology import _selected_mdtraj
 
     atom_indices = retained_atoms(
@@ -65,13 +66,11 @@ def to_mdtraj_Trajectory(
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-    tmp_item = Trajectory(puw.get_value(coordinates, to_unit="nm"), topology)
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=True
-    )
+    box = _selected_boxes(item, structure_indices)
+    cells = {}
     if box is not None:
-        from molsysmt.form.mdtraj_Trajectory.set import set_box_to_system
-
-        set_box_to_system(tmp_item, value=box)
-
-    return tmp_item
+        cells["unitcell_lengths"] = puw.get_value(
+            puw.quantity(box[:, :3], "angstrom"), to_unit="nm"
+        )
+        cells["unitcell_angles"] = box[:, 3:]
+    return Trajectory(puw.get_value(coordinates, to_unit="nm"), topology, **cells)

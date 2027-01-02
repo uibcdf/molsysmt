@@ -1512,8 +1512,44 @@ def _audit_trajectory_box(item, source_form, structure_indices):
     return []
 
 
+def _mdtraj_parmed_issues(topology, retained):
+    """Audit the selected inventory before OpenMM assigns missing labels."""
+    from molsysmt.form.parmed_Structure._from_native import provider_bond_limitations
+
+    atoms = [a for a in topology.atoms if retained is None or a.index in retained]
+    issues = []
+    for field, missing in (
+        ("atom_id", any(a.serial is None for a in atoms)),
+        ("chain_id", any(a.residue.chain.chain_id is None for a in atoms)),
+    ):
+        if missing:
+            issues.append(
+                ConversionIssue(
+                    attribute=field,
+                    scope="topology",
+                    kind="adapter_limitation",
+                    reason=f"OpenMM generates a {field} for a missing MDTraj label.",
+                )
+            )
+    bonds = (
+        bond
+        for bond in topology.bonds
+        if retained is None
+        or (bond.atom1.index in retained and bond.atom2.index in retained)
+    )
+    issues.extend(
+        ConversionIssue(
+            attribute=field, scope=scope, reason=reason, kind="unsupported_input"
+        )
+        for field, reason, scope in provider_bond_limitations(bonds)
+    )
+    return issues
+
+
 def _mdtraj_inventory_losses(topology, retained, target):
     """Check provider labels independently of integer order and connectivity."""
+    if target == "parmed.Structure":
+        return _mdtraj_parmed_issues(topology, retained)
     issues = []
     if any(
         residue.segment_id
@@ -1622,7 +1658,22 @@ def _audit_mdtraj_reader_projection(
                     issues.append(_schema_limitation("bonded_atom_pairs", target))
     if drops_series and not has_atoms:
         fields.discard("coordinates")
-    if target == "openmm.Modeller":
+    if target == "parmed.Structure":
+        if source == "mdtraj.Trajectory" and (
+            item.n_frames if is_all(rows) else len(rows)
+        ):
+            if not has_atoms:
+                issues.append(
+                    ConversionIssue(
+                        attribute="coordinates",
+                        scope="structures",
+                        kind="unsupported_input",
+                        reason="ParmEd cannot store a coordinate series with zero atoms.",
+                    )
+                )
+            if item.time is not None:
+                issues.append(_schema_limitation("time", target, scope="structures"))
+    elif target == "openmm.Modeller":
         if source == "mdtraj.Topology":
             count = len(coordinates) if getattr(coordinates, "ndim", None) == 3 else 1
             fields = {"coordinates"} if has_atoms else set()
@@ -2089,6 +2140,8 @@ def _audit_parmed_projection(item, first, target, selection, structure_indices, 
     if first in FILE_TARGETS:
         scopes += ("topology", "structures")
         issues.extend(file_issues(facts, first))
+    if facts["n_segment_labels"] and not facts["segment_labels_transferred"]:
+        issues.append(_schema_limitation("segment_id", first, scope="source_metadata"))
     if facts["n_insertion_codes"] and not facts["insertion_codes_transferred"]:
         issues.append(
             ConversionIssue(
@@ -3822,6 +3875,14 @@ def build_conversion_report(
             dict.fromkeys(
                 ("chemical_state", "topology", *(issue.scope for issue in issues))
             )
+        )
+    if any(issue.kind == "unsupported_input" for issue in issues):
+        return ConversionReport(
+            from_form=source_form,
+            to_form=target_form,
+            outcome="rejected",
+            audited_scopes=audited_scopes,
+            issues=tuple(issues),
         )
     outcome = (
         "lossy"

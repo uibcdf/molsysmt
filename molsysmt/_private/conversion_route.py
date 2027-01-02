@@ -33,6 +33,7 @@ def mdtraj_reader_projection(source, target):
     if source in ("mdtraj.Topology", "mdtraj.Trajectory") and target in (
         "openmm.Topology",
         "openmm.Modeller",
+        "parmed.Structure",
     ):
         return True
     return source in {

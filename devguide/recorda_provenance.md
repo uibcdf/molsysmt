@@ -505,6 +505,13 @@ relationships) or `openff_topology` (formal charges, bonds and box).
 A native export that omits dative bonds records
 `engine_bond_projection.n_omitted_dative`. Compare these counts with the
 [conversion report](forms_and_conversions.md) on the same selection.
+For [MDTraj to ParmEd](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-and-parmed-inventory-and-cell-parameters),
+compare `mdtraj_inventory` with the counts in `mdtraj_parmed_inventory`
+and `mdtraj_parmed_geometry`. The latter records the selected structure
+count, cell transfer and omitted time. Reopen the strict time rejection
+and the unsupported bond order rejection. Recheck both if the provider
+changes how it stores labels, bond orders or cells.
+
 A ParmEd structural conversion records `parmed_projection` on the
 leg reading the original Structure. Compare `n_assigned_charges`,
 `n_atom_ff_types` and `n_insertion_codes` with the transfer flags.

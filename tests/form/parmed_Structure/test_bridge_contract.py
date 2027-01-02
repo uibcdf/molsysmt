@@ -337,3 +337,119 @@ def test_modeller_requires_a_pose():
     source.coordinates = None
     with pytest.raises(msm.ArgumentError, match="at least one"):
         msm.convert(source, to_form="openmm.Modeller")
+
+
+@pytest.mark.parametrize("source_form", ["mdtraj.Topology", "mdtraj.Trajectory"])
+def test_mdtraj_parmed_segments_and_cell_roundtrip(source_form):
+    pytest.importorskip("parmed")
+    pytest.importorskip("openmm")
+    source = _source(source_form)
+    topology = getattr(source, "topology", source)
+    topology.residue(0).segment_id = "S1"
+    topology.residue(1).segment_id = "S2"
+    target = "parmed.Structure"
+    rows = [2, 0, 2]
+    options = dict(to_form=target, selection=[3, 1, 3, 2])
+    if source_form == "mdtraj.Trajectory":
+        source.time = np.array([7.0, 12.0, 19.0])
+        source.unitcell_angles[2] = [85.0, 89.0, 90.0]
+        options["structure_indices"] = rows
+    output, report = msm.convert(source, return_report=True, **options)
+    assert [g.segid for g in output.residues] == ["S1", "S2"]
+    assert [a.number for a in output.atoms] == [3, 45, 90]
+    assert not report.is_exhaustive
+    assert "source_metadata" in report.audited_scopes
+    restored = msm.convert(output, to_form=source_form)
+    assert [g.segment_id for g in getattr(restored, "topology", restored).residues] == [
+        "S1",
+        "S2",
+    ]
+    subset = msm.convert(output, to_form="mdtraj.Topology", selection=[2, 1])
+    assert [g.segment_id for g in subset.residues] == ["S2"]
+    if source_form == "mdtraj.Topology":
+        assert not report.is_lossy
+        msm.convert(source, strict=True, **options)
+    else:
+        assert [i.attribute for i in report.issues] == ["time"]
+        with pytest.raises(msm.NotCompatibleConversionError, match="time"):
+            msm.convert(source, strict=True, **options)
+        np.testing.assert_array_equal(restored.xyz, source.xyz[rows][:, [1, 2, 3]])
+        np.testing.assert_array_equal(
+            restored.unitcell_lengths, source.unitcell_lengths[rows]
+        )
+        np.testing.assert_array_equal(
+            restored.unitcell_angles, source.unitcell_angles[rows]
+        )
+        np.testing.assert_array_equal(
+            output.get_box("all")[:, 3:], source.unitcell_angles[rows]
+        )
+    assert [g.segment_id for g in topology.residues] == ["S1", "S2"]
+
+
+def test_mdtraj_parmed_rejection_checks_only_retained_bonds():
+    md = pytest.importorskip("mdtraj")
+    pytest.importorskip("parmed")
+    pytest.importorskip("openmm")
+    source = _source("mdtraj.Topology")
+    bond = next(iter(source.bonds))
+    bond.order = None
+    bond.type = md.Double
+    source.atom(0).serial = None
+    target = "parmed.Structure"
+    report = msm.get_conversion_report(source, to_form=target, selection=[0, 1])
+    assert report.outcome == "rejected"
+    assert {i.attribute for i in report.issues} == {"atom_id", "bond_order"}
+    for options in ({}, {"strict": True}, {"return_report": True}):
+        with pytest.raises(
+            msm.NotCompatibleConversionError, match="numeric bond order"
+        ):
+            msm.convert(source, to_form=target, selection=[0, 1], **options)
+    result = msm.convert(source, to_form=target, selection=[1, 2], strict=True)
+    assert len(result.bonds) == 1
+    _, report = msm.convert(source, to_form=target, selection=[0], return_report=True)
+    assert [i.attribute for i in report.issues] == ["atom_id"]
+
+
+def test_mdtraj_parmed_recorda_captures_geometry_and_time_loss(tmp_path):
+    recorda = pytest.importorskip("recorda")
+    pytest.importorskip("parmed")
+    pytest.importorskip("openmm")
+    source = _source("mdtraj.Trajectory")
+    source.topology.residue(1).segment_id = "S2"
+    path = tmp_path / "conversion.jsonl"
+    with recorda.session("bridge", path=path):
+        (_, report), view = msm.convert(
+            source,
+            to_form="parmed.Structure",
+            selection=[3, 2, 3],
+            structure_indices=[2, 0, 2],
+            return_report=True,
+            return_recorda=True,
+        )
+    outputs = recorda.inspect_operation(path, view.operation_id).operations[0][
+        "outputs"
+    ]
+    assert outputs["mdtraj_reader_preflight"]["fields"] == ["time"]
+    assert report.is_lossy
+    leg = outputs["conversion_path"][0]
+    assert leg["mdtraj_inventory"]["source_atom_indices"] == [2, 3]
+    assert leg["mdtraj_parmed_inventory"]["n_segment_labels"] == 1
+    assert leg["mdtraj_parmed_geometry"] == dict(
+        n_structures=3, box_transferred=True, time_omitted=True
+    )
+    rejected = tmp_path / "rejected.jsonl"
+    with recorda.session("strict", path=rejected) as session:
+        with pytest.raises(msm.NotCompatibleConversionError):
+            msm.convert(source, to_form="parmed.Structure", strict=True)
+    failure = recorda.inspect_operation(rejected, session.record.operations[0]["id"])
+    assert failure.operations[0]["outputs"]["rejection"]["fields"] == ["time"]
+
+    next(iter(source.topology.bonds)).order = None
+    rejected = tmp_path / "unknown-order.jsonl"
+    with recorda.session("unknown", path=rejected) as session:
+        with pytest.raises(msm.NotCompatibleConversionError, match="numeric bond order"):
+            msm.convert(source, to_form="parmed.Structure", return_report=True)
+    failure = recorda.inspect_operation(rejected, session.record.operations[0]["id"])
+    rejection = failure.operations[0]["outputs"]["rejection"]
+    assert rejection["outcome"] == "rejected"
+    assert rejection["fields"] == ["bond_order", "time"]

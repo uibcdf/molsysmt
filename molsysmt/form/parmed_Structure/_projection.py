@@ -104,6 +104,7 @@ def projection_facts(item, retained, target, structure_indices="all"):
         if item.combining_rule != "lorentz":
             parameters["combining_rule"] = 1
     insertion_groups = set()
+    segment_groups = set()
     charges = labels = 0
     types = Counter()
     overrides = set()
@@ -112,6 +113,8 @@ def projection_facts(item, retained, target, structure_indices="all"):
             continue
         if (atom.residue.insertion_code or "").strip():
             insertion_groups.add(atom.residue.idx)
+        if (atom.residue.segid or "").strip():
+            segment_groups.add(atom.residue.idx)
         charges += assigned_partial_charge(atom) is not None
         labels += atom.type not in {None, ""}
         if atom.mass and target != "file:psf":
@@ -185,6 +188,9 @@ def projection_facts(item, retained, target, structure_indices="all"):
         ),
         insertion_codes_transferred=openmm or target == "file:pdb",
         n_insertion_codes=len(insertion_groups),
+        n_segment_labels=len(segment_groups),
+        segment_labels_transferred=target
+        in {"mdtraj.Topology", "mdtraj.Trajectory", "file:psf"},
         n_assigned_charges=charges,
         n_atom_ff_types=labels,
         omitted_parameters=dict(parameters),

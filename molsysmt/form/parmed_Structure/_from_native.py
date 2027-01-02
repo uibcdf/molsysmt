@@ -294,6 +294,39 @@ def state_association_limitations(item):
     return []
 
 
+def provider_bond_limitations(bonds):
+    """Check the independent numeric and qualitative fields of provider bonds."""
+    missing_order = unsupported_type = False
+    for bond in bonds:
+        if bond.order is None or not math.isfinite(float(bond.order)) or bond.order < 0:
+            missing_order = True
+        if bond.type is not None and str(bond.type) not in {
+            "Single",
+            "Double",
+            "Triple",
+            "Aromatic",
+        }:
+            unsupported_type = True
+    issues = []
+    if missing_order:
+        issues.append(
+            (
+                "bond_order",
+                "ParmEd requires an explicit finite nonnegative numeric bond order; an unknown order cannot be replaced by one.",
+                "chemical_state",
+            )
+        )
+    if unsupported_type:
+        issues.append(
+            (
+                "bond_type",
+                "ParmEd export has no faithful qualitative mapping for the supplied provider bond type.",
+                "chemical_state",
+            )
+        )
+    return issues
+
+
 def openmm_export_limitations(item):
     """Inspect represented OpenMM fields without importing either provider."""
     issues = []
@@ -309,28 +342,7 @@ def openmm_export_limitations(item):
                     "topology",
                 )
             )
-    for bond in item.bonds():
-        if bond.order is None or not math.isfinite(float(bond.order)) or bond.order < 0:
-            issues.append(
-                (
-                    "bond_order",
-                    "ParmEd requires an explicit finite nonnegative numeric bond order; an unknown order cannot be replaced by one.",
-                    "chemical_state",
-                )
-            )
-            break
-    if any(
-        bond.type is not None
-        and str(bond.type) not in {"Single", "Double", "Triple", "Aromatic"}
-        for bond in item.bonds()
-    ):
-        issues.append(
-            (
-                "bond_type",
-                "ParmEd export has no faithful qualitative mapping for the supplied OpenMM bond type.",
-                "chemical_state",
-            )
-        )
+    issues.extend(provider_bond_limitations(item.bonds()))
     vectors = item.getPeriodicBoxVectors()
     box = (
         None

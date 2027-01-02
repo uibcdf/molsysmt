@@ -2743,3 +2743,29 @@ Topology. The focused run covered serial, time, coordinate and cell
 edits, inventory iteration, structure blocks and unavailable axes.
 Retain the current declarations. Recheck the selected poses and
 provider labels after changes to either provider or the bridge.
+
+## MDTraj and ParmEd inventory and cell parameters
+
+The [bridge controls](../../tests/form/parmed_Structure/test_bridge_contract.py)
+compare both provider inventories and a trajectory with structures
+[2, 0, 2]. The segment IDs survive both directions. An orthogonal cell
+previously failed on return because conversion through rounded angles
+changed its orientation. Direct transfer of the stored lengths and
+angles preserves the orthogonal and oblique cells. Scaling positions
+in float64 preserves the source float32 coordinates on return.
+The comparison ran with both nm and angstrom display units.
+
+The report identifies omitted time and generated labels. It rejects
+an unknown numeric order on a retained bond. Excluding one endpoint
+removes that requirement. Recorda reopens the successful projection,
+the strict time rejection and the unknown-order rejection. The
+[Trp-Cage example](../../docs/content/user/cookbook/form_teleportation.ipynb)
+uses the 20 Cα atoms because the source lacks orders on all 310 bonds.
+
+The access audit found 69 declarations with routes, including 58
+through conversion. The direct structure label getter only returns
+positions. ParmEd does not supply independent structure IDs or times.
+The [iteration checks](../../tests/form/parmed_Structure/test_inventory_iteration.py)
+cover repeated positions, shared cells, a stale coordinate cache and
+refusal of unsupported edits. Repeat the comparison if the providers
+change their cell storage, bond model or inventory axes.

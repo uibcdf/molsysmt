@@ -3236,6 +3236,16 @@ one row per coordinate structure. A system B-factor query returns the
 atomic column on the selected structure axis. Both providers reject
 edits of names, partial charges and coordinates through `set`.
 
+The direct MDTraj and ParmEd bridges transfer selected group segment
+labels between `segment_id` and `segid`. Keep these labels independent of
+chain IDs. Use the stored six cell parameters on both sides, scaling
+lengths between nm and angstroms and retaining angles in degrees.
+Promote coordinates to float64 before scaling into ParmEd. Gather
+shared and per-structure cells on the same axis as coordinates.
+The report flags generated serials and chain labels and missing time.
+An absent numeric order or an unsupported qualitative type on a retained
+bond prevents construction. Inspect bonds only when both endpoints survive.
+
 Ordinary `parmed.Structure` to MolSys conversion carries working partial
 charges and atom force-field labels. It imports no effective particle
 table. The [provider inspection](../molsysmt/form/parmed_Structure/_projection.py)

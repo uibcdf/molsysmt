@@ -243,6 +243,20 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     .. versionadded:: 1.0.0
     """
 
+    boxes = _selected_boxes(item, structure_indices)
+    if boxes is None:
+        return None
+    from molsysmt.pbc import get_box_from_lengths_and_angles
+
+    return get_box_from_lengths_and_angles(
+        puw.quantity(boxes[:, :3], "angstrom"),
+        puw.quantity(boxes[:, 3:], "degree"),
+        skip_digestion=True,
+    )
+
+
+def _selected_boxes(item, structure_indices):
+    """Gather the stored six-parameter cells, expanding a shared box once."""
     boxes = item.get_box("all")
     if boxes is None:
         return None
@@ -263,14 +277,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
     )
     if len(boxes) == 1:
         boxes = np.broadcast_to(boxes, (n_structures, 6))
-    boxes = boxes[frame_indices]
-    from molsysmt.pbc import get_box_from_lengths_and_angles
-
-    return get_box_from_lengths_and_angles(
-        puw.quantity(boxes[:, :3], "angstrom"),
-        puw.quantity(boxes[:, 3:], "degree"),
-        skip_digestion=True,
-    )
+    return boxes[frame_indices]
 
 
 @arg_digest(form=form)

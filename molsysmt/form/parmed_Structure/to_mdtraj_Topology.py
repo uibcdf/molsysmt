@@ -37,7 +37,14 @@ def to_mdtraj_Topology(item, atom_indices="all", skip_digestion=False):
 
 
 def _selected_mdtraj(item, atoms):
+    from molsysmt._private.variables import is_all
+
     from ..openmm_Topology.to_mdtraj_Topology import _selected_topology as export
     from .to_openmm_Topology import _selected_topology
 
-    return export(_selected_topology(item, atoms, target="mdtraj.Topology"), "all")
+    topology = export(_selected_topology(item, atoms, target="mdtraj.Topology"), "all")
+    selected = item.atoms if is_all(atoms) else (item.atoms[i] for i in atoms)
+    groups = dict.fromkeys(atom.residue for atom in selected)
+    for group, residue in zip(groups, topology.residues, strict=True):
+        residue.segment_id = group.segid or ""
+    return topology
