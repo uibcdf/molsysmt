@@ -2464,3 +2464,65 @@ python -B -m pytest -p pytest_receptor.plugin -p no:cacheprovider --receptor=llm
   tests/form/mdtraj_HDF5TrajectoryFile tests/basic/select/test_mdtraj_comparisons.py \
   tests/form/test_projected_hierarchy_queries.py tests/form/openmm_PDBFile -m 'not network'
 ```
+
+## Reader coverage on 1 January 2027
+
+The review started at `b4428219f`. For each form use the
+[attribute audit](../../devtools/scripts/audit_form_attributes.py)
+with `--form`, inspect each getter at its catalogued levels and
+compare with `msm.has_attribute(source, field, include_none=True)`
+and `msm.get(source, **{field: True})`. The original 47 candidates
+count fields per form. The table records 44 decisions on real inputs
+and three deferred cases.
+
+| Source | Field and observed behavior |
+| --- | --- |
+| MDTraj PDB and GRO | Two group counts are now public. Check the provider topology, a repeated atom selection and an empty selection. The two readers retain no deposited structure IDs. |
+| DCD path and MDTraj DCD | The path has no time or velocity series. Conversion labels structures with source positions. A DCD reader has no group inventory. |
+| HDF5 path | No stored structure ID. The [path control](../../tests/form/file_h5/test_file_h5_structural_attributes.py) checks time and velocities independently and verifies private reader closure. |
+| MDTraj AMBER restart and Trajectory | The restart has no group axis or structure IDs. The trajectory has no stored structure IDs. The restart has provider time, including a possible implicit zero. |
+| OpenMM Topology, Modeller, Simulation and PDBFixer | No independent chain names. Modeller and PDBFixer have no time. PDBFixer also lacks a structure ID. |
+| OpenMM PDB and GRO | No time or original structure IDs. Use the original file for labels retained there. |
+| OpenMM AmberPrmtopFile | The compatibility getter returns zero structures on a topology-only input. The public query returns None. |
+| Native and MDTraj Topology | Both refuse coordinates, box and structure counts. MDTraj has no chain name. |
+| ParmEd Structure | Direct structure labels are positional. Neither stored labels nor time are available. |
+| StructuresDict and structures YAML | No group axis. The direct group count refuses the query. |
+| CHARMM CRD | No box, time or structure ID in the card. |
+| PDB handler and PDB text | No time. The text bond-order projection contains missing orders for the tested graph. |
+| MDAnalysis Topology | The generated isotope getter returns missing entries. |
+| Parsed PDBx container | Formal charge alone does not establish a partial charge. |
+| Legacy H5MSM handler | An absent alternate series returns None. Dense alternate labels without site observations cause an explicit refusal. |
+| PyTraj Trajectory | Structure count, ID and time remain deferred until the provider is available. |
+
+The [GRO controls](../../tests/form/file_gro/test_provider_selection_contract.py)
+check source cursor ownership, reader closure, repeated atoms and
+structures, absent time, invalid indices and the [Recorda evidence](../recorda_provenance.md).
+The PDB and AMBER tests cover [resident models](../../tests/form/mdtraj_PDBTrajectoryFile/test_axes.py)
+and [single restart positions](../../tests/form/mdtraj_AmberRestartFile/test_conversion.py).
+These three readers reject coordinate edits. Their new structural
+iterators do not add inventory cursors.
+
+The [rhodopsin test](../../tests/form/file_gro/test_mdtraj_connectivity.py)
+reproduced 5,601 edges on `ab789897b` and 5,476 on `b4428219f` with
+the same data and Rust extension. The [classification correction](../archive/resolved_bugs/folate_group_typing.md)
+removed a five-atom override. YPL and LRT are catalogued small molecules.
+Neither template matches the fixture atom names. Two YPL groups and one
+LRT group lose 52 and 68 internal edges respectively, and five links
+to neighbouring groups are absent. ASH and GLH remain unresolved.
+The updated guard compares every endpoint across MolSys and MDTraj,
+checks all five unresolved groups and tests the template mismatch.
+The graph is a candidate inventory with incomplete connectivity.
+
+The [atom count regression](../../tests/form/test_mdtraj_coordinate_streams.py)
+checks the complete axis, repeats, empty and invalid positions, and a
+combined coordinate query for DCD, XTC, Structures and StructuresDict.
+TRR, H5MD and XYZ have independent selected-count controls. The
+[inventory](../conversion_execution.md#comparing-conversion-and-access-coverage)
+still counts partial declarations when other element levels lack routes.
+
+On Linux/Python 3.14.10 the focused pytest-receptor selections passed
+459 reader and conversion tests, 302 provider and absence controls,
+100 reference and doctest checks, 124 reader and Recorda tests, and
+527 coordinate and query tests. These selections overlap. Recheck
+the provider and ownership controls after changes in the selected-axis
+readers, capture policy or underlying metadata interpretation.

@@ -2,6 +2,26 @@
 
 ## Resume from here
 
+### Reader coverage on 1 January 2027
+
+The [access review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reader-coverage-on-1-january-2027)
+covers 44 of the 47 original unadvertised declarations on actual
+inputs. Three PyTraj cases remain deferred. In `9296c3e9d` the MDTraj
+PDB and GRO readers gained group counts. PDB, GRO and AMBER restart
+readers now supply structural chunks. HDF5 paths close private readers
+after each block. In `b16f9e2a9`, atom counts follow the selected
+positions on coordinate-only readers. The [current inventory](conversion_execution.md#comparing-conversion-and-access-coverage)
+distinguishes missing routes from unavailable axes.
+
+The rhodopsin GRO regression in `77ad100e4` checks the exact native
+graph after #826. The earlier five-name heuristic treated YPL and LRT
+as amino acids. The corrected classification leaves their connectivity
+unassigned. The remaining work under #29 includes the partial levels
+and the provider-dependent directions. The four CIF reference tables
+in `8bc432383` match the adapters. The #771 installed-extension
+comparison still needs a build turn. The editorial and joint checks
+under #49 remain paused.
+
 ### Atom sites and resident hierarchies on 1 January 2027
 
 The [engineering follow-up](pending_proposals/release_1_0_execution_plan.md#engineering-follow-up-on-1-january-2027)
