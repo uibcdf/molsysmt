@@ -21,9 +21,9 @@ class BinaryCifFileHandler:
 
     def read_containers(self):
         """Read the data blocks using the installed BinaryCIF provider."""
-        from mmcif.io.BinaryCifReader import BinaryCifReader
+        from molsysmt._private.mmcif_io import load_io
 
-        return BinaryCifReader().deserialize(self.filename)
+        return load_io("BinaryCifReader").BinaryCifReader().deserialize(self.filename)
 
     def read_document(self, *, tags=None):
         """Return ordered blocks, categories, typed columns and source masks.

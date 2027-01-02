@@ -11,6 +11,25 @@ import molsysmt as msm
 from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
 
 
+def test_first_provider_read_preserves_import_precedence():
+    import subprocess
+    import sys
+
+    code = """
+import sys
+import molsysmt as msm
+from molsysmt import _rust
+path = msm.systems["T4 lysozyme L99A"]["181l.bcif.gz"]
+before = list(sys.path)
+for options in ({}, {"cif_block_index": 0}):
+    result = msm.convert(path, to_form="molsysmt.Structures", **options)
+    assert result.n_atoms == 1441
+    assert sys.path == before
+assert msm._rust is _rust
+"""
+    subprocess.run([sys.executable, "-B", "-c", code], check=True, timeout=60)
+
+
 def _single(payload, rows, *, mask=None):
     column = dict(name="c", data=payload, mask=mask)
     category = dict(name="_demo", rowCount=rows, columns=[column])

@@ -50,10 +50,10 @@ class CifFileHandler:
 
     def read_containers(self):
         """Read through the installed mmCIF provider for existing form adapters."""
-        from mmcif.io import IoAdapter
+        from molsysmt._private.mmcif_io import load_io
 
         with TemporaryDirectory(prefix="molsysmt-cif-") as directory:
-            return IoAdapter().readFile(self.path, outDirPath=directory)
+            return load_io().IoAdapter().readFile(self.path, outDirPath=directory)
 
     def read_document(self, *, tags=None):
         """Read all blocks with raw tags and value lexemes in input order.

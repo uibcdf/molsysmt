@@ -168,12 +168,11 @@ def _check_labels(container, length, plddt):
 
 
 def read_candidate(files, length, sequence_sha256):
-    from mmcif.io import IoAdapter
-
     import molsysmt as msm
+    from molsysmt._private.mmcif_io import load_io
 
     data = confidence(files, length)
-    blocks = IoAdapter().readFile(str(files["mmcif"]))
+    blocks = load_io().IoAdapter().readFile(str(files["mmcif"]))
     if len(blocks) != 1:
         raise ValueError("expected_one_cif_block")
     names, ids, atoms, positions, xyz, file_ids = _check_labels(

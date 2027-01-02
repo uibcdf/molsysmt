@@ -39,7 +39,9 @@ def to_mmcif_PdbxContainers_DataContainer(
     if isinstance(item, str):
         import gzip
 
-        from mmcif.io.PdbxReader import PdbxReader
+        from molsysmt._private.mmcif_io import load_io
+
+        PdbxReader = load_io("PdbxReader").PdbxReader
 
         if item.endswith(".gz"):
             with gzip.open(item, "rt") as f:

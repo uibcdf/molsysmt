@@ -221,7 +221,9 @@ def _select_block(stream, component_id):
 
 
 def read_definition(component_id, source):
-    from mmcif.io.PdbxReader import PdbxReader
+    from .mmcif_io import load_io
+
+    PdbxReader = load_io("PdbxReader").PdbxReader
 
     with _resource(component_id, source) as (raw, metadata):
         digest = _DigestReader(raw)
