@@ -1,3 +1,5 @@
+use crate::cif_sites as sites;
+
 use crate::bcif;
 use crate::cif::{self, Document};
 use pyo3::exceptions::PyValueError;
@@ -43,6 +45,8 @@ fn _write_bcif(py: Python<'_>, document: bcif::Document) -> PyResult<Vec<u8>> {
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(sites::_cif_model_axis, module)?)?;
+    module.add_function(wrap_pyfunction!(sites::_cif_site_observations, module)?)?;
     module.add_function(wrap_pyfunction!(_parse_cif_text, module)?)?;
     module.add_function(wrap_pyfunction!(_parse_cif_columns, module)?)?;
     module.add_function(wrap_pyfunction!(_write_cif_text, module)?)?;

@@ -40,7 +40,11 @@ def _model_container(item, source_rows):
 
         model = DataContainer(item.getName())
     site = item.getObj("atom_site")
-    rows = [site.data[position] for position in source_rows]
+    rows = (
+        site.data.take(source_rows)
+        if native and hasattr(site.data, "columns")
+        else [site.data[position] for position in source_rows]
+    )
     attributes = site.getAttributeList()
     chain_column = attributes.index("label_asym_id")
     chains = {row[chain_column] for row in rows}

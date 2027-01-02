@@ -65,6 +65,31 @@ def read_observations(rows, columns):
     occ = columns.get("occupancy")
     bf = columns.get("B_iso_or_equiv")
 
+    if hasattr(rows, "columns"):
+        from molsysmt import _rust
+
+        if hasattr(_rust, "_cif_site_observations"):
+            data = rows.columns
+            try:
+                atom_ids, coordinates, occupancy, b_factor = (
+                    _rust._cif_site_observations(
+                        data[ids],
+                        [data[x], data[y], data[z]],
+                        data[occ] if occ is not None else None,
+                        data[bf] if bf is not None else None,
+                    )
+                )
+            except (ValueError, TypeError, OverflowError) as error:
+                raise FormatError(reason=str(error), caller=_CALLER) from error
+            rows.projection_engine = "rust"
+            return Observations(
+                np.asarray(atom_ids, dtype=object),
+                coordinates,
+                occupancy,
+                np.asarray(data[alt], dtype=object),
+                b_factor[np.newaxis, :],
+            )
+
     coordinates = np.empty((1, len(rows), 3), dtype=float)
     for axis, field in enumerate((x, y, z)):
         coordinates[0, :, axis] = np.fromiter(

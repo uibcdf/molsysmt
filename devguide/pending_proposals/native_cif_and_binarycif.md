@@ -266,3 +266,42 @@ both ways, atom names, IDs and group names matched. Coordinates and B
 values agreed within 1e-12 in nm and square nm respectively. The input
 warning about local pLDDT belongs to the ModelCIF. The coordinate export
 retains the B values without the predictor's quality tables.
+
+
+## Atom-site projection on 1 January 2027
+
+The explicit readers now share [column projection](../../rust/src/cif_sites.rs)
+for numeric model keys and original spellings, atom IDs, Cartesian
+coordinates, occupancy and B. A private block reuses its model axis
+within the same call. The [projection tests](../../tests/form/file_cif/test_native_inventory.py)
+cover all four formats, selection, alternates, invalid model labels,
+nonfinite B, iterator results and per-model evidence. The current
+editable extension from December falls back to the Python projection.
+Rebuild the extension to enable both new functions.
+
+The initial warm inventory reads were 0.346 and 0.305 s for 1L2Y
+and 4.169 and 3.738 s for 4V4Z, ordinary and explicit respectively.
+On the latter explicit call cProfile attributed 1.419 s to model
+numbers and 0.596 s to observation reading. Profiling adds overhead.
+
+For the comparison below, run the inventory and structures workers
+from the benchmark above with two warm repeats. For the Python control,
+remove only the two new projection functions in a fresh worker. The
+local test used the December release transport and an isolated PyO3
+module compiling the current CIF sources with `-C opt-level=3`.
+Only the two projection functions were loaded from that module.
+The projection module SHA-256 was
+`680590031e3a8f85c00d448bffb120065e5500c86059f64f4aff4dba0df5d151`.
+This measures the projection on identical decoded columns. Repeat on
+the installed extension before a provider decision.
+
+| Source and target | First read in ms, Python / Rust | Warm median in ms, Python / Rust | Peak MiB, Python / Rust | Matching digest prefix |
+| --- | ---: | ---: | ---: | --- |
+| 1L2Y MolSys | 1053.4 / 1064.3 | 344.4 / 323.6 | 181.7 / 181.7 | `742a677bc1f88d30` |
+| 1L2Y Structures | 744.0 / 710.7 | 128.3 / 104.5 | 166.4 / 167.3 | `15f796968003f4e0` |
+| 4V4Z MolSys | 5003.5 / 4519.8 | 4129.7 / 3463.1 | 415.6 / 417.0 | `0ef3294f72ac2525` |
+| 4V4Z Structures | 1568.3 / 1173.3 | 973.8 / 529.8 | 320.1 / 320.6 | `4e58262b0d71ca67` |
+
+P52270 retained the inventory digest above on both paths. Reopening
+the text and gzip binary exports preserved names, IDs, positions and B.
+The remaining scientific projection includes hierarchy and chemistry.

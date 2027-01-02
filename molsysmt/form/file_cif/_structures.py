@@ -309,6 +309,11 @@ def _read_block(
     quality = projection_facts(item)
     facts = {}
     if captures_outputs():
+        if hasattr(rows, "projection_engine"):
+            facts["cif_site_projection"] = {
+                "engine": rows.projection_engine,
+                "n_source_rows": len(rows),
+            }
         if quality:
             facts["modelcif_quality"] = quality
         if len(models) > 1 or split_models:

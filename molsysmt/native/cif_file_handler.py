@@ -78,7 +78,7 @@ class CifFileHandler:
         ]
 
     @staticmethod
-    def _tables(block, fields):
+    def _tables(block, fields, *, columnar=False):
         """Read row-oriented text loops and consolidate scalar categories."""
         from molsysmt._private.smonitor import FormatError
 
@@ -108,10 +108,16 @@ class CifFileHandler:
             attributes = [attribute for _, attribute in names]
             if is_loop:
                 width = len(attributes)
-                rows = [
-                    [_value(value) for value in values[start : start + width]]
-                    for start in range(0, len(values), width)
-                ]
+                if columnar and key == "atom_site":
+                    rows = _ColumnRows(
+                        [list(map(_value, values[col::width])) for col in range(width)],
+                        len(values) // width,
+                    )
+                else:
+                    rows = [
+                        [_value(value) for value in values[start : start + width]]
+                        for start in range(0, len(values), width)
+                    ]
                 tables[key] = (category, True, attributes, rows)
             else:
                 _, _, columns, rows = tables.setdefault(
@@ -123,7 +129,7 @@ class CifFileHandler:
 
     @classmethod
     def _projection_block(cls, block, fields):
-        return _ProjectionBlock(block[0], cls._tables(block, fields))
+        return _ProjectionBlock(block[0], cls._tables(block, fields, columnar=True))
 
     @staticmethod
     def container_from_block(block, *, fields=None):
@@ -181,6 +187,31 @@ def select_cif_container(containers, block_index, *, caller):
             message=f"CIF data block indices must be in [0, {len(containers)}).",
         )
     return containers[position]
+
+
+class _ColumnRows:
+    """Expose indexed observations without keeping a transposed row matrix."""
+
+    def __init__(self, columns, size):
+        self.columns = columns
+        self.size = size
+        self.model_axis = None
+        self.projection_engine = "python"
+
+    def take(self, positions):
+        """Keep independent model projections columnar."""
+        return _ColumnRows(
+            [[column[i] for i in positions] for column in self.columns], len(positions)
+        )
+
+    def __len__(self):
+        return self.size
+
+    def __getitem__(self, index):
+        return tuple(column[index] for column in self.columns)
+
+    def __iter__(self):
+        return zip(*self.columns, strict=True)
 
 
 class _ProjectionBlock:

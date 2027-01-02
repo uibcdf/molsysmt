@@ -548,6 +548,12 @@ and 16 independent projections per block are included. Inspect
 This limit only affects evidence. With the audited provider, follow
 the individual container conversions in the recorded operations.
 
+For a columnar CIF projection, inspect `cif_site_projection` for the
+effective engine and source row count before alternate-site reduction.
+On a split inventory the count belongs to the projected model. On a
+Structures read the count belongs to the decoded block. Transport and
+observation engines can differ with a previous editable extension.
+
 For MDAnalysis, compare `mdanalysis_inventory.source_atom_indices` with
 `pdb_projection.source_structure_indices`. Writers targeting MOL2 record the retained
 `parmed_inventory` and `mol2_projection` with the selected pose, numbering,

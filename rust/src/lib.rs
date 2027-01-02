@@ -14,6 +14,7 @@ mod axes;
 mod bcif;
 mod cif;
 mod cif_python;
+mod cif_sites;
 mod dihedral_ops;
 mod dihedrals;
 mod distances;

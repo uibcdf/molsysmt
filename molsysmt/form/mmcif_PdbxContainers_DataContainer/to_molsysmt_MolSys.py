@@ -195,7 +195,14 @@ def _project_molsys(
 
     atom_num_model, model_structure_ids = model_axis(item)
 
-    observations = read_observations(item.getObj("atom_site").data, index_att)
+    rows = item.getObj("atom_site").data
+    observations = read_observations(rows, index_att)
+    if not inspection and captures_outputs() and hasattr(rows, "projection_engine"):
+        record_conversion_result(
+            "cif_site_projection",
+            engine=rows.projection_engine,
+            n_source_rows=len(rows),
+        )
     atom_id, coordinates, occupancy, alternate_location, b_factor = observations
     b_column = index_att.get("B_iso_or_equiv")
     charge_column = index_att.get("pdbx_formal_charge")
@@ -1054,7 +1061,9 @@ def _project_molsys(
     if n_models > 1:
         from ._repeated_models import repeated_models
 
-        repeated = repeated_models(tmp_item, atom_num_model, models, model_structure_ids)
+        repeated = repeated_models(
+            tmp_item, atom_num_model, models, model_structure_ids
+        )
     if repeated is not None:
         tmp_item = repeated
         _record_model_chemistry(tmp_item.chemical_states, [0] * n_models, inspection)

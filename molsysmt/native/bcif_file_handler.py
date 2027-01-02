@@ -3,6 +3,7 @@
 from os import fspath
 
 from .cif_file_handler import (
+    _ColumnRows,
     _ProjectionBlock,
     _provider_block,
     _read_document_bytes,
@@ -91,23 +92,6 @@ class BinaryCifFileHandler:
                 else list(map(list, zip(*data, strict=True)))
             )
             yield category, True, attributes, rows
-
-
-class _ColumnRows:
-    """Expose indexed observations without keeping a transposed row matrix."""
-
-    def __init__(self, columns, size):
-        self.columns = columns
-        self.size = size
-
-    def __len__(self):
-        return self.size
-
-    def __getitem__(self, index):
-        return tuple(column[index] for column in self.columns)
-
-    def __iter__(self):
-        return zip(*self.columns, strict=True)
 
 
 def _share_repeated_labels(values):

@@ -202,6 +202,14 @@ def test_recorda_retains_distinct_inventory_evidence(tmp_path, monkeypatch, spli
         if split:
             assert [m["structure_index"] for m in block["projections"]] == [1, 0, 1]
         for projection in block["projections"] if split else [block]:
+            from molsysmt import _rust
+
+            assert projection["cif_site_projection"] == {
+                "engine": "rust"
+                if hasattr(_rust, "_cif_site_observations")
+                else "python",
+                "n_source_rows": 2 if split else 4,
+            }
             assert projection["cif_connectivity"]["inference_enabled"] is False
             assert projection["cif_connectivity"]["declared_bond_count"] == (
                 declared if split else 2 * declared
@@ -296,3 +304,111 @@ def test_recorda_projection_limit_does_not_truncate_results(tmp_path, monkeypatc
     facts = view.operations[0]["outputs"]["conversion_path"][0]["cif_reader"]
     assert len(facts["projections"]) == 16
     assert facts["omitted_projection_count"] == 2
+
+
+@pytest.mark.parametrize("suffix", FORMATS)
+def test_column_projection_preserves_model_labels_and_alternate_sites(
+    tmp_path, suffix, monkeypatch
+):
+    from molsysmt import _rust
+    from tests.form.mmcif_PdbxContainers_DataContainer.test_primary_occupancy import (
+        _container,
+    )
+
+    source = _container([[0.25, 0.75, 1], [0.8, 0.2, "?"]], alternatives=True)
+    sites = source.getObj("atom_site")
+    for i in range(6):
+        sites.setValue("009" if i < 3 else "2", "pdbx_PDB_model_num", i)
+    sites.setValue("?", "B_iso_or_equiv", 4)
+    path = _write_cif(source, tmp_path / f"observations{suffix}")
+    rows = [1, 0, 1]
+    before = msm.convert(path, get_missing_bonds=False, structure_indices=rows)
+    assert before.structures.structure_id.tolist() == ["009", "2", "009"]
+    calls = []
+    if hasattr(_rust, "_cif_model_axis"):
+        for name in ("_cif_model_axis", "_cif_site_observations"):
+            original = getattr(_rust, name)
+
+            def checked(*args, _fn=original, _name=name):
+                calls.append(_name)
+                return _fn(*args)
+
+            monkeypatch.setattr(_rust, name, checked)
+    result = msm.convert(
+        path, get_missing_bonds=False, structure_indices=rows, cif_block_index=0
+    )
+    _assert_inventory(result.topology, before.topology)
+    _assert_structures(result.structures, before.structures)
+    assert calls == (
+        ["_cif_model_axis", "_cif_site_observations"]
+        if hasattr(_rust, "_cif_model_axis")
+        else []
+    )
+    _assert_structures(
+        msm.convert(
+            path,
+            to_form="molsysmt.Structures",
+            cif_block_index=0,
+            structure_indices=rows,
+        ),
+        before.structures,
+    )
+
+
+@pytest.mark.parametrize(
+    "labels", [["1", "01"], ["?", "2"], ["1.5", "2"], ["9223372036854775808", "2"]]
+)
+def test_column_projection_rejects_invalid_model_axis(tmp_path, labels):
+    path = _write_cif(_block("Invalid", labels, False), tmp_path / "bad.cif")
+    with pytest.raises(FormatError, match="model"):
+        msm.convert(path, cif_block_index=0)
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "broken"])
+def test_column_projection_reports_invalid_b_factor_with_atom_id(tmp_path, value):
+    source = _block("Invalid", ["1"], False)
+    source.getObj("atom_site").setValue(value, "B_iso_or_equiv", 0)
+    path = _write_cif(source, tmp_path / "bad.cif")
+    with pytest.raises(FormatError, match="B_iso_or_equiv.*atom ID '1'"):
+        msm.convert(path, cif_block_index=0)
+
+
+@pytest.mark.parametrize("suffix", FORMATS)
+def test_public_fields_and_iterator_batches_match_the_column_projection(
+    tmp_path, suffix
+):
+    path = _write_cif(
+        _block("Example", ["017", "2"], True), tmp_path / f"fields{suffix}"
+    )
+    rows = [1, 0, 1]
+    native = msm.convert(path, cif_block_index=0, get_missing_bonds=False)
+    selection = dict(selection=rows, structure_indices=rows)
+    fields = dict(occupancy=True, coordinates=True, b_factor=True, structure_id=True)
+    expected = msm.get(
+        native, element="atom", **selection, **fields, output_type="dictionary"
+    )
+    observed = msm.get(
+        path, element="atom", **selection, **fields, output_type="dictionary"
+    )
+    batches = list(
+        msm.Iterator(path, **selection, **fields, chunk=2, output_type="dictionary")
+    )
+    assert [len(b["structure_id"]) for b in batches] == [2, 1]
+    for key, unit in (
+        ("occupancy", None),
+        ("coordinates", "nm"),
+        ("b_factor", "nm**2"),
+        ("structure_id", None),
+    ):
+
+        def values(value, unit=unit):
+            return msm.pyunitwizard.get_value(value, to_unit=unit) if unit else value
+
+        np.testing.assert_equal(values(observed[key]), values(expected[key]))
+        np.testing.assert_equal(
+            np.concatenate([values(b[key]) for b in batches]), values(expected[key])
+        )
+    names = list(
+        msm.Iterator(path, element="atom", selection=rows, atom_name=True, chunk=2)
+    )
+    assert names == [["O1", "C1"], ["O1"]]

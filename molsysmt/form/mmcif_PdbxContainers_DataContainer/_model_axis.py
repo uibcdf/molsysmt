@@ -17,7 +17,21 @@ def model_axis(item):
     if "pdbx_PDB_model_num" not in columns:
         return np.zeros(size, dtype=np.int64), ({0: None} if size else {})
     column = columns.index("pdbx_PDB_model_num")
+    rows = category.data
+    if hasattr(rows, "columns"):
+        from molsysmt import _rust
+
+        # The private block is read-only and local to this conversion.
+        # An older editable extension can still use the reference reader.
+        if hasattr(_rust, "_cif_model_axis"):
+            if rows.model_axis is None:
+                try:
+                    rows.model_axis = _rust._cif_model_axis(rows.columns[column])
+                except ValueError as error:
+                    raise FormatError(reason=str(error), caller=CALLER) from error
+            return rows.model_axis
     numbers = np.zeros(size, dtype=np.int64)
+    limits = np.iinfo(np.int64)
     original_labels = {}
     missing = False
     for atom_index, value in enumerate(column_values(category.data, column)):
@@ -27,7 +41,7 @@ def model_axis(item):
         label = str(value)
         try:
             number = int(label)
-            if not np.iinfo(np.int64).min <= number <= np.iinfo(np.int64).max:
+            if not limits.min <= number <= limits.max:
                 raise ValueError("model number exceeds the supported integer range")
         except (ValueError, TypeError, OverflowError) as error:
             raise FormatError(
