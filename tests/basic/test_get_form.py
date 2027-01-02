@@ -218,6 +218,35 @@ def test_molsysviewer_View():
         assert msm.get_form(view) == "molsysviewer.View"
 
 
+def test_view_detection_defers_getters_until_a_molecular_query():
+    import subprocess
+    import sys
+
+    pytest.importorskip("molsysviewer")
+    code = """
+import sys
+import molsysmt as msm
+from molsysviewer import View
+from molsysviewer.tools.embed import IframeMarkup
+with View() as view:
+    assert msm.get_form(view) == "molsysviewer.View"
+    assert msm.get_form(IframeMarkup("<iframe></iframe>")) == "molsysviewer.View"
+    adapter = sys.modules["molsysmt.form.molsysviewer_View"]
+    assert not any(k.startswith("get_") and "_from_" in k for k in vars(adapter))
+    assert msm.get(view, n_atoms=True) is None
+    view.load(msm.systems["T4 lysozyme L99A"]["181l.bcif.gz"], selection="group_name == 'BNZ'")
+    assert msm.get(view, n_atoms=True) == 6
+    assert msm.get(view, element="atom", atom_name=True) == msm.get(
+        view.molsys, element="atom", atom_name=True
+    )
+    assert adapter.get_atom_name_from_atom is adapter.get_atom_name_from_atom
+    assert adapter.get_coordinates_from_atom(view).shape == (1, 6, 3)
+    assert adapter.get_partial_charge_from_atom(view) is None
+    assert msm.convert(view, to_form="molsysmt.MolSys").topology.n_atoms == 6
+"""
+    subprocess.run([sys.executable, "-B", "-c", code], check=True, timeout=60)
+
+
 def test_molsysviewer_form_distinguishes_a_view_from_its_collection():
     from molsysviewer import Viewer
     from molsysviewer.tools.embed import IframeMarkup
