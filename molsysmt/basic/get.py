@@ -260,6 +260,12 @@ def get(
       multiple states are rejected. The stored reference is unchanged.
     - ``structure_indices`` also scopes internal spatial selections and masks;
       they use the requested structures rather than the entire structural axis.
+    - For TRR and H5MD paths, a flat numeric selection without a mask can
+      gather coordinates, velocities, time, box and step labels together.
+      ``structure_index`` gives source positions and ``structure_id`` gives
+      stored steps. Repeated positions count separately on both axes.
+      A joint coordinate, time and box query on an MDTraj GRO reader uses
+      one private read of the requested series.
     - A single MDTraj HDF5 path or reader can supply selected atom labels,
       coordinates, velocities, time, box and energy fields in one read per
       contiguous structure interval. This applies to flat numeric selections

@@ -1,9 +1,11 @@
+from functools import partial
 from os import PathLike, fspath
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.files_and_directories import copy_file
 from molsysmt._private.variables import is_all
 from molsysmt.attribute.attributes import attributes as _all_attributes
+from molsysmt.form._mdtraj_trajectory import project_indexed_trajectory
 from molsysmt.native.h5md_file_handler import H5mdFileHandler, _positions
 
 from .iterators import StructuresIterator
@@ -21,6 +23,7 @@ bonds_are_explicit = False
 bonds_can_be_computed = False
 _convert_to = {"molsysmt.Structures": "to_molsysmt_Structures"}
 _heavy_support = {"coordinates": True, "velocities": True, "box": True}
+_project_numeric_query = partial(project_indexed_trajectory, H5mdFileHandler)
 
 _ATTRIBUTES = {
     "atom_index",

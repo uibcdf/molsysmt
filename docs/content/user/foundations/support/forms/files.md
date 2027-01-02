@@ -38,7 +38,7 @@ MolSysMT supports the following external file forms. Reading, writing and stream
 | **`file:xtc`** | `.xtc` | GROMACS compressed trajectory | Native Rust | Bounded chunked streaming |
 | **`file:trr`** | `.trr` | GROMACS full-precision trajectory | Native Rust | Bounded chunked streaming |
 | **`file:tpr`** | `.tpr` | GROMACS compiled run input | Native Rust | Header queries and versioned structural projection |
-| **`file:h5`** | `.h5` / `.trj.h5` | MDTraj HDF5 trajectory | `mdtraj_HDF5TrajectoryFile` | Chunked Streaming |
+| **`file:h5`** | `.h5` / `.trj.h5` | MDTraj HDF5 trajectory | `mdtraj_HDF5TrajectoryFile` | Structural chunks and embedded inventory snapshots |
 | **`file:h5md`** | `.h5md` | HDF5 Molecular Data trajectory | Native adapter through h5py | Bounded chunked reads of one particle population |
 | **`file:mol2`** | `.mol2` | Tripos MOL2 chemical format | Third-Party Adapter | In-Memory Parsing |
 | **`file:prmtop`** | `.prmtop` | AMBER topology file | `openmm_AmberPrmtopFile` | Full Topology Parsing |
@@ -257,7 +257,9 @@ the payload. They do not validate a trajectory's contents.
 
 DCD, XTC, TRR and H5MD supply positional `atom_index` and
 `structure_index` fields. These positions follow the source axes.
-Use `structure_id` for stored step labels when available.
+Use `structure_id` for stored step labels when available. For TRR and H5MD,
+a single numeric query without a mask gathers the selected particle
+vectors, times, boxes and step labels together.
 
 For selected atoms or structures, convert DCD, XTC or TRR to
 `molsysmt.Structures` or H5MSM. To write a selected XTC, convert the native

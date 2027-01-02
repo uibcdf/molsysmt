@@ -186,6 +186,61 @@ def read_trajectory(
     )
 
 
+def numeric_axes(item, selection, structure_indices, names, n_atoms, n_rows):
+    """Validate positional queries against the source, before projecting any rows."""
+    from molsysmt.basic._index_validation import (
+        validate_element_indices,
+        validate_structure_indices,
+    )
+
+    atoms = validate_element_indices(
+        item,
+        selection,
+        "atom",
+        "selection",
+        "molsysmt.get",
+        count_getter=lambda _: n_atoms,
+    )
+    rows = validate_structure_indices(
+        item, structure_indices, "molsysmt.get", count_getter=lambda _: n_rows
+    )
+    output = {}
+    if "atom_index" in names:
+        output["atom_index"] = list(range(n_atoms)) if is_all(atoms) else atoms
+    if "n_atoms" in names:
+        output["n_atoms"] = n_atoms if is_all(atoms) else len(atoms)
+    if "structure_index" in names:
+        output["structure_index"] = list(range(n_rows)) if is_all(rows) else rows
+    if "n_structures" in names:
+        output["n_structures"] = n_rows if is_all(rows) else len(rows)
+    return atoms, rows, output
+
+
+def project_indexed_trajectory(
+    reader_type, item, element, selection, structure_indices, requested
+):
+    """Gather one numeric query on the original particle and structure axes."""
+    from molsysmt.basic import get
+
+    axes = {"atom_index", "n_atoms", "structure_index", "n_structures"}
+    fields = set(requested) - axes
+    if not fields <= {"coordinates", "velocities", "time", "box", "structure_id"}:
+        return None
+    if selection is None or (isinstance(selection, str) and not is_all(selection)):
+        return None
+    with reader_type(item) as reader:
+        atoms, rows, result = numeric_axes(
+            item, selection, structure_indices, requested, reader.n_atoms, len(reader)
+        )
+        if fields:
+            particles = atoms if fields & {"coordinates", "velocities"} else []
+            selected = reader.read_structures(particles, rows, record=True)
+            result.update(
+                get(selected, output_type="dictionary", **dict.fromkeys(fields, True))
+            )
+    return result
+
+
 def projected_system_attributes(adapter, item, requested, structure_indices):
     """Resolve one XTC or DCD query without projecting unsupported properties."""
     from molsysmt.basic import get

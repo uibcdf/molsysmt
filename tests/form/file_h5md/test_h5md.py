@@ -118,6 +118,57 @@ def test_reads_ordered_and_repeated_axes_and_persists_h5msm(trajectory, tmp_path
     assert empty.coordinates.shape == (0, 0, 3)
 
 
+def test_joint_query_reads_only_the_selected_axes_once(trajectory, monkeypatch):
+    from molsysmt.native.h5md_file_handler import H5mdFileHandler
+
+    path, positions, velocities, boxes, steps, times = trajectory
+    rows, atoms = [2, 0, 2], [3, 0, 3]
+    calls = []
+    original = H5mdFileHandler.read_structures
+
+    def observe(reader, atom_indices, structure_indices, **kwargs):
+        calls.append((atom_indices, structure_indices))
+        return original(reader, atom_indices, structure_indices, **kwargs)
+
+    monkeypatch.setattr(H5mdFileHandler, "read_structures", observe)
+    with puw.context(standard_units=["pm", "fs", "e"]):
+        result = msm.get(
+            path,
+            element="atom",
+            selection=atoms,
+            structure_indices=rows,
+            output_type="dictionary",
+            coordinates=True,
+            velocities=True,
+            time=True,
+            box=True,
+            atom_index=True,
+            structure_index=True,
+            structure_id=True,
+            n_atoms=True,
+            n_structures=True,
+        )
+        assert puw.has_unit(result["coordinates"], "pm")
+        assert puw.has_unit(result["time"], "fs")
+        assert result["atom_index"] == atoms
+        assert result["structure_index"] == rows
+        assert result["structure_id"] == list(map(str, steps[rows]))
+        assert result["n_atoms"] == result["n_structures"] == 3
+        np.testing.assert_allclose(
+            _quantity(result["coordinates"], "nm"), positions[rows][:, atoms]
+        )
+        np.testing.assert_allclose(
+            _quantity(result["velocities"], "nm/ps"), velocities[rows][:, atoms]
+        )
+        np.testing.assert_allclose(_quantity(result["box"], "nm"), boxes[rows])
+        np.testing.assert_allclose(_quantity(result["time"], "ps"), times[rows])
+    assert calls == [(atoms, rows)]
+    assert msm.get(
+        path, structure_indices=[], n_structures=True, structure_index=True
+    ) == [0, []]
+    assert calls == [(atoms, rows)]
+
+
 def test_iterates_in_chunks_and_preserves_missing_velocity(trajectory):
     path, positions, velocities, _, _, _ = trajectory
     rows = [2, 0, 2]

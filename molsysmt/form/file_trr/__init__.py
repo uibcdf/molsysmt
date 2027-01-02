@@ -1,3 +1,8 @@
+from functools import partial
+
+from molsysmt.form._mdtraj_trajectory import project_indexed_trajectory
+from molsysmt.native.trr_file_handler import TrrFileHandler
+
 from ._adapter import (
     attributes,
     copy,
@@ -23,6 +28,7 @@ _convert_to = {
 }
 _conversion_opt_kwargs = {"file:trr": ["output_filename"]}
 _heavy_support = {"coordinates": True, "velocities": True, "box": True}
+_project_numeric_query = partial(project_indexed_trajectory, TrrFileHandler)
 
 __all__ = [
     "StructuresIterator",

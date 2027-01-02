@@ -249,11 +249,14 @@ def test_mdt_gro_group_counts_and_bounded_blocks(tmp_path, monkeypatch, unit):
         source.read(n_frames=1)
         original = formats.GroTrajectoryFile.read
         opened = []
+        coordinate_readers = set()
 
         def observed(reader, *args, **kwargs):
             assert reader is not source
             assert kwargs["n_frames"] == 1
             opened.append(reader)
+            if not isinstance(kwargs["atom_indices"], slice):
+                coordinate_readers.add(reader)
             return original(reader, *args, **kwargs)
 
         monkeypatch.setattr(formats.GroTrajectoryFile, "read", observed)
@@ -286,6 +289,9 @@ def test_mdt_gro_group_counts_and_bounded_blocks(tmp_path, monkeypatch, unit):
                 )
             )
             assert [b["structure_index"] for b in blocks] == [[1, 0], [1]]
+            # Metadata checks also open readers, but only one per block
+            # should read any selected atom coordinates.
+            assert len(coordinate_readers) == len(blocks)
             for block in blocks:
                 positions = block["structure_index"]
                 np.testing.assert_allclose(

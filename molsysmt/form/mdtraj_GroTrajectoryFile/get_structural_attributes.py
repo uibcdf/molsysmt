@@ -43,6 +43,49 @@ def _read_complete_source(item, atom_indices=None, structure_indices="all"):
     return xyz, time, box
 
 
+def _structural_block(item, atoms, rows, fields):
+    """Read the requested GRO series together through one private cursor."""
+    if not fields:
+        return {}
+    if "coordinates" not in fields:
+        atoms = []
+    xyz, time, box = _read_complete_source(
+        item, atom_indices=None if is_all(atoms) else atoms, structure_indices=rows
+    )
+    result = {}
+    if "coordinates" in fields:
+        result["coordinates"] = xyz * puw.unit("nanometer")
+    if "box" in fields:
+        result["box"] = None if box is None else box * puw.unit("nanometer")
+    if "time" in fields:
+        result["time"] = None if time is None else time * puw.unit("picosecond")
+    return result
+
+
+def project_query(item, element, selection, structure_indices, requested):
+    """Avoid rescanning the same GRO records for each requested series."""
+    fields = set(requested)
+    if len(fields) < 2 or not fields <= {"coordinates", "time", "box"}:
+        return None
+    if selection is None or (isinstance(selection, str) and not is_all(selection)):
+        return None
+    from molsysmt.basic._index_validation import (
+        validate_element_indices,
+        validate_structure_indices,
+    )
+
+    atoms = validate_element_indices(
+        item,
+        selection,
+        "atom",
+        "selection",
+        "molsysmt.get",
+        count_getter=lambda _: item.n_atoms,
+    )
+    rows = validate_structure_indices(item, structure_indices, "molsysmt.get")
+    return _structural_block(item, atoms, rows, fields)
+
+
 def _source_metadata(item):
     """Count structures and check time coverage without retaining coordinate blocks."""
     from .copy import _open_reader
@@ -116,15 +159,9 @@ def get_coordinates_from_atom(
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_complete_source(
-        item,
-        atom_indices=indices if not is_all(indices) else None,
-        structure_indices=structure_indices,
-    )
-    output = tmp_item[0]  # shape (n_frames, n_atoms, 3), nanometers
-
-    output = output * puw.unit("nanometer")
-    return output
+    return _structural_block(item, indices, structure_indices, {"coordinates"})[
+        "coordinates"
+    ]
 
 
 @arg_digest(form=form)
@@ -191,14 +228,7 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_complete_source(
-        item, atom_indices=[], structure_indices=structure_indices
-    )
-    unitcell_vectors = tmp_item[2]  # shape (n_frames, 3, 3), nanometers
-
-    if unitcell_vectors is not None:
-        return unitcell_vectors * puw.unit("nanometer")
-    return None
+    return _structural_block(item, [], structure_indices, {"box"})["box"]
 
 
 @arg_digest(form=form)
@@ -253,12 +283,7 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_complete_source(
-        item, atom_indices=[], structure_indices=structure_indices
-    )
-    if tmp_item[1] is not None:
-        return tmp_item[1] * puw.unit("picosecond")
-    return None
+    return _structural_block(item, [], structure_indices, {"time"})["time"]
 
 
 @arg_digest(form=form)

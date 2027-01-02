@@ -74,6 +74,7 @@ class CoordinateIterator:
                 message="Use a positive number of structures per block.",
             )
         self._source = item
+        self._atoms = atoms
         self._output_type = output_type
         self._readers = trajectory_readers()
         module = _dict_modules[form]
@@ -116,15 +117,18 @@ class CoordinateIterator:
     def __iter__(self):
         return self
 
+    def _read_block(self, rows):
+        return {
+            name: getter(
+                self._source, structure_indices=rows, skip_digestion=True, **options
+            )
+            for name, (getter, options) in self._getters.items()
+        }
+
     def __next__(self):
         rows = next(self._blocks)
         with reader_scope(self._readers):
-            data = {
-                name: getter(
-                    self._source, structure_indices=rows, skip_digestion=True, **options
-                )
-                for name, (getter, options) in self._getters.items()
-            }
+            data = self._read_block(rows)
         result = {}
         for name, source in self._fields.items():
             if source is None:

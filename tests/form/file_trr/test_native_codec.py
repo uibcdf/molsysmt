@@ -85,6 +85,56 @@ def test_native_trr_matches_mdtraj_and_composes_with_pdb(tmp_path):
     np.testing.assert_array_equal(written_lambda, lambdas[indices])
 
 
+@pytest.mark.parametrize("element", ["atom", "system"])
+def test_joint_query_preserves_source_steps_and_avoids_full_reads(element, monkeypatch):
+    from molsysmt.native.trr_file_handler import TrrFileHandler
+
+    path = msm.systems["rhodopsin"]["md_1u19.trr"]
+    rows, atoms = [2, 0, 2], [5, 1, 5]
+    with TrrFileHandler(path) as reader:
+        source = reader.read()
+    calls = []
+    original = TrrFileHandler.read_structures
+
+    def observe(reader, atom_indices, structure_indices, **kwargs):
+        calls.append((atom_indices, structure_indices))
+        return original(reader, atom_indices, structure_indices, **kwargs)
+
+    monkeypatch.setattr(TrrFileHandler, "read_structures", observe)
+    fields = msm.get(
+        path,
+        element=element,
+        selection=atoms,
+        structure_indices=rows,
+        output_type="dictionary",
+        coordinates=True,
+        time=True,
+        box=True,
+        atom_index=True,
+        structure_index=True,
+        structure_id=True,
+    )
+    assert calls == [(atoms, rows)]
+    assert fields["atom_index"] == atoms
+    assert fields["structure_index"] == rows
+    assert fields["structure_id"] == list(map(str, source["steps"][rows]))
+    np.testing.assert_array_equal(
+        puw.get_value(fields["coordinates"], to_unit="nm"),
+        source["coordinates"][rows][:, atoms],
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(fields["time"], to_unit="ps"), source["time"][rows]
+    )
+    np.testing.assert_array_equal(
+        puw.get_value(fields["box"], to_unit="nm"), source["box"][rows]
+    )
+    assert (
+        msm.get(path, structure_indices=rows, structure_id=True)
+        == fields["structure_id"]
+    )
+    assert calls[-1] == ([], rows)
+
+
 def _encoded_frame(
     step,
     time,
@@ -148,6 +198,14 @@ def test_trr_force_and_velocity_coverage_is_explicit(tmp_path):
     )
     assert np.isnan(data["forces"][[0, 2]]).all()
     assert msm.has_attribute(path, "velocities")
+    speed = msm.get(path, structure_indices=[0, 0], selection=[1], velocities=True)
+    np.testing.assert_array_equal(
+        puw.get_value(speed, to_unit="nm/ps"),
+        np.reshape(velocities, (2, 3))[[1, 1], None],
+    )
+    assert msm.get(path, structure_indices=[1], velocities=True) is None
+    with pytest.raises(msm.ArgumentError, match="only present in part"):
+        msm.get(path, structure_indices=[1, 0], velocities=True)
     with pytest.raises(msm.ArgumentError, match="only present in part"):
         msm.convert(path, to_form="molsysmt.Structures")
     projected = msm.convert(path, to_form="molsysmt.Structures", structure_indices=[0])

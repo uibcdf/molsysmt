@@ -9,6 +9,8 @@ from depdigest import dep_digest
 from molsysmt._private.attribute_derivation import DERIVED_ATTRIBUTE_DEPENDENCIES
 from molsysmt._private.variables import is_all
 
+from ._mdtraj_trajectory import numeric_axes
+
 _BOX = {"box", *DERIVED_ATTRIBUTE_DEPENDENCIES}
 _AXES = {"atom_index", "n_atoms", "structure_index", "n_structures"}
 _LABELS = {
@@ -98,11 +100,6 @@ def _read_series(reader, atoms, rows, names):
 
 def project_query(item, element, selection, structure_indices, requested):
     """Resolve flat numeric selections before pipes split topology and vectors."""
-    from molsysmt.basic._index_validation import (
-        validate_element_indices,
-        validate_structure_indices,
-    )
-
     from .mdtraj_HDF5TrajectoryFile._selection import _FIELDS, inventory
 
     names = set(requested)
@@ -127,26 +124,9 @@ def project_query(item, element, selection, structure_indices, requested):
     with _reader(item) as reader:
         n_atoms = int(reader.root.coordinates.shape[1])
         n_rows = len(reader)
-        atoms = validate_element_indices(
-            item,
-            selection,
-            "atom",
-            "selection",
-            "molsysmt.get",
-            count_getter=lambda _: n_atoms,
+        atoms, rows, output = numeric_axes(
+            item, selection, structure_indices, names, n_atoms, n_rows
         )
-        rows = validate_structure_indices(
-            item, structure_indices, "molsysmt.get", count_getter=lambda _: n_rows
-        )
-        output = {}
-        if "atom_index" in names:
-            output["atom_index"] = list(range(n_atoms)) if is_all(atoms) else atoms
-        if "n_atoms" in names:
-            output["n_atoms"] = n_atoms if is_all(atoms) else len(atoms)
-        if "structure_index" in names:
-            output["structure_index"] = list(range(n_rows)) if is_all(rows) else rows
-        if "n_structures" in names:
-            output["n_structures"] = n_rows if is_all(rows) else len(rows)
         labels = names.intersection(_LABELS | _COUNTS)
         if labels:
             from molsysmt.basic import get
