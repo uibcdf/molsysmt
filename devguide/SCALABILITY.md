@@ -160,7 +160,14 @@ queries over mdtraj.HDF5TrajectoryFile. Supported fields are coordinates,
 velocities, time, box, temperature, kinetic_energy, potential_energy,
 total_energy and structure_index. Absent optional series yield None. Other
 requested fields are refused explicitly; registration alone is not evidence
-that every structural getter is streamable. Inventory iteration is unavailable.
+that every structural getter is streamable.
+
+For inventory rows, a matching embedded topology is required. The iterator
+reads the selected attributes from the resident MDTraj topology once and
+slices the selection in memory. It does not read coordinates. The path
+closes its private reader at initialization. A borrowed reader stays open
+at its original position. Opening the iterator may include metadata checks
+before the snapshot. A malformed topology cannot supply labels.
 
 None and 'all' select the whole structure axis. Explicit structure query
 positions preserve order and repetitions; start, exclusive stop and step

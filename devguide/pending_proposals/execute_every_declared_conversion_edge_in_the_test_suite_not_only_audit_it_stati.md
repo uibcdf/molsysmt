@@ -2548,3 +2548,34 @@ The Linux/Python 3.14.10 focused run passed 166 tests with three
 structural off-axis warnings. The [access inventory](../conversion_execution.md#comparing-conversion-and-access-coverage)
 counts these six new atom declarations as partial. The number of
 conversion directions and the available iterator factories are unchanged.
+
+## Joint queries and embedded inventory
+
+On 1 January, `9ea71a891` enabled the [MDTraj HDF5 inventory iterator](../../tests/form/mdtraj_HDF5TrajectoryFile/test_iterator_contract.py)
+for a path and an open reader. The tests forbid coordinate reads, check
+the original cursor, and verify that the path has closed every private
+handle before iteration. The selected labels, components and bond rows
+follow source positions and preserve repetitions. A missing or mismatched
+topology cannot supply labels. The public iterator now validates the
+three Boolean bond field requests as it does other inventory attributes.
+
+In `e70af67d7`, the [TRR control](../../tests/form/file_trr/test_native_codec.py)
+on rhodopsin reduced two complete reads to one selected projection of
+atoms [5, 1, 5] and structures [2, 0, 2]. The [H5MD control](../../tests/form/file_h5md/test_h5md.py)
+uses independent source values, alternate unit policies and repeated
+particles. The selected steps retain their labels. An axis-only request
+needs no vector read. Missing velocities remain absent and mixed coverage
+in the requested TRR rows raises an error. The [GRO control](../../tests/form/file_gro/test_provider_selection_contract.py)
+checks one coordinate-bearing private reader per block. Metadata checks
+can still scan the titles to establish time coverage.
+
+The final source run passed 272 cases with pytest-receptor on Python
+3.14. It included the four linked tests, HDF5 joint and selected queries,
+MDTraj topology and stream tests, bond digesters, the CIF inventory
+tests, the two form reference guards and the GRO and HDF5 doctests.
+The form audit passed all 99 adapters. The 58 inventory candidates now
+include the two HDF5 routes. These tests cover stored row access, which
+does not create an independent Recorda operation. The conversion tests
+verify the selected axes, omitted forces, velocity coverage, nested
+GRO calls and failed reads. Review this boundary again if a getter
+starts inferring chemistry or the adapter changes field interpretation.

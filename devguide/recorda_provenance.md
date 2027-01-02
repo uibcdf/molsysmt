@@ -50,6 +50,12 @@ The former changes which engine interprets columns inside `convert`.
 The latter checks delivery of existing inventory assignments and their
 use in queries. The owning operations retain their own capture policies.
 
+The [name resolution review](pending_proposals/native_cif_and_binarycif.md#name-resolution-in-the-inventory)
+covers the existing conversion boundary. The [trajectory query review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#joint-queries-and-embedded-inventory)
+covers storage access and the existing conversion receipts. Revisit both
+if the provider, source label precedence, field coverage or storage
+interpretation changes.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |

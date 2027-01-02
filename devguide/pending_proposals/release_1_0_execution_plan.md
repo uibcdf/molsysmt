@@ -32,6 +32,26 @@ to regressions. Keep the scientific scope, documentation review and
 installed qualification distinct. The maintainer paused editorial work again on 31 December. Final producer agreement remains paused
 under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
+## Inventory and trajectory checks on 1 January 2027
+
+The [CIF comparison](native_cif_and_binarycif.md#name-resolution-in-the-inventory)
+and [reader checks](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#joint-queries-and-embedded-inventory)
+cover ten engineering milestones.
+
+1. Profile the installed 4V4Z inventory and identify repeated column discovery.
+2. Resolve the preferred atom and group name columns once per projection.
+3. Compare full inventory digests on 1L2Y and 4V4Z and exercise missing labels,
+   alternate sites, formal charges, insertions and repeated models.
+4. Reopen the conversion evidence under a parent call and verify capture policy.
+5. Iterate selected atom, group and component rows on a borrowed MDTraj HDF5 reader.
+6. Repeat from the path and verify that no reader remains open between blocks.
+7. Reject missing and inconsistent embedded topologies when labels are requested.
+8. Check bond indices, types and orders through the public iterator and its validators.
+9. Read the selected TRR and H5MD vectors, steps and metadata together, including
+   repeated positions, missing values and empty axes.
+10. Read the GRO coordinate, time and cell series together, checking cursor ownership
+    and one coordinate-bearing reader per block.
+
 ## Engineering follow-up on 1 January 2027
 
 See the [assembly and legacy H5MSM results](../release_1_0_status.md#engineering-work-on-1-january-2027)

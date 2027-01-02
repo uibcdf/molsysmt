@@ -1447,6 +1447,12 @@ requested subset uses a trajectory result or a new file via extraction.
 The PDB route retains selected atom identities and ordered coordinates at
 PDB precision. Time and velocity series remain available in HDF5.
 
+The inventory iterator uses the embedded MDTraj topology and validates
+its width against the coordinate dataset. It supports separate queries of
+atom, group, chain, molecule, entity, component and bond rows where the
+file supplies the requested fields. It preserves repeated positions and
+does not consume a structural block.
+
 The MDTraj HDF5 structural iterator differs from its eager getters: it reads
 one selected structure per provider call, decodes stored units through MDTraj,
 and applies the active PyUnitWizard output policy. Missing optional series are

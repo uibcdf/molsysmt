@@ -419,3 +419,40 @@ independent reader. Profile the remaining inventory pass over atom
 names, group boundaries, chain and entity labels, and formal charges.
 Preserve the checks for author and label names, insertions, alternates
 and heterogeneous models before changing that pass.
+
+### Name resolution in the inventory
+
+On 1 January, a profile of the installed `b40be6965` wheel on 4V4Z
+showed 299,280 calls to the site name resolver. They took 0.401 s
+cumulatively in one instrumented run. In `2839ec936` the inventory
+chooses the preferred column once per field. A missing author name
+still falls back to the corresponding row's label. A missing pair
+still raises a format error. The revised profile spent 0.238 s in
+the name generator. Bond accumulation and native table construction
+remain candidates for separate measurements.
+
+The paired experiment unpacked the [installed wheel](#installed-projection-comparison)
+in private scratch. It ran two fresh Python processes, first with the
+original files and then with only the two Python files modified under
+`molsysmt/form/mmcif_PdbxContainers_DataContainer`. Both processes used
+the same native decoder and Rust extension. For each bundled BCIF.GZ
+source, run one warm-up and three timed calls to
+`msm.convert(path, to_form="molsysmt.MolSys", cif_block_index=0, get_missing_bonds=False)`.
+Compare each result with `_digest(result, "inventory")` from
+`devtools/scripts/benchmark_cif_documents.py` outside the timed interval.
+
+| Source | Original warm calls (ms) | Revised warm calls (ms) | Inventory SHA-256 |
+| --- | --- | --- | --- |
+| 1L2Y | 252.26, 242.33, 261.77 | 268.98, 255.02, 238.27 | `742a677bc1f88d30bab4cfd621a0f39ada7d5025ba6631a130eb6e425b51f70e` |
+| 4V4Z | 3041.67, 3030.43, 3157.80 | 3107.20, 2871.55, 2739.58 | `0ef3294f72ac2525fa12b8531dab3662cbf532e6ef0002fa52f271b255d6dd31` |
+
+All twelve digests matched their source. The distributions overlap.
+These timings describe one development comparison. The 248 focused
+CIF tests ran during development. The final [inventory tests](../../tests/form/file_cif/test_native_inventory.py)
+include both transports, the independent container provider, author
+fallback, missing labels, alternate sites, insertions and formal charges.
+The conversion owner review checks nested Recorda calls, reopening,
+output suppression and failed projections. No separate name lookup
+operation is required. Repeat the comparison after changes to the
+precedence rules or the native projection. The default reader remains
+unchanged.

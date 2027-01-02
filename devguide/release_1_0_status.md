@@ -2,6 +2,19 @@
 
 ## Resume from here
 
+### Inventory and trajectory checks on 1 January 2027
+
+The [ten engineering milestones](pending_proposals/release_1_0_execution_plan.md#inventory-and-trajectory-checks-on-1-january-2027)
+have source evidence. The [CIF comparison](pending_proposals/native_cif_and_binarycif.md#name-resolution-in-the-inventory)
+retained every inventory digest. The 4V4Z median moved from 3041.67
+to 2871.55 ms with overlapping ranges. The [reader changes](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#joint-queries-and-embedded-inventory)
+added two HDF5 inventory paths and removed repeated trajectory reads.
+The final focused run passed 272 cases. Next, separate the cost of
+bond accumulation from native table construction in #771. Under #29,
+prioritize reproducible discrepancies in partial declarations and test
+the actual access level before extending any contract. Keep the broad
+editorial review and the final MolSysViewer pairing paused.
+
 ### Installed CIF projection and trajectory positions on 1 January 2027
 
 The [installed comparison](pending_proposals/native_cif_and_binarycif.md#installed-projection-comparison)

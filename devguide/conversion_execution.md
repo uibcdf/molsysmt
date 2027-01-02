@@ -19,8 +19,10 @@ There are 253 partial field declarations and 45 unadvertised getter
 candidates. The six new atom-position declarations are partial because
 these sources supply no parent inventory. The three new structure-position
 declarations cover their entire catalogued scope.
-There are 543 setter candidates and 56 inventory and 64 structure
-iterator candidates. These counts describe available paths. A numerical
+There are 543 setter candidates and 58 inventory and 64 structure
+iterator candidates. The two added inventory routes cover a
+[borrowed MDTraj HDF5 reader and its file path](../tests/form/mdtraj_HDF5TrajectoryFile/test_iterator_contract.py).
+These counts describe available paths. A numerical
 or identity check still needs an independent reference.
 
 The following comparison retains its original revision.
