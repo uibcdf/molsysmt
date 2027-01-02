@@ -928,6 +928,62 @@ def _audit_openmm_native_inventory(item, source_form, target, selection, syntax)
     return []
 
 
+def _mdanalysis_inventory_issues(topology, atoms, target):
+    """Check source labels on the retained parent axis, including partial groups."""
+    import numpy as np
+
+    from molsysmt.form.MDAnalysis_Topology._read_native import _chain_inventory
+
+    indices = (
+        np.arange(topology.n_atoms)
+        if atoms is None
+        else np.asarray(sorted(atoms), dtype=int)
+    )
+    groups = topology.tt.atoms2residues(indices)
+    issues = []
+    if hasattr(topology, "icodes") and any(
+        str(code or "").strip() for code in topology.icodes.values[groups]
+    ):
+        issues.append(
+            _schema_limitation("insertion_code", target, scope="source_metadata")
+        )
+    if hasattr(topology, "resnums") and (
+        not hasattr(topology, "resids")
+        or np.any(topology.resnums.values[groups] != topology.resids.values[groups])
+    ):
+        issues.append(_schema_limitation("resnum", target, scope="source_metadata"))
+    if (
+        hasattr(topology, "types")
+        and hasattr(topology, "elements")
+        and any(
+            str(symbol).strip() and str(label).strip() and str(symbol) != str(label)
+            for symbol, label in zip(
+                topology.elements.values[indices],
+                topology.types.values[indices],
+                strict=True,
+            )
+        )
+    ):
+        issues.append(
+            _schema_limitation("atom_source_type", target, scope="source_metadata")
+        )
+    if target == "mdtraj.Trajectory" and hasattr(topology, "chainIDs"):
+        chains, _, _ = _chain_inventory(topology)
+        parents = {}
+        for group, chain in zip(groups, chains[indices], strict=True):
+            if parents.setdefault(group, chain) != chain:
+                issues.append(
+                    ConversionIssue(
+                        attribute="chain_index",
+                        kind="unsupported_input",
+                        reason="MDTraj cannot represent a retained group spanning multiple chains.",
+                        scope="topology",
+                    )
+                )
+                break
+    return issues
+
+
 def _audit_mdanalysis(
     item, source_form, target, selection, structure_indices, syntax, *, subset
 ):
@@ -965,6 +1021,7 @@ def _audit_mdanalysis(
     issues = []
     if inventory:
         topology = item if source_form == "MDAnalysis.Topology" else universe._topology
+        issues.extend(_mdanalysis_inventory_issues(topology, atoms, target))
         if count := count_opaque_bond_types(topology, atoms):
             issues.append(
                 ConversionIssue(
@@ -3495,6 +3552,14 @@ def build_conversion_report(
         )
     ) and audited_scopes != ("all",):
         audited_scopes = (*audited_scopes, "structures")
+    if (
+        mdanalysis_projection
+        and not mdanalysis_subset
+        and target_form != "molsysmt.Structures"
+    ):
+        audited_scopes = tuple(
+            dict.fromkeys((*audited_scopes, "topology", "source_metadata"))
+        )
     if openmm_inventory:
         audited_scopes = (*audited_scopes, "source_metadata")
     if pdb_pose:

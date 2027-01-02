@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile": "resident-files-v55",
+  "profile": "resident-files-v56",
   "source_forms": [
     "molsysmt.MolSys",
     "molsysmt.Topology",

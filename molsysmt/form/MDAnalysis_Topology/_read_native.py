@@ -6,6 +6,43 @@ from molsysmt._private.name_resolution import (
 )
 
 
+def _chain_inventory(item):
+    """Keep separate segment occurrences even when their chain labels coincide."""
+    segments = item.tt.atoms2segments(np.arange(item.n_atoms))
+    names = (
+        list(item.segids.values)
+        if hasattr(item, "segids")
+        else [str(i) for i in range(item.n_segments)]
+    )
+    if not hasattr(item, "chainIDs"):
+        return segments, names, names
+
+    keys = {}
+    indices = np.empty(item.n_atoms, dtype=np.int64)
+    for i, (segment, label) in enumerate(
+        zip(segments, item.chainIDs.values, strict=True)
+    ):
+        if pd.isna(label) or not str(label).strip():
+            label = names[segment]
+        indices[i] = keys.setdefault((segment, label), len(keys))
+    return (
+        indices,
+        [label for _, label in keys],
+        [names[segment] for segment, _ in keys],
+    )
+
+
+def _atom_elements(item):
+    """Prefer chemical symbols when the provider supplies a separate type table."""
+    types = item.types.values if hasattr(item, "types") else [""] * item.n_atoms
+    if not hasattr(item, "elements"):
+        return list(types)
+    return [
+        symbol if pd.notna(symbol) and str(symbol).strip() else fallback
+        for symbol, fallback in zip(item.elements.values, types, strict=True)
+    ]
+
+
 def read_native(item, atom_indices="all", skip_digestion=False):
     """
     Reading the MDAnalysis inventory and available chemical evidence.
@@ -35,7 +72,8 @@ def read_native(item, atom_indices="all", skip_digestion=False):
 
     n_atoms = item.n_atoms
     n_groups = item.n_residues
-    n_chains = item.n_segments
+    chain_indices, chain_ids, chain_names = _chain_inventory(item)
+    n_chains = len(chain_ids)
 
     charges = getattr(item, "formalcharges", None)
     has_charges = charges is not None and np.any(pd.notna(charges.values))
@@ -62,11 +100,7 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         if hasattr(item, "ids")
         else [str(i) for i in range(n_atoms)]
     )
-    atom_type = (
-        list(item.types.values)
-        if hasattr(item, "types")
-        else ["" for _ in range(n_atoms)]
-    )
+    atom_type = _atom_elements(item)
     group_index_of_atoms = list(item.tt.atoms2residues(np.arange(n_atoms)))
 
     tmp_item.atoms["atom_id"] = atom_id
@@ -86,24 +120,13 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         else [str(i) for i in range(n_groups)]
     )
     group_type = [get_group_type_from_group_name(name) for name in group_name]
-    chain_index_of_groups = list(item.tt.residues2segments(np.arange(n_groups)))
 
     tmp_item.groups["group_id"] = group_id
     tmp_item.groups["group_name"] = group_name
     tmp_item.groups["group_type"] = group_type
-    # chain_index lives on atoms only
-    _ci_grp = np.array(chain_index_of_groups, dtype=int)
-    _gi_atom = np.array(group_index_of_atoms, dtype=int)
-    tmp_item.atoms["chain_index"] = _ci_grp[_gi_atom]
-
-    # Chains
-    segids = (
-        list(item.segids.values)
-        if hasattr(item, "segids")
-        else [str(i) for i in range(n_chains)]
-    )
-    tmp_item.chains["chain_id"] = segids
-    tmp_item.chains["chain_name"] = segids
+    tmp_item.atoms["chain_index"] = chain_indices
+    tmp_item.chains["chain_id"] = chain_ids
+    tmp_item.chains["chain_name"] = chain_names
 
     if has_bonds:
         from ._chemical_state import bond_table_from_topology
@@ -132,6 +155,13 @@ def read_native(item, atom_indices="all", skip_digestion=False):
         from ._chemical_state import count_opaque_bond_types
 
         retained = None if is_all(atom_indices) else set(atom_indices)
+        record_conversion_result(
+            "mdanalysis_labels",
+            chain_source="chainIDs" if hasattr(item, "chainIDs") else "segids",
+            segment_labels=hasattr(item, "segids"),
+            element_source="elements" if hasattr(item, "elements") else "types",
+            n_chains=native.topology.n_chains,
+        )
         count = count_opaque_bond_types(item, retained)
         if count:
             record_conversion_result(

@@ -494,6 +494,12 @@ structure positions, optional-field counts per visit, unavailable series and
 the restored frame. `mdanalysis_subset` records the same axes for an
 independent provider inventory and the source of its time series.
 `mdanalysis_chemistry` counts omitted opaque labels on retained bonds.
+The [label review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-chain-and-element-projections)
+reopens `mdanalysis_inventory` for the parent positions and
+`mdanalysis_labels` for the provider fields and retained chain count.
+`mdanalysis_mdtraj` counts transferred segment labels. Check
+`mdanalysis_preflight` for omitted fields and revisit this boundary when
+the label policy or atom selection changes.
 On the final leg to MDTraj, `mdtraj_native_projection` identifies omitted
 velocities and the source of the output time axis.
 The [journal tests](../tests/basic/test_recorda_call_provenance.py) reopen

@@ -19,12 +19,13 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     Returns
     -------
     molsysmt.Topology
-        Resulting object in molsysmt.Topology form.
+        One row per retained parent atom in parent order.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._private.resident_inventory import retained_atoms
     from molsysmt._private.variables import is_all
     from molsysmt.form.MDAnalysis_Universe.to_molsysmt_Topology import (
         to_molsysmt_Topology as MDAnalysis_Universe_to_molsysmt_Topology,
@@ -36,6 +37,9 @@ def to_molsysmt_Topology(item, atom_indices="all", skip_digestion=False):
     if not is_all(atom_indices):
         indices = indices[atom_indices]
 
+    indices = retained_atoms(
+        item.universe._topology, indices, to_molsysmt_Topology, provider="mdanalysis"
+    )
     tmp_item = MDAnalysis_Universe_to_molsysmt_Topology(
         item.universe, atom_indices=indices, skip_digestion=True
     )

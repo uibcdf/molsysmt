@@ -2,6 +2,14 @@
 
 ## Resume from here
 
+### MDAnalysis inventory on 2 January 2027
+
+The [source comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdanalysis-chain-and-element-projections)
+verified the independent chain, segment and element fields on the
+parent axis. The graph assigns 590 of 608 directions. The targeted
+run passed 369 cases with one PyTraj skip. Continue #29 with other
+provider projections. Editorial review and release pairing remain paused.
+
 ### MDTraj and ParmEd on 2 January 2027
 
 The [direct bridge review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-and-parmed-inventory-and-cell-parameters)

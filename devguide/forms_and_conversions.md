@@ -1595,9 +1595,14 @@ Tier 1 interoperability forms within an explicit, target-aware scope:
   `inner_bond_index` includes bonds with both endpoints selected.
 - Native `atom_id`, `group_id`, and `chain_id` values retain source identity as
   strings; duplicate source IDs are not renumbered merely to make them unique.
-- MDAnalysis residues and segments map to MolSysMT groups and chains. Components,
-  molecules, and entities are rebuilt from the information available after
-  import; they are not claimed to be native MDAnalysis hierarchy levels.
+- MDAnalysis residues map to groups. Within each segment, a nonblank
+  `chainIDs` entry supplies the chain ID. A missing chain label falls
+  back to the segment label. The native chain name keeps the segment
+  label. MDTraj stores that label on each retained group and requires
+  one chain per group. Use explicit `elements` before `types`. Preflight
+  checks retained insertion codes, distinct residue numbers and separate
+  atom types. Components, molecules and entities follow the available
+  evidence after import.
 - A source bond table supplies partial connectivity even with zero rows.
   Formal charges alone retain a chemical state with unavailable connectivity
   and unassigned components. With neither source of evidence, conversion

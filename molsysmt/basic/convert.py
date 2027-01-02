@@ -60,6 +60,7 @@ def _conversion_rejection(error):
             or error.extra.get("xyz_loss")
             or error.extra.get("graphics_loss")
             or error.extra.get("mdtraj_reader_loss")
+            or error.extra.get("mdanalysis_loss")
         ):
             return rejection
     if isinstance(error, NotCompatibleConversionError):
@@ -1467,6 +1468,13 @@ def convert(
       For Topology, Modeller, Simulation and PDBFixer sources, set
       ``get_missing_bonds=False`` to suppress template inference when the
       source has no bonds. Any declared bonds take precedence.
+    - MDAnalysis inventories use explicit elements before atom types.
+      Nonblank chain IDs identify chains within each segment. Native
+      chain names keep segment labels, which MDTraj stores on groups.
+      Reports flag omitted insertion codes, distinct residue numbers and
+      separate type labels. MDTraj rejects a retained group spanning
+      multiple chains. AtomGroup inventory conversions keep unique parent
+      atoms in parent order.
     - Reports for MDAnalysis trajectories check optional fields on the
       selected source structures. They flag dropped forces, incomplete series
       and positional times assigned by the destination. Materializing an
@@ -2142,7 +2150,18 @@ def convert(
             "mdtraj_reader" if mdtraj_reader_projection(from_form, to_form) else None
         )
         if isinstance(from_form, str):
-            if from_form in SEQUENCES:
+            if from_form in {
+                "MDAnalysis.Topology",
+                "MDAnalysis.Universe",
+                "MDAnalysis.AtomGroup",
+            } and to_form in {
+                "molsysmt.MolSys",
+                "molsysmt.Topology",
+                "mdtraj.Trajectory",
+                "file:h5msm",
+            }:
+                domain = "mdanalysis"
+            elif from_form in SEQUENCES:
                 domain = "sequence"
             elif from_form in (*SMILES, "rdkit.Mol", "openff.Molecule"):
                 domain = "graph"
@@ -2170,10 +2189,8 @@ def convert(
                 scopes=list(report.audited_scopes),
             )
             record_execution(f"{domain}_preflight", **facts)
-        if (
-            report.outcome == "rejected"
-            and domain == "mdtraj_reader"
-            and to_form == "parmed.Structure"
+        if report.outcome == "rejected" and any(
+            issue.kind == "unsupported_input" for issue in report.issues
         ):
             error = NotCompatibleConversionError(
                 report.from_form,
@@ -2190,9 +2207,10 @@ def convert(
                     if issue.kind == "unsupported_input"
                 ),
             )
-            error.extra["mdtraj_reader_loss"] = dict(
-                reason="unsupported_input", **facts
-            )
+            if domain is not None:
+                error.extra[f"{domain}_loss"] = dict(
+                    reason="unsupported_input", **facts
+                )
             raise error
         if strict and report.is_lossy:
             error = NotCompatibleConversionError(

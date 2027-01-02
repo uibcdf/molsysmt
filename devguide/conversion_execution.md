@@ -5,7 +5,14 @@ conversion fidelity and scientific accuracy are distinct claims.
 
 ## Comparing conversion and access coverage
 
-On 2 January the `resident-files-v55` inventory assigns 589 of 607
+On 2 January the `resident-files-v56` inventory assigns 590 of 608
+directions. The [AtomGroup adapter](../molsysmt/form/MDAnalysis_AtomGroup/to_mdtraj_Trajectory.py)
+uses the same parent selection and segment transfer as the Universe
+adapter. The [resident graph checks](../tests/conversion_truth/test_declared_native_edges.py)
+exercise the adapter and public dispatch. The 18 unassigned routes
+remain unchanged.
+
+The preceding `resident-files-v55` inventory assigned 589 of 607
 directions. The [MDTraj GRO reader](../tests/form/file_gro/test_provider_selection_contract.py)
 now exports its topology directly. Out of 229 external nonidentity
 directions, 172 have a native alternative. For 165 the direct route and

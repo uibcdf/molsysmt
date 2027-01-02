@@ -95,6 +95,13 @@ Structures can keep the original positions as structure IDs and retain an
 irregular time array. An independent MDAnalysis inventory requires unique
 parent atoms. Use `msm.get(..., coordinates=True)` to gather repeated atoms.
 
+For an AtomGroup with explicit chain IDs, compare
+`msm.get(group, element="atom", chain_id=True, chain_name=True)`
+with the provider's `group.chainIDs` and `group.segids`. The native
+chain name carries the segment label. Conversion to MDTraj retains
+each parent atom once and stores the segment label on its group.
+Check `return_report=True` for omitted insertion codes.
+
 (cookbook-parsed-top)=
 ## Comparing two parsed GROMACS topologies
 

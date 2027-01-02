@@ -389,3 +389,117 @@ def test_unrestricted_no_copy_returns_the_original(
 
     assert output is item
     assert _stamp(stored_universe) == before
+
+
+@pytest.fixture
+def labelled_universe():
+    mda = pytest.importorskip("MDAnalysis")
+    source = mda.Universe.empty(
+        4, n_residues=2, atom_resindex=[0, 0, 1, 1], trajectory=True
+    )
+    for name, values in (
+        ("names", ["C1", "O1", "C2", "N2"]),
+        ("elements", ["C", "O", "C", "N"]),
+        ("ids", [7, 13, 18, 21]),
+        ("resnames", ["LIG", "LIG"]),
+        ("resids", [2, 3]),
+        ("resnums", [2, 11]),
+        ("segids", ["S1"]),
+        ("chainIDs", ["A", "A", "B", "B"]),
+        ("icodes", ["", "X"]),
+    ):
+        source.add_TopologyAttr(name, values)
+    source.atoms.positions = np.arange(12).reshape(4, 3)
+    return source
+
+
+@pytest.mark.parametrize(
+    "source_kind,target",
+    [
+        (kind, target)
+        for kind in ("topology", "universe", "atomgroup")
+        for target in ("molsysmt.MolSys", "molsysmt.Topology", "mdtraj.Trajectory")
+        if kind != "topology" or target != "mdtraj.Trajectory"
+    ],
+)
+def test_selected_source_labels_and_elements(labelled_universe, source_kind, target):
+    universe = labelled_universe
+    if target == "mdtraj.Trajectory":
+        pytest.importorskip("mdtraj")
+    source = {
+        "topology": universe._topology,
+        "universe": universe,
+        "atomgroup": universe.atoms[[3, 1, 2, 3]],
+    }[source_kind]
+    parent = [1, 2, 3] if source_kind == "atomgroup" else [0, 1, 2, 3]
+    expected = universe.atoms[parent]
+    result, report = msm.convert(source, to_form=target, return_report=True)
+    assert {issue.attribute for issue in report.issues} == {"insertion_code", "resnum"}
+    assert {"topology", "source_metadata"} <= set(report.audited_scopes)
+    with pytest.raises(msm.NotCompatibleConversionError):
+        msm.convert(source, to_form=target, strict=True)
+    fields = msm.get(
+        result, element="atom", atom_type=True, chain_id=True, atom_id=True
+    )
+    assert fields == [
+        expected.elements.tolist(),
+        expected.chainIDs.tolist(),
+        expected.ids.astype(str).tolist(),
+    ]
+    if target == "mdtraj.Trajectory":
+        assert [group.segment_id for group in result.topology.residues] == ["S1", "S1"]
+        np.testing.assert_allclose(result.xyz[0], expected.positions / 10)
+    else:
+        assert msm.get(result, element="chain", chain_name=True) == ["S1", "S1"]
+    selected = msm.convert(source, to_form=target, selection=[1], strict=True)
+    assert msm.get(selected, element="atom", chain_id=True) == ["A"]
+    assert universe.atoms.chainIDs.tolist() == ["A", "A", "B", "B"]
+
+
+def test_mixed_group_chain_ids_are_checked_on_retained_atoms(labelled_universe):
+    pytest.importorskip("mdtraj")
+    source = labelled_universe
+    source.atoms.chainIDs = ["A", "B", "B", "B"]
+    source.add_TopologyAttr("types", ["c3", "O", "C", "N"])
+    native, report = msm.convert(source, selection=[0, 1], return_report=True)
+    assert msm.get(native, element="atom", chain_id=True, atom_type=True) == [
+        ["A", "B"],
+        ["C", "O"],
+    ]
+    assert {issue.attribute for issue in report.issues} == {"atom_source_type"}
+    target = "mdtraj.Trajectory"
+    report = msm.get_conversion_report(source, to_form=target, selection=[0, 1])
+    assert report.outcome == "rejected"
+    assert {issue.attribute for issue in report.issues} == {
+        "chain_index",
+        "atom_source_type",
+    }
+    with pytest.raises(msm.NotCompatibleConversionError):
+        msm.convert(source, to_form=target, selection=[0, 1], strict=True)
+    result = msm.convert(source, to_form=target, selection=[1], strict=True)
+    assert result.topology.chain(0).chain_id == "B"
+
+
+def test_label_projection_recorda_retains_parent_positions(labelled_universe, tmp_path):
+    pytest.importorskip("mdtraj")
+    recorda = pytest.importorskip("recorda")
+    source = labelled_universe.atoms[[3, 1, 2, 3]]
+    path = tmp_path / "mda.jsonl"
+    with recorda.session("labels", path=path):
+        (_, report), view = msm.convert(
+            source,
+            to_form="mdtraj.Trajectory",
+            selection=[3, 1, 0],
+            return_report=True,
+            return_recorda=True,
+        )
+    outputs = recorda.inspect_operation(path, view.operation_id).operations[0][
+        "outputs"
+    ]
+    assert outputs["mdanalysis_preflight"]["fields"] == ["insertion_code", "resnum"]
+    assert report.is_lossy
+    leg = outputs["conversion_path"][0]
+    assert leg["mdanalysis_inventory"]["source_atom_indices"] == [1, 3]
+    assert leg["mdanalysis_labels"]["chain_source"] == "chainIDs"
+    assert leg["mdanalysis_labels"]["element_source"] == "elements"
+    assert leg["mdanalysis_mdtraj"]["n_segment_labels"] == 2

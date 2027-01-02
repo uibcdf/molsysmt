@@ -23,12 +23,14 @@ def to_mdtraj_Trajectory(
     Returns
     -------
     mdtraj.Trajectory
-        Resulting object in mdtraj.Trajectory form.
+        Selected inventory and structures. Nonblank per-atom chain IDs
+        identify chains and MDAnalysis segment labels follow the groups.
 
 
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt._recorda import captures_outputs, record_conversion_result
     from molsysmt.form.molsysmt_MolSys.to_mdtraj_Trajectory import (
         to_mdtraj_Trajectory as molsysmt_MolSys_to_mdtraj_Trajectory,
     )
@@ -41,6 +43,18 @@ def to_mdtraj_Trajectory(
         structure_indices=structure_indices,
         skip_digestion=True,
     )
-    tmp_item = molsysmt_MolSys_to_mdtraj_Trajectory(tmp_item, skip_digestion=True)
-
-    return tmp_item
+    result = molsysmt_MolSys_to_mdtraj_Trajectory(tmp_item, skip_digestion=True)
+    if hasattr(item._topology, "segids"):
+        # Each retained chain belongs to one source segment. MDTraj stores
+        # the segment label on its groups rather than on the chain.
+        names = tmp_item.topology.chains["chain_name"].tolist()
+        for residue in result.topology.residues:
+            residue.segment_id = names[residue.chain.index]
+    if captures_outputs():
+        record_conversion_result(
+            "mdanalysis_mdtraj",
+            n_segment_labels=sum(
+                bool(group.segment_id) for group in result.topology.residues
+            ),
+        )
+    return result

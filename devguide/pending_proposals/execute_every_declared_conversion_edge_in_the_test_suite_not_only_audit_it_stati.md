@@ -2769,3 +2769,28 @@ The [iteration checks](../../tests/form/parmed_Structure/test_inventory_iteratio
 cover repeated positions, shared cells, a stale coordinate cache and
 refusal of unsupported edits. Repeat the comparison if the providers
 change their cell storage, bond model or inventory axes.
+
+## MDAnalysis chain and element projections
+
+The [label controls](../../tests/form/MDAnalysis_Universe/test_copy_and_subset_metadata.py)
+use one segment S1 and two chains A and B with explicit elements and no
+atom type table. Compare against the provider's atoms on the retained
+parent axis. Native chain names hold segment labels. MDTraj stores the
+label on each group. Retain separate chain occurrences across segments.
+The AtomGroup adapter delegates to the Universe route after resolving
+local positions. Both native inventory targets coalesce repeated parent
+atoms. Local queries and iterators retain repetitions.
+
+An insertion code and a distinct residue number each produce a report
+issue when their group is selected. A separate atom type that differs
+from a supplied element is also reported. A retained group spanning
+multiple chains cannot enter MDTraj. The source comparison checks that
+selecting just one of these chains permits construction. Recorda retains
+the parent map separately from the label policy and the count of
+transferred segment labels.
+
+The targeted run covered all four MDAnalysis form families, the
+resident graph, registry checks, piped access and Recorda. It passed
+369 cases with one missing PyTraj provider and eleven warnings.
+The graph plan assigns 590 of 608 directions. Repeat the source comparison
+when changing the atom or group axes, label policy or source provider.

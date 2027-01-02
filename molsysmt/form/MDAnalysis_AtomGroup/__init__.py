@@ -13,6 +13,7 @@ _convert_to = {
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Topology": "to_molsysmt_Topology",
     "MDAnalysis.Universe": "to_MDAnalysis_Universe",
+    "mdtraj.Trajectory": "to_mdtraj_Trajectory",
 }
 
 # Form metadata and export initialization retain their established import order.
