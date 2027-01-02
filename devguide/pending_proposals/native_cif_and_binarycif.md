@@ -379,3 +379,43 @@ python -B -m pytest -p pytest_receptor.plugin --receptor=llm -q -m 'not network'
   tests/conversion_truth/test_native_cif_assemblies.py tests/conversion_truth/test_native_cif_export.py \
   tests/basic/test_recorda_call_provenance.py devtools/tests/test_benchmark_cif_documents.py
 ```
+
+The [shared receipt](../shared_development_data.md#available-inputs)
+under `qualification/cif-projection-771-20270101-b40be6965` pins the
+19 artifacts for the installed comparison. The exact producer was
+`b40be6965005367c8b5bd60c59c18fafb6b45161`. The offline build used
+Rust 1.100.0 and Python 3.14.10 on Linux x86-64. The ABI3 wheel SHA-256
+was `49dc2b74d1b2de6ded8bfe124fa531c0426cf6988114dd902ab879c5224263ae`.
+The installed extension SHA-256 was
+`18e3967700b44ee31121231f6ea0bbc2644262f2fcadb5ba47df11ea168363b2`.
+The import check found both projection functions and the 108 reviewed
+public exports. The three launcher files record the actual run.
+
+For a single replay, stage `tests`, `devtools`, `pyproject.toml` and
+`docs/content/user/cookbook/copying_disk_systems.md` from this commit
+in the clean working directory. Use `-c pyproject.toml --import-mode=importlib`
+and the installed wheel's dataset paths. Initial collection failed on
+a relative import. The importlib run passed 962 of 963 cases. The
+Cookbook test passed separately when the page was staged. The two
+JUnit files account for 963 distinct passing cases. The 27 warnings
+include 25 heterogeneous models, one legacy H5MSM read and an
+unregistered `tier1` marker.
+
+Each cell below gives the median of two warm reads in ms. The last
+column identifies the common output digest prefix. Each worker also
+records a first read, peak memory and the full input and output digests.
+
+| Source and target | py-mmcif | Native transport with Python projection | Native transport with Rust projection | Digest |
+| --- | ---: | ---: | ---: | --- |
+| 1L2Y Structures | 345.37 | 121.36 | 87.05 | `15f796968003f4e0` |
+| 1L2Y MolSys | 359.35 | 333.67 | 270.37 | `742a677bc1f88d30` |
+| 4V4Z Structures | 4487.52 | 811.26 | 498.48 | `4e58262b0d71ca67` |
+| 4V4Z MolSys | 4355.40 | 3978.21 | 3481.05 | `0ef3294f72ac2525` |
+
+On 4V4Z the native MolSys worker peaked at 423.95 MiB with Rust
+projection and 415.21 MiB with Python projection. The Structures
+peaks were 320.14 and 319.55 MiB. Keep the explicit route and the
+independent reader. Profile the remaining inventory pass over atom
+names, group boundaries, chain and entity labels, and formal charges.
+Preserve the checks for author and label names, insertions, alternates
+and heterogeneous models before changing that pass.

@@ -2,6 +2,25 @@
 
 ## Resume from here
 
+### Installed CIF projection and trajectory positions on 1 January 2027
+
+The [installed comparison](pending_proposals/native_cif_and_binarycif.md#installed-projection-comparison)
+for #771 used the exact wheel of `b40be6965`. The installed run passed
+962 cases and the omitted Cookbook page restored the last case on
+retry. The four three-worker comparisons matched all data digests.
+On 4V4Z the Rust projection took 498.48 ms for Structures and 3481.05 ms
+for MolSys, compared with 811.26 and 3978.21 ms for the Python
+projection on the same native decoder. The [shared receipt](shared_development_data.md#available-inputs)
+contains both failure records, the recovery and all measurements.
+Keep the independent provider and profile the remaining inventory work.
+
+Under #29, `e9bef5742` enables [source position queries](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#trajectory-positions-on-1-january-2027)
+for six trajectory forms. The 166 focused tests passed. The audit now
+counts 4,081 declarations including 253 partial fields across 99 forms.
+The three PyTraj getter checks and 18 unassigned directions remain.
+The assembly description in `5d17b81a5` passed 41 focused controls.
+The editorial review and the joint qualification remain paused.
+
 ### Reader coverage on 1 January 2027
 
 The [access review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#reader-coverage-on-1-january-2027)
