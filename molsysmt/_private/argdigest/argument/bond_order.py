@@ -17,10 +17,14 @@ def digest_bond_order(bond_order, caller=None):
         if isinstance(bond_order, (str, int, float, np.integer, np.floating)):
             return str(bond_order)
 
-    if caller == "molsysmt.basic.get.get":
-        if isinstance(bond_order, bool):
-            return bond_order
-    elif caller == "molsysmt.basic.compare.compare":
+    if caller and caller.endswith(
+        (
+            "molsysmt.basic.get.get",
+            "molsysmt.basic.compare.compare",
+            "molsysmt.basic.iterator.__init__",
+            "iterators.__init__",
+        )
+    ):
         if isinstance(bond_order, bool):
             return bond_order
     elif caller == "molsysmt.basic.set.set":

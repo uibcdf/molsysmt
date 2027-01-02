@@ -3,11 +3,14 @@ import numpy as np
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.indices import indices_iterator
-from molsysmt._private.smonitor import ArgumentError, NotImplementedIteratorError
+from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
+from molsysmt.form._inventory_iterator import _INVENTORY_DIGEST
+from molsysmt.form._mdtraj_hdf5_query import _reader
+from molsysmt.form.mdtraj_Topology.iterators import TopologyIterator as MDTrajInventory
 from molsysmt.pbc import get_box_from_lengths_and_angles
 
-from ._selection import _FIELDS, atom_query
+from ._selection import _FIELDS, atom_query, inventory
 
 
 class StructuresIterator:
@@ -170,12 +173,65 @@ class StructuresIterator:
         return values[0] if len(values) == 1 else values
 
 
-class TopologyIterator:
-    def __init__(self, molecular_system=None, **kwargs):
-        raise NotImplementedIteratorError(form="mdtraj.HDF5TrajectoryFile")
+class TopologyIterator(MDTrajInventory):
+    """Iterating over the embedded topology without reading coordinate blocks."""
 
-    def __iter__(self):
-        return self
+    @arg_digest(**_INVENTORY_DIGEST)
+    def __init__(
+        self,
+        molecular_system,
+        element="atom",
+        indices="all",
+        start=0,
+        stop=None,
+        step=1,
+        chunk=1,
+        output_type="values",
+        skip_digestion=False,
+        **kwargs,
+    ):
+        """Iterating over one selected snapshot of the embedded topology.
 
-    def __next__(self):
-        raise NotImplementedIteratorError(form="mdtraj.HDF5TrajectoryFile")
+        Parameters
+        ----------
+        molecular_system : mdtraj.HDF5TrajectoryFile or path
+            Source with a topology matching the coordinate width.
+        element : str, default='atom'
+            Inventory axis supported by the embedded MDTraj topology.
+        indices : array-like or str, default='all'
+            Ordered source positions, including repeated positions.
+        start, stop, step : int, optional
+            Traversal window over the selection.
+        chunk : int, default=1
+            Maximum number of inventory rows per block.
+        output_type : str, default='values'
+            Attribute values or a dictionary keyed by attribute.
+        skip_digestion : bool, default=False
+            Whether to skip argument validation.
+        **kwargs : bool
+            Requested per-row inventory fields.
+
+        Examples
+        --------
+        >>> import molsysmt as msm
+        >>> path = msm.systems["pentalanine"]["traj_pentalanine.h5"]
+        >>> next(msm.Iterator(path, selection=[2, 0], atom_index=True, atom_name=True,
+        ...                   output_type="dictionary", chunk=2))["atom_index"]
+        [2, 0]
+        """
+        from molsysmt.basic import get_form
+
+        with _reader(molecular_system) as reader:
+            topology, _ = inventory(reader, "all", self.__init__)
+        self._prepare_inventory(
+            get_form(molecular_system),
+            topology,
+            element,
+            indices,
+            start,
+            stop,
+            step,
+            chunk,
+            output_type,
+            kwargs,
+        )

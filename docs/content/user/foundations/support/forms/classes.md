@@ -40,7 +40,7 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`mdtraj.Trajectory`** | MDTraj | Full 3D coordinate and box trajectory ensemble. |
 | **`mdtraj.Topology`** | MDTraj | Topological atom and residue hierarchy. |
 | **`mdtraj.DCDTrajectoryFile`** | MDTraj | DCD reader with optional cells. Selected queries and iterator chunks restore the reader position. |
-| **`mdtraj.HDF5TrajectoryFile`** | MDTraj | HDF5 trajectory file handle. A filtered `msm.extract()` call without an output filename returns an in-memory `mdtraj.Trajectory` and preserves the reader cursor. |
+| **`mdtraj.HDF5TrajectoryFile`** | MDTraj | HDF5 trajectory file handle. Inventory iteration reads selected rows from a matching embedded topology and keeps the cursor. A filtered `msm.extract()` call without an output filename returns an in-memory `mdtraj.Trajectory` and preserves the reader cursor. |
 | **`mdtraj.XTCTrajectoryFile`** | MDTraj | XTC reader with time, stored step labels and optional cells. Selected queries and iterator chunks restore the reader position. |
 | **`mdtraj.PDBTrajectoryFile`** | MDTraj | Loaded PDB models with a shared group count and coordinate blocks. |
 | **`mdtraj.GroTrajectoryFile`** | MDTraj | GRO reader with group counts, coordinate blocks and time when present in every title. |

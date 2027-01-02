@@ -6,10 +6,14 @@ from molsysmt._private.variables import is_all
 
 def digest_bond_index(bond_index, caller=None):
 
-    if caller == "molsysmt.basic.get.get":
-        if isinstance(bond_index, bool):
-            return bond_index
-    elif caller == "molsysmt.basic.compare.compare":
+    if caller and caller.endswith(
+        (
+            "molsysmt.basic.get.get",
+            "molsysmt.basic.compare.compare",
+            "molsysmt.basic.iterator.__init__",
+            "iterators.__init__",
+        )
+    ):
         if isinstance(bond_index, bool):
             return bond_index
     elif caller == "molsysmt.basic.select.select":

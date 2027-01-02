@@ -278,6 +278,17 @@ Use native conversion for an in-memory subset. A complete selection can
 reuse the original path with explicit no-copy permission. A subset written
 onto a source alias is rejected before modifying the source.
 
+To inspect the embedded atom names before copying an MDTraj HDF5 file,
+read inventory rows independently of the trajectory. This example uses
+the original atom positions in the requested order.
+
+```python
+rows = msm.Iterator(source, selection=[3, 1, 3], atom_index=True,
+                    atom_name=True, chunk=2, output_type="dictionary")
+first = next(rows)
+assert first["atom_index"] == [3, 1]
+```
+
 For MDTraj HDF5, use
 `msm.convert(source, to_form='file:h5', selection=[3, 1], structure_indices=[2, 0, 2], output_filename=destination)`.
 The new file stores selected atoms in topology order and structures in the

@@ -18,10 +18,14 @@ def digest_bond_type(bond_type, caller=None):
         if isinstance(bond_type, str):
             return bond_type
 
-    if caller == "molsysmt.basic.get.get":
-        if isinstance(bond_type, bool):
-            return bond_type
-    elif caller == "molsysmt.basic.compare.compare":
+    if caller and caller.endswith(
+        (
+            "molsysmt.basic.get.get",
+            "molsysmt.basic.compare.compare",
+            "molsysmt.basic.iterator.__init__",
+            "iterators.__init__",
+        )
+    ):
         if isinstance(bond_type, bool):
             return bond_type
     elif caller == "molsysmt.basic.select.select":
