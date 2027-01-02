@@ -200,6 +200,27 @@ def test_pdb_inventory_bonds_and_coordinates_share_source_positions(literal):
                 chunk=2,
             )
         ) == [{"bond_index": [0, 0], "bonded_atom_pairs": [[1, 3], [1, 3]]}]
+        labels = dict(
+            atom_name=True,
+            atom_id=True,
+            atom_type=True,
+            group_id=True,
+            group_name=True,
+            group_type=True,
+            chain_id=True,
+        )
+        expected = msm.get(
+            reader, element="atom", selection=[1, 3], output_type="dictionary", **labels
+        )
+        for target in ("mdtraj.Topology", "molsysmt.MolSys"):
+            selected = msm.convert(
+                reader, to_form=target, selection=atoms, structure_indices=rows
+            )
+            assert (
+                msm.get(selected, element="atom", output_type="dictionary", **labels)
+                == expected
+            )
+            assert msm.get(selected, element="bond", bonded_atom_pairs=True) == [[0, 1]]
         cursor = msm.Iterator(reader, selection=atoms, atom_name=True, chunk=2)
         reader.topology.atom(3).name = "CHANGED"
         assert list(cursor) == [["C4", "C2"], ["C4"]]

@@ -346,6 +346,114 @@ def test_mdt_gro_group_counts_and_bounded_blocks(tmp_path, monkeypatch, unit):
         assert source._file.read() == SECOND.replace("7HOH     H2", "8HOH     H2")
 
 
+@pytest.mark.parametrize("route", ["direct", "public"])
+def test_mdt_gro_topology_matches_reader_labels_and_retained_edges(
+    tmp_path, monkeypatch, route
+):
+    formats = pytest.importorskip("mdtraj.formats")
+    path = tmp_path / "inventory.gro"
+    path.write_text(GRO_TEXT + SECOND)
+    with formats.GroTrajectoryFile(str(path)) as source:
+        source.read(n_frames=1)
+        monkeypatch.setattr(
+            source, "read", lambda **kw: pytest.fail("Read coordinates")
+        )
+        labels = dict(
+            atom_name=True,
+            atom_id=True,
+            atom_type=True,
+            group_id=True,
+            group_name=True,
+            group_type=True,
+        )
+        expected = msm.get(
+            source, element="atom", selection=[0, 2], output_type="dictionary", **labels
+        )
+        assert expected["atom_id"] == ["17", "45"]
+        assert expected["atom_name"] == ["O", "H2"]
+        assert expected["group_id"] == ["7", "7"]
+        for atoms in ([2, 0, 2], [], "all"):
+            result = (
+                _execute_direct(
+                    "mdtraj.GroTrajectoryFile",
+                    "mdtraj.Topology",
+                    source,
+                    atom_indices=atoms,
+                )
+                if route == "direct"
+                else msm.convert(source, to_form="mdtraj.Topology", selection=atoms)
+            )
+            assert result is not source.topology
+            if atoms == []:
+                assert result.n_atoms == result.n_bonds == result.n_residues == 0
+            elif atoms == "all":
+                assert result.n_atoms == 3
+                assert result.n_bonds == source.topology.n_bonds
+            else:
+                assert (
+                    msm.get(result, element="atom", output_type="dictionary", **labels)
+                    == expected
+                )
+                assert msm.get(result, element="bond", bonded_atom_pairs=True) == [
+                    [0, 1]
+                ]
+            if result.n_atoms:
+                result.atom(0).name = "OTHER"
+                assert source.topology.atom(0).name == "O"
+        assert source._file.read() == SECOND
+
+
+def test_mdt_gro_topology_records_original_positions(tmp_path):
+    formats = pytest.importorskip("mdtraj.formats")
+    recorda = pytest.importorskip("recorda")
+    path = tmp_path / "inventory.gro"
+    path.write_text(GRO_TEXT)
+    journal = tmp_path / "topology.jsonl"
+    with formats.GroTrajectoryFile(str(path)) as source:
+        with recorda.session("gro", path=journal):
+            with recorda.call("user.method", return_recorda=True) as parent:
+                result, receipt = msm.convert(
+                    source,
+                    to_form="mdtraj.Topology",
+                    selection=[2, 0, 2],
+                    return_recorda=True,
+                )
+        assert result.n_atoms == 2
+        operation = recorda.inspect_operation(journal, receipt.operation_id).operations[
+            0
+        ]
+        assert operation["parent_id"] == parent.operation_id
+        inventory = operation["outputs"]["conversion_path"][0]["mdtraj_inventory"]
+        assert inventory["source_atom_indices"] == [0, 2]
+        assert inventory["n_atoms"] == 2
+        assert operation["outputs"]["conversion_path"][0]["mdtraj_gro_topology"] == {
+            "source": "reader_topology",
+            "source_bonds": 2,
+            "retained_bonds": 1,
+            "coordinates_read": False,
+        }
+        policy = recorda.CapturePolicy(outputs=False)
+        with recorda.session(
+            "limited", path=tmp_path / "limited.jsonl", capture_policy=policy
+        ):
+            copied, receipt = msm.convert(
+                source,
+                to_form="mdtraj.Topology",
+                selection=[2, 0, 2],
+                return_recorda=True,
+            )
+        assert copied.n_atoms == 2
+        assert receipt.operations[0]["outputs"] == {}
+        source.topology.add_atom("EXTRA", None, source.topology.residue(0))
+        with recorda.session("error", path=tmp_path / "error.jsonl") as session:
+            with pytest.raises(msm.ArgumentError, match="share an atom axis"):
+                msm.convert(source, to_form="mdtraj.Topology", return_recorda=True)
+        failed = recorda.inspect_operation(
+            tmp_path / "error.jsonl", session.record.operations[0]["id"]
+        )
+        assert failed.status == "failed"
+
+
 def test_mdt_gro_conversion_reopens_effective_axes_and_omissions(tmp_path):
     recorda = pytest.importorskip("recorda")
     formats = pytest.importorskip("mdtraj.formats")

@@ -28,6 +28,7 @@ from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 
 _convert_to = {
     "mdtraj.GroTrajectoryFile": "to_mdtraj_GroTrajectoryFile",
+    "mdtraj.Topology": "to_mdtraj_Topology",
     "molsysmt.MolSys": "to_molsysmt_MolSys",
     "molsysmt.Structures": "to_molsysmt_Structures",
 }
