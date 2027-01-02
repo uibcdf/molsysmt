@@ -83,7 +83,7 @@ def test_source_parent_bonds(provider, element):
     top, labels = topology(provider)
     members = (
         [[0, 1, 2], [3, 4, 5], [6]]
-        if element in ("group", "chain")
+        if element in ("group", "chain", "molecule", "entity")
         else [[0, 1, 2, 4, 5], [3], [6]]
     )
     assert msm.get(top, element=element, atom_index=True) == members
@@ -308,3 +308,46 @@ def test_selected_atom_bonds_keep_source_indices_and_isolated_atoms(provider, ed
             assert counts == [len(pairs), len(pairs[1:2])]
         else:
             assert counts == [list(map(len, indices)), list(map(len, internal))]
+
+
+@pytest.mark.parametrize("provider", ["openmm", "mdtraj"])
+def test_crossing_bond_keeps_stable_membership_and_component_rows(provider):
+    top, _ = topology(provider)
+    native = msm.convert(top, get_missing_bonds=False)
+    assert msm.get(top, element="atom", molecule_index=True) == [0, 0, 0, 1, 1, 1, 2]
+    assert msm.get(top, element="atom", component_index=True) == [0, 0, 0, 1, 0, 0, 2]
+    for element, fields in (
+        ("group", ["molecule_index", "component_index"]),
+        ("component", ["molecule_index", "chain_index", "entity_index", "group_index"]),
+        ("molecule", ["atom_index", "group_index", "entity_index", "component_index"]),
+        ("entity", ["atom_index", "group_index", "molecule_index", "component_index"]),
+        ("chain", ["molecule_index", "component_index"]),
+    ):
+        args = dict(element=element, selection=[1, 0, 1], output_type="dictionary")
+        expected = msm.get(native, **args, **dict.fromkeys(fields, True))
+        assert msm.get(top, **args, **dict.fromkeys(fields, True)) == expected
+        for field in fields:
+            assert msm.get(top, **args, **{field: True}) == {field: expected[field]}
+        blocks = list(msm.Iterator(top, **args, **dict.fromkeys(fields, True), chunk=2))
+        for field in fields:
+            assert [v for block in blocks for v in block[field]] == expected[field]
+
+
+@pytest.mark.parametrize("provider", ["openmm", "mdtraj"])
+def test_component_parent_counts_do_not_collapse_crossing_memberships(provider):
+    from molsysmt.form import _dict_modules
+
+    top, _ = topology(provider)
+    adapter = _dict_modules[msm.get_form(top)]
+    for parent in ("molecules", "entities", "chains"):
+        field = f"n_{parent}"
+        args = dict(element="component", selection=[1, 0, 1], **{field: True})
+        expected = [1, 2, 1] if parent == "chains" else 2
+        assert msm.get(top, **args) == expected
+        assert msm.get(top, **args, component_index=True) == [expected, [1, 0, 1]]
+        if parent == "chains":
+            assert list(msm.Iterator(top, **args, chunk=2)) == [[1, 2], [1]]
+        count = getattr(adapter, f"get_total_{field}_from_component")
+        assert count(top, indices=[1, 0, 1]) == 2
+        assert count(top, indices=[0, 2, 0]) == 3
+        assert count(top, indices=[]) == 0

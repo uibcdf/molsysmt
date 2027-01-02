@@ -109,3 +109,43 @@ def test_mdanalysis_universe_writes_selected_atoms_to_pdb(tmp_path):
 
     topology = msm.convert(str(output_filename), to_form="molsysmt.Topology")
     assert topology.n_atoms == 2
+
+
+@pytest.mark.parametrize("kind", ["topology", "universe", "view"])
+def test_chemical_getters_and_bond_batches_keep_occurrences_without_reading_coordinates(
+    kind, monkeypatch
+):
+    universe = _chemical_universe()
+    source = {
+        "topology": universe._topology,
+        "universe": universe,
+        "view": universe.atoms[[3, 2, 1, 0]],
+    }[kind]
+    monkeypatch.setattr(
+        universe.trajectory,
+        "_read_frame",
+        lambda index: pytest.fail("Unexpected structure read"),
+    )
+    fields = dict(
+        bond_order=True,
+        fractional_bond_order=True,
+        bond_type=True,
+        bond_evidence=True,
+        bond_is_aromatic=True,
+        bonded_atom_pairs=True,
+    )
+    args = dict(element="bond", selection=[2, 0, 2], output_type="dictionary")
+    observed = msm.get(source, **args, **fields)
+    endpoints = [[2, 3], [0, 1], [2, 3]]
+    if kind == "view":
+        endpoints = [[1, 0], [3, 2], [1, 0]]
+    assert observed["bonded_atom_pairs"] == endpoints
+    assert observed["bond_type"] == ["dative", "covalent", "dative"]
+    assert observed["bond_evidence"] == ["explicit"] * 3
+    assert observed["fractional_bond_order"] == [None, 1.5, None]
+    for name in fields:
+        assert msm.get(source, **args, **{name: True})[name] == observed[name]
+    batches = list(msm.Iterator(source, **args, chunk=2, **fields))
+    assert [len(batch["bond_type"]) for batch in batches] == [2, 1]
+    for name in fields:
+        assert [v for batch in batches for v in batch[name]] == observed[name]

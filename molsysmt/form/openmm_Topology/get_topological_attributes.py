@@ -10,25 +10,16 @@ from molsysmt.form._bond_projection import atom_bond_indices as _atom_bond_indic
 from molsysmt.form._bond_projection import atom_neighbors as _atom_neighbors
 from molsysmt.form._bond_projection import engine_members as _engine_members
 from molsysmt.form._bond_projection import read_one as _read_parent_bond
+from molsysmt.form._engine_inventory import distinct_parents as _distinct_parents
 
 form = "openmm.Topology"
 
 
 def _inventory_projection(item, indices, attribute, element):
-    """Derive provider labels once on the full inventory before gathering rows.
-
-    The same hierarchy supplies grouped requests. Reconstructing IDs from a
-    subset or grouping by display name can merge distinct source entities.
-    """
-    from .. import molsysmt_MolSys
+    from .._engine_inventory import project_inventory_field
     from ._read_native import read_native
 
-    if item.getNumAtoms() == 0 or (not is_all(indices) and len(indices) == 0):
-        return []
-    getter = getattr(molsysmt_MolSys, f"get_{attribute}_from_{element}")
-    return getter(
-        read_native(item, skip_digestion=True), indices=indices, skip_digestion=True
-    )
+    return project_inventory_field(read_native, item, indices, attribute, element)
 
 
 ## From atom
@@ -518,12 +509,7 @@ def get_molecule_index_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    if get_n_atoms_from_system(item, skip_digestion=True) == 0:
-        return []
-
-    output = get_component_index_from_atom(item, indices=indices, skip_digestion=True)
-
-    return output
+    return _inventory_projection(item, indices, "molecule_index", "atom")
 
 
 @arg_digest(form=form)
@@ -601,18 +587,7 @@ def get_molecule_type_from_atom(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_molecule_index_from_atom(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_molecule_type_from_molecule(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "molecule_type", "atom")
 
 
 @arg_digest(form=form)
@@ -2070,17 +2045,7 @@ def get_component_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_index_from_target = get_atom_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    first_atom_index_from_target = np.array([ii[0] for ii in atom_index_from_target])
-    output = get_component_index_from_atom(
-        item, indices=first_atom_index_from_target, skip_digestion=True
-    )
-
-    del atom_index_from_target, first_atom_index_from_target
-
-    return output
+    return _inventory_projection(item, indices, "component_index", "group")
 
 
 @arg_digest(form=form)
@@ -2158,18 +2123,7 @@ def get_component_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_component_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_component_type_from_component(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "component_type", "group")
 
 
 @arg_digest(form=form)
@@ -2195,17 +2149,7 @@ def get_molecule_index_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_index_from_target = get_atom_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    first_atom_index_from_target = np.array([ii[0] for ii in atom_index_from_target])
-    output = get_molecule_index_from_atom(
-        item, indices=first_atom_index_from_target, skip_digestion=True
-    )
-
-    del atom_index_from_target, first_atom_index_from_target
-
-    return output
+    return _inventory_projection(item, indices, "molecule_index", "group")
 
 
 @arg_digest(form=form)
@@ -2283,18 +2227,7 @@ def get_molecule_type_from_group(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_molecule_index_from_group(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_molecule_type_from_molecule(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "molecule_type", "group")
 
 
 @arg_digest(form=form)
@@ -3523,16 +3456,7 @@ def get_group_index_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_component_index_from_group(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "group_index", "component")
 
 
 @arg_digest(form=form)
@@ -3558,26 +3482,7 @@ def get_group_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_group_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_group_id_from_group(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "group_id", "component")
 
 
 @arg_digest(form=form)
@@ -3603,26 +3508,7 @@ def get_group_name_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_group_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_group_name_from_group(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "group_name", "component")
 
 
 @arg_digest(form=form)
@@ -3648,26 +3534,7 @@ def get_group_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_group_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_group_type_from_group(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "group_type", "component")
 
 
 @arg_digest(form=form)
@@ -3811,17 +3678,7 @@ def get_molecule_index_from_component(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    atom_index_from_target = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    first_atom_index_from_target = np.array([ii[0] for ii in atom_index_from_target])
-    output = get_molecule_index_from_atom(
-        item, indices=first_atom_index_from_target, skip_digestion=True
-    )
-
-    del atom_index_from_target, first_atom_index_from_target
-
-    return output
+    return _inventory_projection(item, indices, "molecule_index", "component")
 
 
 @arg_digest(form=form)
@@ -3899,18 +3756,7 @@ def get_molecule_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_molecule_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_molecule_type_from_molecule(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "molecule_type", "component")
 
 
 @arg_digest(form=form)
@@ -4040,17 +3886,7 @@ def get_chain_index_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_index_from_target = get_atom_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    first_atom_index_from_target = np.array([ii[0] for ii in atom_index_from_target])
-    output = get_chain_index_from_atom(
-        item, indices=first_atom_index_from_target, skip_digestion=True
-    )
-
-    del atom_index_from_target, first_atom_index_from_target
-
-    return output
+    return _inventory_projection(item, indices, "chain_index", "component")
 
 
 @arg_digest(form=form)
@@ -4076,18 +3912,7 @@ def get_chain_id_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_chain_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_chain_id_from_chain(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "chain_id", "component")
 
 
 @arg_digest(form=form)
@@ -4139,18 +3964,7 @@ def get_chain_type_from_component(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_chain_index_from_component(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_chain_type_from_chain(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "chain_type", "component")
 
 
 @arg_digest(form=form)
@@ -4447,21 +4261,13 @@ def get_n_molecules_from_component(item, indices="all", skip_digestion=False):
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Distinct parents represented across the selected components.
 
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        output = get_n_molecules_from_system(item, skip_digestion=True)
-    else:
-        output = get_molecule_index_from_component(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).shape[0]
-
-    return output
+    return _inventory_projection(item, indices, "n_molecules", "component")
 
 
 @arg_digest(form=form)
@@ -4481,21 +4287,13 @@ def get_n_chains_from_component(item, indices="all", skip_digestion=False):
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int
+        Parent counts in component selection order, including repetitions.
 
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        output = get_n_chains_from_system(item, skip_digestion=True)
-    else:
-        output = get_chain_index_from_component(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).shape[0]
-
-    return output
+    return _inventory_projection(item, indices, "n_chains", "component")
 
 
 @arg_digest(form=form)
@@ -4515,21 +4313,13 @@ def get_n_entities_from_component(item, indices="all", skip_digestion=False):
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Distinct parents represented across the selected components.
 
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        output = get_n_entities_from_system(item, skip_digestion=True)
-    else:
-        output = get_entity_index_from_component(
-            item, indices=indices, skip_digestion=True
-        )
-        output = np.unique(output).shape[0]
-
-    return output
+    return _inventory_projection(item, indices, "n_entities", "component")
 
 
 @arg_digest(form=form)
@@ -5024,16 +4814,7 @@ def get_atom_index_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_molecule_index_from_atom(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "atom_index", "molecule")
 
 
 @arg_digest(form=form)
@@ -5194,16 +4975,7 @@ def get_group_index_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_molecule_index_from_group(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "group_index", "molecule")
 
 
 @arg_digest(form=form)
@@ -5364,16 +5136,7 @@ def get_component_index_from_molecule(item, indices="all", skip_digestion=False)
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_molecule_index_from_component(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "component_index", "molecule")
 
 
 @arg_digest(form=form)
@@ -5451,26 +5214,7 @@ def get_component_type_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_component_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_component_type_from_component(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "component_type", "molecule")
 
 
 @arg_digest(form=form)
@@ -5580,15 +5324,7 @@ def get_molecule_type_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    from molsysmt.element.molecule import get_molecule_type as _get
-
-    return _get(
-        item,
-        element="molecule",
-        selection=indices,
-        redefine_indices=True,
-        skip_digestion=True,
-    )
+    return _inventory_projection(item, indices, "molecule_type", "molecule")
 
 
 @arg_digest(form=form)
@@ -5718,17 +5454,7 @@ def get_chain_index_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    atom_index_from_target = get_atom_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    first_atom_index_from_target = np.array([ii[0] for ii in atom_index_from_target])
-    output = get_chain_index_from_atom(
-        item, indices=first_atom_index_from_target, skip_digestion=True
-    )
-
-    del atom_index_from_target, first_atom_index_from_target
-
-    return output
+    return _inventory_projection(item, indices, "chain_index", "molecule")
 
 
 @arg_digest(form=form)
@@ -5754,18 +5480,7 @@ def get_chain_id_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_chain_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_chain_id_from_chain(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "chain_id", "molecule")
 
 
 @arg_digest(form=form)
@@ -5817,18 +5532,7 @@ def get_chain_type_from_molecule(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    aux_indices = get_chain_index_from_molecule(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_new_indices = np.unique(aux_indices, return_inverse=True)
-    aux_vals = get_chain_type_from_chain(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    output = np.array(aux_vals)[aux_new_indices]
-
-    del aux_indices, aux_unique_indices, aux_vals, aux_new_indices
-
-    return output.tolist()
+    return _inventory_projection(item, indices, "chain_type", "molecule")
 
 
 @arg_digest(form=form)
@@ -6679,16 +6383,7 @@ def get_atom_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_entity_index_from_atom(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "atom_index", "entity")
 
 
 @arg_digest(form=form)
@@ -6849,16 +6544,7 @@ def get_group_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_entity_index_from_group(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "group_index", "entity")
 
 
 @arg_digest(form=form)
@@ -7019,16 +6705,7 @@ def get_component_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_entity_index_from_component(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "component_index", "entity")
 
 
 @arg_digest(form=form)
@@ -7106,26 +6783,7 @@ def get_component_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_component_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_component_type_from_component(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "component_type", "entity")
 
 
 @arg_digest(form=form)
@@ -7151,16 +6809,7 @@ def get_molecule_index_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_entity_index_from_molecule(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "molecule_index", "entity")
 
 
 @arg_digest(form=form)
@@ -7238,26 +6887,7 @@ def get_molecule_type_from_entity(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_molecule_index_from_entity(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_molecule_type_from_molecule(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "molecule_type", "entity")
 
 
 @arg_digest(form=form)
@@ -7816,19 +7446,14 @@ def get_n_chains_from_entity(item, indices="all", skip_digestion=False):
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    list of int
+        Chain counts in entity selection order, including repeated positions.
 
 
     .. versionadded:: 1.0.0
     """
-    if is_all(indices):
-        output = get_n_chains_from_system(item, skip_digestion=True)
-    else:
-        output = get_chain_index_from_entity(item, indices=indices, skip_digestion=True)
-        output = np.unique(output).shape[0]
-
-    return output
+    chains = get_chain_index_from_entity(item, indices=indices, skip_digestion=True)
+    return [len(row) for row in chains]
 
 
 @arg_digest(form=form)
@@ -8662,16 +8287,7 @@ def get_component_index_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_chain_index_from_component(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "component_index", "chain")
 
 
 @arg_digest(form=form)
@@ -8749,26 +8365,7 @@ def get_component_type_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_component_index_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_component_type_from_component(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "component_type", "chain")
 
 
 @arg_digest(form=form)
@@ -8794,16 +8391,7 @@ def get_molecule_index_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_index = get_chain_index_from_molecule(item, skip_digestion=True)
-
-    serie = pd.Series(target_index)
-    groups_serie = serie.groupby(serie).apply(lambda x: x.index.tolist())
-    if is_all(indices):
-        output = [ii for ii in groups_serie]
-    else:
-        output = [groups_serie[ii] for ii in indices]
-
-    return output
+    return _inventory_projection(item, indices, "molecule_index", "chain")
 
 
 @arg_digest(form=form)
@@ -8881,26 +8469,7 @@ def get_molecule_type_from_chain(item, indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    target_indices = get_molecule_index_from_chain(
-        item, indices=indices, skip_digestion=True
-    )
-    aux_unique_indices, aux_indices = np.unique(
-        np.concatenate(target_indices), return_inverse=True
-    )
-    aux_vals = get_molecule_type_from_molecule(
-        item, indices=aux_unique_indices, skip_digestion=True
-    )
-    aux_output = np.array(aux_vals)[aux_indices]
-    output = []
-    ii = 0
-    for aux in target_indices:
-        jj = ii + len(aux)
-        output.append(aux_output[ii:jj].tolist())
-        ii = jj
-
-    del aux_unique_indices, aux_vals, aux_output, target_indices
-
-    return output
+    return _inventory_projection(item, indices, "molecule_type", "chain")
 
 
 @arg_digest(form=form)
@@ -12472,13 +12041,14 @@ def get_total_n_chains_from_entity(item, indices="all", skip_digestion=False):
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Number of distinct chains across the selected entities.
 
 
     .. versionadded:: 1.0.0
     """
-    return get_n_chains_from_entity(item, indices=indices, skip_digestion=True)
+    chains = get_chain_index_from_entity(item, indices=indices, skip_digestion=True)
+    return len({chain for row in chains for chain in row})
 
 
 @arg_digest(form=form)
@@ -12856,7 +12426,6 @@ def get_total_n_components_from_component(item, indices="all", skip_digestion=Fa
 
 @arg_digest(form=form)
 def get_total_n_molecules_from_component(item, indices="all", skip_digestion=False):
-    # get_n_molecules_from_component returns a scalar in openmm.Topology
     """
     Getting total n molecules from component in form openmm.Topology.
 
@@ -12872,20 +12441,18 @@ def get_total_n_molecules_from_component(item, indices="all", skip_digestion=Fal
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Distinct parent positions across the selected components.
 
 
     .. versionadded:: 1.0.0
     """
-    return int(
-        get_n_molecules_from_component(item, indices=indices, skip_digestion=True)
-    )
+    rows = get_molecule_index_from_component(item, indices=indices, skip_digestion=True)
+    return _distinct_parents(rows)
 
 
 @arg_digest(form=form)
 def get_total_n_entities_from_component(item, indices="all", skip_digestion=False):
-    # get_n_entities_from_component returns a scalar in openmm.Topology
     """
     Getting total n entities from component in form openmm.Topology.
 
@@ -12901,15 +12468,14 @@ def get_total_n_entities_from_component(item, indices="all", skip_digestion=Fals
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Distinct parent positions across the selected components.
 
 
     .. versionadded:: 1.0.0
     """
-    return int(
-        get_n_entities_from_component(item, indices=indices, skip_digestion=True)
-    )
+    rows = get_entity_index_from_component(item, indices=indices, skip_digestion=True)
+    return _distinct_parents(rows)
 
 
 @arg_digest(form=form)
@@ -12929,13 +12495,14 @@ def get_total_n_chains_from_component(item, indices="all", skip_digestion=False)
 
     Returns
     -------
-    object
-        Resulting object in object form.
+    int
+        Distinct parent positions across the selected components.
 
 
     .. versionadded:: 1.0.0
     """
-    return get_n_chains_from_component(item, indices=indices, skip_digestion=True)
+    rows = get_chain_index_from_component(item, indices=indices, skip_digestion=True)
+    return _distinct_parents(rows)
 
 
 @arg_digest(form=form)

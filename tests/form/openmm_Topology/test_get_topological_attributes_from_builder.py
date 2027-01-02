@@ -19,7 +19,7 @@ Differences from mdtraj_Topology adapter
   bonds touching the queried atoms), not a per-atom list.
 - get_n_components_from_group, get_n_chains_from_group → scalar unique count,
   not a per-group list.
-- get_n_chains_from_component → scalar unique count, not a per-component list.
+- get_n_chains_from_component → counts per component.
 - All get_chain_name_from_* return None (openmm.Topology has no chain names).
 - Parent bond projections are covered in tests/form/test_parent_bond_queries.py.
 """
@@ -408,7 +408,7 @@ def test_group_total_count(topo, func_name, expected):
         "get_n_atoms_from_molecule",
         "get_n_groups_from_molecule",
         "get_n_components_from_molecule",
-        # In openmm.Topology, n_chains and type-count functions return scalars:
+        # In openmm.Topology, some type-count functions return scalars:
         # get_n_chains_from_molecule, get_n_amino_acids_from_molecule, etc.
         # are tested in test_molecule_total_count below.
     ],
@@ -497,8 +497,8 @@ def test_molecule_total_count(topo, func_name, expected):
         "get_n_groups_from_entity",
         "get_n_molecules_from_entity",
         "get_n_components_from_entity",
-        # In openmm.Topology, n_chains and type-count functions return scalars:
-        # get_n_chains_from_entity, get_n_amino_acids_from_entity, etc.
+        # In openmm.Topology, some type-count functions return scalars:
+        # get_n_amino_acids_from_entity, etc.
         # are tested in test_entity_total_count below.
     ],
 )
@@ -517,8 +517,8 @@ def test_entity_array_length(topo, func_name):
         ("get_total_n_groups_from_entity", N_GROUPS),
         ("get_total_n_molecules_from_entity", N_MOLECULES),
         ("get_total_n_components_from_entity", N_COMPONENTS),
-        # In openmm, n_chains and type counts return scalars (not per-entity lists):
-        ("get_n_chains_from_entity", N_CHAINS),
+        # In openmm, some type counts return scalars:
+        ("get_n_chains_from_entity", [1] * N_ENTITIES),
         ("get_total_n_chains_from_entity", N_CHAINS),
         ("get_n_amino_acids_from_entity", 2),
         ("get_total_n_amino_acids_from_entity", 2),
@@ -552,8 +552,6 @@ def test_entity_total_count(topo, func_name, expected):
 
 # ---------------------------------------------------------------------------
 # Component-level attribute arrays — list of length N_COMPONENTS
-# Note: get_n_chains_from_component returns a scalar unique count in
-#       openmm.Topology, not a per-component list.
 # ---------------------------------------------------------------------------
 
 
@@ -585,8 +583,8 @@ def test_entity_total_count(topo, func_name, expected):
         "get_chain_type_from_component",
         "get_n_atoms_from_component",
         "get_n_groups_from_component",
-        # In openmm.Topology, n_chains and type-count functions return scalars:
-        # get_n_chains_from_component, get_n_amino_acids_from_component, etc.
+        # In openmm.Topology, some type-count functions return scalars:
+        # get_n_amino_acids_from_component, etc.
         # are tested in test_component_total_count below.
     ],
 )
@@ -607,8 +605,8 @@ def test_component_array_length(topo, func_name):
         ("get_total_n_molecules_from_component", N_MOLECULES),
         ("get_n_entities_from_component", N_ENTITIES),
         ("get_total_n_entities_from_component", N_ENTITIES),
-        # In openmm n_chains and type counts return scalars (not per-component lists):
-        ("get_n_chains_from_component", N_CHAINS),
+        # Some type counts return scalars:
+        ("get_n_chains_from_component", [1] * N_COMPONENTS),
         ("get_total_n_chains_from_component", N_CHAINS),
         ("get_n_amino_acids_from_component", 2),
         ("get_total_n_amino_acids_from_component", 2),

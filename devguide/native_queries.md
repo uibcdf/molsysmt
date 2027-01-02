@@ -215,9 +215,20 @@ CIF or BinaryCIF file, use the inventory of the same decoded block
 throughout the call. Never reuse that inventory across calls. Spatial,
 bond-neighbour and explicit element expressions retain their own paths.
 
-For [MDTraj and OpenMM nucleotide counts](../tests/form/test_provider_nucleotide_counts.py),
-compute entity membership before slicing the complete inventory. Group
-or atom queries return one aggregate count. Component, molecule, chain
+For [MDTraj, OpenMM and MDAnalysis nucleotide counts and labels](../tests/form/test_provider_nucleotide_counts.py),
+compute entity membership before slicing the complete inventory.
+For an AtomGroup the inventory consists of the retained parent atoms.
+The shared MDTraj and OpenMM projection gathers identifiers, names
+and entity classifications from the complete native inventory.
+At entity level the chain labels are lists, even for one chain.
+The [two-chain water control](../tests/form/mdtraj_Topology/test_inventory_values.py)
+checks `n_chains` per entity and the distinct total on the same selection.
+A crossing bond can join atoms from two molecules in one component.
+The [crossing control](../tests/form/test_parent_bond_queries.py) checks
+stable molecule and entity memberships and the separate graph positions.
+Chain counts follow each selected component. Molecule and entity counts
+use the union of parents over the selected components.
+Group or atom nucleotide queries return one aggregate count. Component, molecule, chain
 and entity queries return a count per occurrence. Preserve empty
 selections, order and repetitions through joint queries and iterator
 chunks. The count is derived and has no independent setter.

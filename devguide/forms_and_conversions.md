@@ -2430,6 +2430,13 @@ Direct getters access existing evidence. The query takes no scientific
 decision and writes no new Recorda operation. Explicit snapshot conversions
 retain their [capture and ownership contract](#openmm-snapshots-and-runtime-ownership).
 
+The [shared hierarchy projection](../molsysmt/form/_engine_inventory.py)
+uses the complete OpenMM or MDTraj topology for derived labels. Single
+fields, grouped queries and iterator batches preserve repetitions on
+six axes. On MDAnalysis, check [the chemical controls](../tests/form/MDAnalysis_Topology/test_chemical_state_fidelity.py)
+for the topology, universe and a reversed AtomGroup. Reading the
+inventory and graph requires no trajectory visits.
+
 ### Bond queries on resident topologies
 
 The [parent projection](../molsysmt/form/_bond_projection.py) uses the
@@ -2446,8 +2453,9 @@ and annotations. A joint engine query projects those fields before an
 ordinary conversion can sort the table. Check a conversion by matching
 atom endpoints through the atom map. The native and external molecule and
 entity partitions can differ, so inspect `atom_index` on both systems
-before comparing their grouped rows. The external adapters can derive
-membership from connectivity. Native molecule membership is stable.
+before comparing their grouped rows. The OpenMM and MDTraj adapters
+derive stable molecule membership on the full inventory. A crossing bond
+can join two molecules in the same component.
 A chain is a declared label and may cross component boundaries.
 
 The OpenMM and MDTraj topology getters deliver the providers' bond labels,

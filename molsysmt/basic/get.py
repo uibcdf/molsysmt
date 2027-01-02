@@ -293,6 +293,14 @@ def get(
       internal edge has both endpoints in the same row. Use
       ``inner_bonded_atom_pairs`` to exclude crossing edges, even when both
       parents are selected. The entire system has ``n_inner_bonds == n_bonds``.
+    - On an MDTraj topology or trajectory, derived component, molecule
+      and entity labels use the complete inventory. With ``element="entity"``,
+      ``chain_id`` returns a list of chain IDs per requested entity, including
+      repeated positions. For MDTraj and OpenMM, ``n_chains`` at entity
+      level counts chains in each of those lists. At component level,
+      ``n_chains`` counts chains per component. A bond across groups
+      can join two molecules in one component. MDAnalysis queries
+      use the inventory of the supplied topology, universe or atom group.
     - With ``element='atom'``, ``bonded_atoms`` and ``inner_bonded_atoms`` on
       native MolSys, MDTraj and OpenMM topologies return one neighbor list
       per selected position, including isolated and repeated atoms. The inner

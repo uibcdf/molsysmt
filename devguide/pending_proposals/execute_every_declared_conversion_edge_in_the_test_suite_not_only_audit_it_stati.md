@@ -2404,3 +2404,63 @@ python -B -m pytest --receptor=llm -q -m "not network" tests/scientific_truth/pb
 python -B -m pytest --receptor=llm -q -m "not network" tests/form/file_inpcrd tests/form/test_coordinate_only_atom_indices.py tests/form/test_unavailable_iterator_diagnostics.py tests/native/test_pdbqt_file_handler.py tests/form/file_pdbqt tests/basic/test_recorda_call_provenance.py tests/basic/get tests/basic/iterator tests/form/XYZ/test_public_coordinate_delivery.py tests/basic/convert/mult_to_one/test_charmm_psf_crd.py devtools/tests/test_form_consolidation.py devtools/tests/test_validate_form_adapters.py --doctest-modules molsysmt/basic/iterator.py molsysmt/basic/get.py --tb=short
 python -B -m pytest --receptor=llm -q -m "not network" tests/form/molsysmt_ViewerJSON tests/basic/test_declarative_access.py tests/form/XYZ/test_public_coordinate_delivery.py tests/form/file_inpcrd/test_getters.py tests/form/file_pdbqt/test_native_contract.py tests/form/mdtraj_Trajectory/test_resident_access.py tests/form/mdtraj_Topology/test_inventory_values.py tests/basic/test_recorda_call_provenance.py devtools/tests/test_form_consolidation.py devtools/tests/test_validate_form_adapters.py --tb=short
 ```
+
+
+## Resident hierarchy on 1 January 2027
+
+The [shared projection](../../molsysmt/form/_engine_inventory.py)
+gathers hierarchy values from the full MDTraj or OpenMM inventory.
+The [crossing-bond fixture](../../tests/form/test_parent_bond_queries.py)
+contains two three-atom groups and one ion. Atom positions 1 and 4 share
+a bond. The molecule and entity assignments are both
+`[0, 0, 0, 1, 1, 1, 2]`. Component membership is
+`[0, 0, 0, 1, 0, 0, 2]`. Check the original edge order and the
+separately sorted native edge table. The first component has two
+molecules, entities and chains. A repeated component selection counts
+chains per occurrence and distinct molecules and entities over the union.
+
+The [two waters and an ion](../../tests/form/mdtraj_Topology/test_inventory_values.py)
+give two chains for the water entity and one for the ion. The selection
+`[1, 0, 1]` returns chain counts `[1, 2, 1]` and three distinct chains.
+The [six-provider checks](../../tests/form/test_provider_nucleotide_counts.py)
+compare single fields, grouped fields, empty selections and inventory
+batches. [MDAnalysis chemistry](../../tests/form/MDAnalysis_Topology/test_chemical_state_fidelity.py)
+also checks a reversed AtomGroup with a forbidden trajectory read.
+
+The access audit distinguishes real fields from compatibility getters.
+For example a bare MDTraj topology has no coordinate or structure axis.
+The generated MDAnalysis isotope getter has no stored isotope source.
+Keep these fields outside the declared capabilities.
+
+The [OpenMM conversion control](../../tests/form/test_openmm_inventory_projections.py)
+reopens the journal and checks the selected atoms, inference switch and
+declared, inferred and retained bond counts. The [MDTraj edit](../../tests/form/mdtraj_Trajectory/test_resident_access.py)
+checks the assigned positions, units and effective atom and structure
+axes. The [AtomGroup selection](../../tests/form/MDAnalysis_AtomGroup/test_local_inventory.py)
+retains repeated positions. These controls used Recorda `90017534c0d4019111f143f5b25c0301a901bb5a`.
+The changed getters and iterators gather existing assignments. They
+need no journal of their own. Review again if they choose a chemical
+model, alter the source or change the underlying inventory reader.
+
+On Linux and Python 3.14.10, the selection below passed 3,547 cases
+with MDTraj 1.11.2, OpenMM 8.6.1 and MDAnalysis 2.11.0. The 12 warnings
+concern PDB defaults, dummy cells and the DCD reader. A second run
+passed 238 cases on MDTraj HDF5, OpenMM PDB, MDTraj selection and
+projected hierarchy queries. Use one thread and OpenMM Reference.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=1
+export OPENMM_CPU_THREADS=1 OPENMM_DEFAULT_PLATFORM=Reference NUMEXPR_NUM_THREADS=1
+export CUDA_VISIBLE_DEVICES="" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+python -B -m pytest -p pytest_receptor.plugin -p no:cacheprovider --receptor=llm -q \
+  tests/form/mdtraj_Topology tests/form/mdtraj_Trajectory \
+  tests/form/openmm_Topology tests/form/openmm_Modeller tests/form/openmm_Simulation \
+  tests/form/pdbfixer_PDBFixer tests/form/test_parent_bond_queries.py \
+  tests/form/test_provider_nucleotide_counts.py tests/form/test_openmm_inventory_projections.py \
+  tests/form/MDAnalysis_Topology tests/form/MDAnalysis_Universe tests/form/MDAnalysis_AtomGroup \
+  tests/basic/get/test_native_scalar_delivery.py --doctest-modules molsysmt/basic/get.py \
+  -m 'not network'
+python -B -m pytest -p pytest_receptor.plugin -p no:cacheprovider --receptor=llm -q \
+  tests/form/mdtraj_HDF5TrajectoryFile tests/basic/select/test_mdtraj_comparisons.py \
+  tests/form/test_projected_hierarchy_queries.py tests/form/openmm_PDBFile -m 'not network'
+```

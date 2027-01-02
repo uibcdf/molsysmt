@@ -96,6 +96,7 @@ def test_declared_inventory_has_values_on_its_own_axis(form):
             inner_bonded_atoms=adjacency,
             inner_bonded_atom_pairs=pairs,
             n_amino_acids=0,
+            n_nucleotides=0,
             n_ions=0,
             n_small_molecules=0,
             n_peptides=0,
@@ -166,3 +167,32 @@ def test_names_follow_components_instead_of_their_indices(form):
         names[2],
         "water",
     ]
+
+
+@pytest.mark.parametrize(
+    "form", ["mdtraj.Topology", "mdtraj.Trajectory", "openmm.Topology"]
+)
+def test_one_entity_can_span_two_chains(form):
+    top = _waters()
+    ion = top.add_residue("NA", top.add_chain("Z"))
+    top.add_atom("NA", md.element.sodium, ion, formal_charge=1)
+    if form == "openmm.Topology":
+        pytest.importorskip("openmm")
+        item = top.to_openmm()
+    elif form == "mdtraj.Trajectory":
+        item = md.Trajectory(np.zeros((2, 7, 3)), top)
+    else:
+        item = top
+    args = dict(element="entity", selection=[1, 0, 1])
+    assert msm.get(item, **args, n_chains=True) == [1, 2, 1]
+    assert msm.get(item, **args, n_chains=True, chain_id=True) == [
+        [1, 2, 1],
+        [["Z"], ["A", "B"], ["Z"]],
+    ]
+    assert list(msm.Iterator(item, **args, n_chains=True, chunk=2)) == [[1, 2], [1]]
+    assert msm.get(item, element="entity", selection=[], n_chains=True) == []
+    adapter = _dict_modules[form if form != "mdtraj.Trajectory" else "mdtraj.Topology"]
+    topology = item.topology if form == "mdtraj.Trajectory" else item
+    assert adapter.get_total_n_chains_from_entity(topology, indices=[0, 0]) == 2
+    assert adapter.get_total_n_chains_from_entity(topology, indices=[1, 0, 1]) == 3
+    assert adapter.get_total_n_chains_from_entity(topology, indices=[]) == 0

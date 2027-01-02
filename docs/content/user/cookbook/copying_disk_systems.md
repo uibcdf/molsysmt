@@ -274,6 +274,17 @@ The new file stores selected atoms in topology order and structures in the
 requested order. An HDF5 reader opened on the original file retains its
 position when you use `extract()` to write a subset.
 
+For an MDTraj trajectory or topology with at least two entities,
+compare the source entity labels and chain memberships before exporting
+a subset. The first and last rows refer to the same entity.
+
+```python
+fields = dict(element="entity", selection=[1, 0, 1], entity_id=True, chain_id=True)
+labels = msm.get(source, **fields, output_type="dictionary")
+batches = list(msm.Iterator(source, **fields, chunk=2, output_type="dictionary"))
+assert labels["chain_id"] == [row for batch in batches for row in batch["chain_id"]]
+```
+
 For an OpenMM Modeller called `pose` with at least three atoms, save the
 current coordinates before editing two positions. The iterator captures
 the pose when it opens.

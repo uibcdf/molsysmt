@@ -157,6 +157,11 @@ select atoms in the groups of interest. Each selected group contributes once
 in source order. Water and ions contribute no letters. See
 {ref}`Tutorial_Form_mdtraj_Topology`.
 
+On both resident MDTraj forms, derived entity and molecule labels use
+the full inventory. Each entity can contain several chains. A query
+for `chain_id` at entity level returns one list of chain labels for
+each selected entity, in the requested order.
+
 Both resident MDTraj forms support bond and component rows in
 `msm.Iterator`. Only a trajectory supplies structure blocks. When editing
 several fields of one trajectory, MolSysMT validates the entire request

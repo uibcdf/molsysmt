@@ -30,7 +30,7 @@ openmm.Topology adapter notes (inherited from builder tests):
   - get_n_bonds_from_atom / get_n_inner_bonds_from_atom → scalar (total unique bonds)
   - get_chain_name_from_* → None (openmm.Topology has no chain names)
   - get_n_components_from_group / get_n_chains_from_group → scalar unique count
-  - get_n_chains_from_component → scalar unique count
+  - get_n_chains_from_component → counts per component
   - Parent bond projections are covered in tests/form/test_parent_bond_queries.py.
 """
 
@@ -381,7 +381,7 @@ def test_component_array_length(topo, func_name):
         ("get_total_n_molecules_from_component", N_MOLECULES),
         ("get_n_entities_from_component", N_ENTITIES),
         ("get_total_n_entities_from_component", N_ENTITIES),
-        ("get_n_chains_from_component", N_CHAINS),
+        ("get_n_chains_from_component", [1] * N_COMPONENTS),
         ("get_total_n_chains_from_component", N_CHAINS),
         ("get_n_amino_acids_from_component", N_AMINO_ACIDS),
         ("get_total_n_amino_acids_from_component", N_AMINO_ACIDS),
@@ -555,7 +555,7 @@ def test_entity_array_length(topo, func_name):
         ("get_total_n_groups_from_entity", N_GROUPS),
         ("get_total_n_molecules_from_entity", N_MOLECULES),
         ("get_total_n_components_from_entity", N_COMPONENTS),
-        ("get_n_chains_from_entity", N_CHAINS),
+        ("get_n_chains_from_entity", [1] * N_ENTITIES),
         ("get_total_n_chains_from_entity", N_CHAINS),
         ("get_n_amino_acids_from_entity", N_AMINO_ACIDS),
         ("get_total_n_amino_acids_from_entity", N_AMINO_ACIDS),
