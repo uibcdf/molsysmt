@@ -44,6 +44,12 @@ a scientific assignment or persisting an interpretation. A change to
 Recorda itself requires repeating the source control and checking affected
 family-specific projections.
 
+The 1 January review covers [CIF atom-site projection](pending_proposals/native_cif_and_binarycif.md#atom-site-projection-on-1-january-2027)
+and [resident hierarchy access](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-hierarchy-on-1-january-2027).
+The former changes which engine interprets columns inside `convert`.
+The latter checks delivery of existing inventory assignments and their
+use in queries. The owning operations retain their own capture policies.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |

@@ -305,3 +305,32 @@ the installed extension before a provider decision.
 P52270 retained the inventory digest above on both paths. Reopening
 the text and gzip binary exports preserved names, IDs, positions and B.
 The remaining scientific projection includes hierarchy and chemistry.
+
+### Recorda owner review
+
+At `09729441a` with Recorda `90017534c0d4019111f143f5b25c0301a901bb5a`,
+the [journal controls](../../tests/form/file_cif/test_native_inventory.py)
+compare ordinary and captured MolSys inventories, structures and bonds.
+Reopening the nested conversion by operation ID checks the parent,
+block zero, model indices `[1, 0, 1]`, the effective transport and
+projection engines, four source rows and disabled bond inference.
+The caller can suppress outputs while retaining the same coordinates.
+Conflicting source labels `1` and `01` leave a failed operation in the
+journal. Split projections retain counts by model. Capture remains
+bounded by the [conversion policy](../recorda_provenance.md).
+
+Run the following on the installed extension and repeat with the two
+projection symbols absent. The local checks passed 52 cases on each
+path using the isolated module above and the earlier editable build.
+
+```bash
+python -B -m pytest -p pytest_receptor.plugin --receptor=llm -q \
+  tests/form/file_cif/test_native_inventory.py \
+  tests/form/file_cif/test_native_structures.py \
+  tests/basic/test_recorda_call_provenance.py \
+  -k 'recorda or owner_review or column_projection or public_fields or policy or validation_failure or nested_requests'
+```
+
+Repeat when the observation parser, provider, model axis, alternate-site
+policy or capture bridge changes. The installed build and the remaining
+hierarchy and chemistry projections still need their own checks.

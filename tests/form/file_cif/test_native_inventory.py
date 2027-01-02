@@ -216,6 +216,61 @@ def test_recorda_retains_distinct_inventory_evidence(tmp_path, monkeypatch, spli
             )
 
 
+def test_recorda_reopens_column_projection_and_respects_policy(tmp_path):
+    recorda = pytest.importorskip("recorda")
+    from molsysmt import _rust
+
+    path = _write_cif(_block("Bonded", ["017", "2"], True), tmp_path / "sites.bcif")
+    options = dict(
+        cif_block_index=0, structure_indices=[1, 0, 1], get_missing_bonds=False
+    )
+    ordinary = msm.convert(path, **options)
+    journal = tmp_path / "projection.jsonl"
+    with recorda.session("projection", path=journal):
+        with recorda.call("user.method", return_recorda=True) as parent:
+            observed, view = msm.convert(path, return_recorda=True, **options)
+    _assert_inventory(observed.topology, ordinary.topology)
+    _assert_structures(observed.structures, ordinary.structures)
+    pd.testing.assert_frame_equal(
+        observed.chemical_states.get_bonds(), ordinary.chemical_states.get_bonds()
+    )
+    reopened = recorda.inspect_operation(journal, view.operation_id)
+    assert reopened.operations == view.operations
+    operation = reopened.operations[0]
+    assert operation["parent_id"] == parent.operation_id
+    reader = operation["outputs"]["conversion_path"][0]["cif_reader"]
+    assert reader["engine"] == "rust"
+    assert reader["data_block_index"] == 0
+    assert reader["models"]["indices"] == [1, 0, 1]
+    assert reader["cif_site_projection"] == {
+        "engine": "rust" if hasattr(_rust, "_cif_site_observations") else "python",
+        "n_source_rows": 4,
+    }
+    assert reader["cif_connectivity"]["inference_enabled"] is False
+
+    policy = recorda.CapturePolicy(outputs=False)
+    with recorda.session(
+        "limited", path=tmp_path / "limited.jsonl", capture_policy=policy
+    ):
+        filtered, view = msm.convert(path, return_recorda=True, **options)
+    _assert_structures(filtered.structures, ordinary.structures)
+    assert view.operations[0]["outputs"] == {}
+    assert view.operations[0]["capture"]["outputs"] == "omitted_by_policy"
+
+
+def test_recorda_reopens_failed_model_projection(tmp_path):
+    recorda = pytest.importorskip("recorda")
+    path = _write_cif(_block("Invalid", ["1", "01"], False), tmp_path / "bad.cif")
+    journal = tmp_path / "failed.jsonl"
+    with recorda.session("failed", path=journal) as session:
+        with pytest.raises(FormatError, match="model"):
+            msm.convert(path, cif_block_index=0, return_recorda=True)
+    (operation,) = session.record.operations
+    view = recorda.inspect_operation(journal, operation["id"])
+    assert view.status == "failed"
+    assert view.operations[0]["name"] == "molsysmt.convert"
+
+
 def test_inventory_requires_labels_and_chemistry_beyond_coordinates(tmp_path):
     block = _block("Partial", ["1"], False)
     block.remove("entity")
