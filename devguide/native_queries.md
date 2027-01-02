@@ -215,6 +215,13 @@ CIF or BinaryCIF file, use the inventory of the same decoded block
 throughout the call. Never reuse that inventory across calls. Spatial,
 bond-neighbour and explicit element expressions retain their own paths.
 
+For [coordinate-only atom counts](../tests/form/test_mdtraj_coordinate_streams.py),
+derive the count from the validated atom selection when a provider
+declares a system count and has no more specific atom getter. An empty
+selection has zero positions. Repeated positions count separately.
+The complete atom axis uses the provider's count. DCD source positions
+can label a native conversion without supplying stored structure IDs.
+
 For [MDTraj, OpenMM and MDAnalysis nucleotide counts and labels](../tests/form/test_provider_nucleotide_counts.py),
 compute entity membership before slicing the complete inventory.
 For an AtomGroup the inventory consists of the retained parent atoms.

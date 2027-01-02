@@ -75,6 +75,7 @@ def test_reads_ordered_and_repeated_axes_and_persists_h5msm(trajectory, tmp_path
     direct = converter(path, atom_indices=atoms, structure_indices=rows)
     assert msm.get_form(direct) == "molsysmt.Structures"
     assert msm.get(path, n_atoms=True, n_structures=True) == [4, 3]
+    assert msm.get(path, element="atom", selection=atoms, n_atoms=True) == len(atoms)
     assert msm.get(path, n_structures=True, structure_indices=[2, 0, 2]) == 3
     with puw.context(standard_units=["pm", "fs", "e"]):
         native = msm.convert(

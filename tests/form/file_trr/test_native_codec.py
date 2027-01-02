@@ -27,6 +27,7 @@ def test_native_trr_matches_mdtraj_and_composes_with_pdb(tmp_path):
         xyz, time, steps, box, lambdas = oracle.read()
     indices = [2, 0, 2]
     selected = [5, 1, 4]
+    assert msm.get(path, element="atom", selection=[5, 1, 5], n_atoms=True) == 3
     data = msm.convert(
         path,
         to_form="molsysmt.Structures",

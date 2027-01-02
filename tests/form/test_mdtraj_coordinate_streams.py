@@ -8,6 +8,37 @@ from molsysmt import pyunitwizard as puw
 
 
 @pytest.mark.parametrize("suffix", ["dcd", "xtc"])
+def test_atom_counts_use_the_selected_axis(tmp_path, mdtraj_selection_ensemble, suffix):
+    md = pytest.importorskip("mdtraj")
+    path = tmp_path / ("ensemble." + suffix)
+    source = mdtraj_selection_ensemble
+    source.save(str(path))
+    structures = msm.convert(path, to_form="molsysmt.Structures")
+    with md.open(str(path)) as reader:
+        reader.seek(2)
+        for item in (
+            path,
+            reader,
+            structures,
+            msm.convert(structures, to_form="molsysmt.StructuresDict"),
+        ):
+            assert msm.get(item, element="atom", n_atoms=True) == source.n_atoms
+            assert msm.get(item, element="atom", selection=[], n_atoms=True) == 0
+            assert msm.get(item, element="atom", selection=[2, 0, 2], n_atoms=True) == 3
+            count, xyz = msm.get(
+                item,
+                selection=[2, 0, 2],
+                structure_indices=[3, 0],
+                n_atoms=True,
+                coordinates=True,
+            )
+            assert count == 3 and xyz.shape == (2, 3, 3)
+            with pytest.raises(msm.ArgumentError):
+                msm.get(item, element="atom", selection=[source.n_atoms], n_atoms=True)
+        assert reader.tell() == 2
+
+
+@pytest.mark.parametrize("suffix", ["dcd", "xtc"])
 @pytest.mark.parametrize("length,time", [("nm", "ps"), ("pm", "fs")])
 def test_coordinate_stream_preserves_selected_geometry(
     tmp_path, mdtraj_selection_ensemble, suffix, length, time

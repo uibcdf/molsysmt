@@ -12,6 +12,10 @@ DERIVED_ATTRIBUTE_DEPENDENCIES = {
 
 def can_derive_attribute(module, attribute_name, element):
     """Return whether a form can derive an attribute at the requested level."""
+    if element == "atom" and attribute_name == "n_atoms":
+        return module.attributes.get("n_atoms", False) and callable(
+            getattr(module, "get_n_atoms_from_system", None)
+        )
     if element != "system":
         return False
 
@@ -54,6 +58,16 @@ def derive_attribute(
     """Derive an attribute or return ``NOT_DERIVABLE`` when no route exists."""
     if not can_derive_attribute(module, attribute_name, element):
         return NOT_DERIVABLE
+
+    if attribute_name == "n_atoms":
+        from molsysmt._private.variables import is_all
+
+        if indices is None:
+            return None
+        if is_all(indices):
+            return module.get_n_atoms_from_system(item, skip_digestion=True)
+        # Selection already validated the source positions and preserved repeats.
+        return len(indices)
 
     if attribute_name in ("coordinates", "velocities"):
         if indices is None or structure_indices is None:

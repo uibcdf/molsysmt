@@ -45,6 +45,8 @@ def test_selected_xyz_query_retains_nonconsecutive_order_and_repetitions(units):
     values = np.arange(36, dtype=float).reshape(4, 3, 3) + 0.5
     pose = puw.quantity(values, "angstrom")
     with puw.context(standard_units=units):
+        assert msm.get(pose, element="atom", selection=[2, 0, 2], n_atoms=True) == 3
+        assert msm.get(pose, element="atom", selection=[], n_atoms=True) == 0
         result = msm.get(
             pose,
             element="atom",
