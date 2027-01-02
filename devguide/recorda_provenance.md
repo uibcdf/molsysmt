@@ -428,6 +428,15 @@ controls bond inference. When inferring bonds with lipids present,
 The [GRO comparison](pending_proposals/gro_lipid_molecule_membership.md)
 checks both records against the same inventory.
 
+For the MDTraj GRO adapter, inspect `mdtraj_gro` on the conversion leg.
+The provider reads an independent cursor, with time available only for
+a complete title series. The counts describe the output including repeated
+positions. This reader cannot deliver velocities or stored structure IDs.
+The [journal control](../tests/form/file_gro/test_provider_selection_contract.py)
+reopens the nested operation, checks both axes, suppresses output under
+the caller's policy and reopens a failed out-of-range read. Recheck the
+boundary if the reader, title interpretation or projection changes.
+
 For an MDTraj HDF5 projection to a resident
 Trajectory, `hdf5_trajectory` identifies the provider, retained atom
 positions, source intervals, omitted fields and origin of time.

@@ -239,6 +239,158 @@ def test_provider_coordinates_boxes_and_source_cursor(
             source.close()
 
 
+@pytest.mark.parametrize("unit", ["nm", "pm"])
+def test_mdt_gro_group_counts_and_bounded_blocks(tmp_path, monkeypatch, unit):
+    formats = pytest.importorskip("mdtraj.formats")
+    path = tmp_path / "groups.gro"
+    text = (GRO_TEXT + SECOND).replace("7HOH     H2", "8HOH     H2")
+    path.write_text(text)
+    with formats.GroTrajectoryFile(str(path)) as source:
+        source.read(n_frames=1)
+        original = formats.GroTrajectoryFile.read
+        opened = []
+
+        def observed(reader, *args, **kwargs):
+            assert reader is not source
+            assert kwargs["n_frames"] == 1
+            opened.append(reader)
+            return original(reader, *args, **kwargs)
+
+        monkeypatch.setattr(formats.GroTrajectoryFile, "read", observed)
+        assert msm.get(source, n_groups=True) == 2
+        assert msm.get(source, element="atom", selection=[2, 0, 2], n_groups=True) == 2
+        assert msm.get(source, element="atom", selection=[1, 0, 1], n_groups=True) == 1
+        assert not opened
+        with pytest.raises(msm.NotWithThisFormError):
+            msm.set(
+                source,
+                selection=[0],
+                structure_indices=[0],
+                coordinates=puw.quantity(XYZ[:1, :1], "nm"),
+            )
+        with pytest.raises(msm.ArgumentError):
+            msm.set(source, n_groups=2)
+        atoms, rows = [2, 0, 2], [1, 0, 1]
+        with puw.context(standard_units=[unit, "fs", "radians"]):
+            blocks = list(
+                msm.Iterator(
+                    source,
+                    selection=atoms,
+                    structure_indices=rows,
+                    chunk=2,
+                    coordinates=True,
+                    box=True,
+                    time=True,
+                    structure_index=True,
+                    output_type="dictionary",
+                )
+            )
+            assert [b["structure_index"] for b in blocks] == [[1, 0], [1]]
+            for block in blocks:
+                positions = block["structure_index"]
+                np.testing.assert_allclose(
+                    puw.get_value(block["coordinates"], to_unit="nm"),
+                    XYZ[positions][:, atoms],
+                    atol=1e-7,
+                )
+                np.testing.assert_allclose(
+                    puw.get_value(block["box"], to_unit="nm"), BOX[positions], atol=1e-7
+                )
+                np.testing.assert_allclose(
+                    puw.get_value(block["time"], to_unit="ps"),
+                    np.array([2.5, 7.5])[positions],
+                )
+            selected = msm.convert(
+                source,
+                to_form="molsysmt.Structures",
+                selection=atoms,
+                structure_indices=rows,
+            )
+            np.testing.assert_allclose(
+                puw.get_value(selected.coordinates, to_unit="nm"),
+                XYZ[rows][:, atoms],
+                atol=1e-7,
+            )
+            assert msm.get(source, coordinates=True, structure_indices=[]).shape == (
+                0,
+                3,
+                3,
+            )
+        assert opened and all(reader._file.closed for reader in opened)
+        assert source._file.read() == SECOND.replace("7HOH     H2", "8HOH     H2")
+
+
+def test_mdt_gro_conversion_reopens_effective_axes_and_omissions(tmp_path):
+    recorda = pytest.importorskip("recorda")
+    formats = pytest.importorskip("mdtraj.formats")
+    path = tmp_path / "source.gro"
+    path.write_text(GRO_TEXT + SECOND)
+    journal = tmp_path / "conversion.jsonl"
+    options = dict(
+        to_form="molsysmt.Structures", selection=[2, 0, 2], structure_indices=[1, 0, 1]
+    )
+    with formats.GroTrajectoryFile(str(path)) as source:
+        ordinary = msm.convert(source, **options)
+        with recorda.session("gro", path=journal):
+            with recorda.call("user.method", return_recorda=True) as parent:
+                output, view = msm.convert(source, return_recorda=True, **options)
+        np.testing.assert_array_equal(
+            puw.get_value(output.coordinates, to_unit="nm"),
+            puw.get_value(ordinary.coordinates, to_unit="nm"),
+        )
+        op = recorda.inspect_operation(journal, view.operation_id).operations[0]
+        assert op["parent_id"] == parent.operation_id
+        leg = op["outputs"]["conversion_path"][0]
+        assert leg["adapter_indices"] == {
+            "atom_indices": [2, 0, 2],
+            "structure_indices": [1, 0, 1],
+        }
+        assert leg["mdtraj_gro"] == {
+            "source": "independent_reader",
+            "time": "complete_title_series",
+            "velocities": "unavailable_from_reader",
+            "structure_id": "unavailable_from_reader",
+            "n_structures": 3,
+            "n_atoms": 3,
+        }
+        with recorda.session(
+            "private",
+            path=tmp_path / "private.jsonl",
+            capture_policy=recorda.CapturePolicy(outputs=False),
+        ):
+            _, private = msm.convert(source, return_recorda=True, **options)
+        assert private.operations[0]["outputs"] == {}
+        with recorda.session("failure", path=tmp_path / "failure.jsonl") as session:
+            with pytest.raises(msm.ArgumentError):
+                msm.convert(
+                    source,
+                    to_form="molsysmt.Structures",
+                    structure_indices=[2],
+                    return_recorda=True,
+                )
+        failed = recorda.inspect_operation(
+            tmp_path / "failure.jsonl", session.record.operations[0]["id"]
+        )
+        assert failed.status == "failed"
+        assert source._file.read() == GRO_TEXT + SECOND
+
+
+def test_mdt_gro_partial_title_times_are_unavailable(tmp_path):
+    formats = pytest.importorskip("mdtraj.formats")
+    path = tmp_path / "partial.gro"
+    path.write_text(GRO_TEXT + SECOND.replace(" t= 7.5", ""))
+    with formats.GroTrajectoryFile(str(path)) as source:
+        assert not msm.has_attribute(source, "time")
+        assert msm.has_attribute(source, "time", include_none=True)
+        assert msm.get(source, time=True, structure_indices=[0]) is None
+        assert (
+            msm.convert(
+                source, to_form="molsysmt.Structures", structure_indices=[0]
+            ).time
+            is None
+        )
+
+
 def test_mdt_gro_public_attribute_queries_keep_source_iteration(tmp_path):
     formats = pytest.importorskip("mdtraj.formats")
     path = tmp_path / "source.gro"

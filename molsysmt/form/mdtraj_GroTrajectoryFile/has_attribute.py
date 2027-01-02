@@ -31,9 +31,8 @@ def has_attribute(
 
     from . import attributes
 
-    output = attributes[attribute]
+    if not include_none and attribute == "time":
+        from .get_structural_attributes import _source_metadata
 
-    if not include_none:
-        pass
-
-    return output
+        return _source_metadata(molecular_system)[1]
+    return attributes[attribute]

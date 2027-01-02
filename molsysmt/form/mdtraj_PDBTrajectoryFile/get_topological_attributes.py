@@ -1,7 +1,6 @@
 import types
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import NotWithThisFormError
 from molsysmt._private.variables import is_all
 
 form = "mdtraj.PDBTrajectoryFile"
@@ -62,32 +61,17 @@ def get_n_atoms_from_system(item, skip_digestion=False):
 
 
 @arg_digest(form=form)
+def get_n_groups_from_atom(item, indices="all", skip_digestion=False):
+    """Counting distinct provider groups represented by the selected atoms."""
+    from ..mdtraj_Topology import get_n_groups_from_atom as count
+
+    return count(item.topology, indices=indices, skip_digestion=True)
+
+
+@arg_digest(form=form)
 def get_n_groups_from_system(item, skip_digestion=False):
-    """
-    Getting n groups from system in form mdtraj.PDBTrajectoryFile.
-
-
-    Parameters
-    ----------
-    item : molecular system
-        Argument item.
-    skip_digestion : bool, default=False
-        Whether to skip MolSysMT's internal argument digestion mechanism.
-
-    Returns
-    -------
-    object
-        Resulting object in object form.
-
-
-    .. versionadded:: 1.0.0
-    """
-    raise NotWithThisFormError(
-        caller="molsysmt.form.mdtraj_PDBTrajectoryFile.get_n_groups_from_system",
-        form=form,
-        requested_attribute="n_groups",
-        message="This form does not expose group-level topology directly. Please convert to a topology-enabled form first.",
-    )
+    """Counting groups in the reader's shared topology without loading coordinates."""
+    return item.topology.n_residues
 
 
 # List of functions to be imported

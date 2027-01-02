@@ -1475,7 +1475,10 @@ the source for independent ownership. The caller closes each reader once.
 The MDTraj PDB reader uses the same source positions for the selected
 topology and its coordinates in MolSys. It retains each atom once in source
 order. Direct conversion to Structures retains the requested positions in
-query order, including repeats. DCD and XTC coordinate queries with an empty
+query order, including repeats. The PDB, GRO and AMBER restart readers
+support [structure blocks](SCALABILITY.md#mdtraj-pdb-gro-and-amber-restart-iteration).
+PDB and GRO expose the group count on their provider topology. DCD and
+XTC coordinate queries with an empty
 atom list retain the selected structure count and available per-structure
 series. The XTC and DCD adapters opt in to a selected system query through
 `_get_projected_system_attributes`. A request for metadata alone reads the
@@ -2769,7 +2772,10 @@ OpenMM GRO-to-MolSys conversion assembles topology and geometry before one
 native atom extraction, so selected coordinates follow native sorted source
 atom order. Structure ordering/repetitions retain matching periodic boxes.
 
-MDTraj GRO attribute queries leave the caller's stream untouched. Independent
+MDTraj GRO attribute queries leave the caller's stream untouched. A time
+series requires a time in every title. Repeated atom positions gather
+from one read of the distinct positions. Conversion to Structures gathers
+coordinates, time and boxes together. Independent
 read cursors share provider topology read-only; public copy owns a distinct
 mutable topology and starts at the beginning of the same backing file. Copy
 does not duplicate disk bytes or clone the original cursor. Reader cleanup

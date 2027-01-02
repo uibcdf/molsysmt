@@ -1,23 +1,92 @@
 import types
 
+import numpy as np
+
 from molsysmt import pyunitwizard as puw
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._mdtraj_file import selected_structures
 
 form = "mdtraj.GroTrajectoryFile"
 
 
-def _read_complete_source(item, atom_indices=None):
-    """Read an independent input so the caller's opaque text cursor is untouched."""
+def _read_complete_source(item, atom_indices=None, structure_indices="all"):
+    """Read selected rows through a private cursor, preserving repetitions."""
+    from molsysmt.basic._index_validation import validate_element_indices
+
     from .copy import _open_reader
 
-    # Attribute reads never mutate topology, so keep the provider's read-only
-    # topology reference instead of copying a potentially large graph per query.
-    reader = _open_reader(item)
-    try:
-        return reader.read(atom_indices=atom_indices)
-    finally:
-        reader.close()
+    inverse = None
+    if atom_indices is not None:
+        atoms = validate_element_indices(
+            item,
+            atom_indices,
+            "atom",
+            "indices",
+            _read_complete_source,
+            count_getter=lambda _: item.n_atoms,
+        )
+        atom_indices, inverse = np.unique(
+            np.asarray(atoms, dtype=np.intp), return_inverse=True
+        )
+    if not is_all(structure_indices) and np.any(np.asarray(structure_indices) < 0):
+        size = _source_metadata(item)[0]
+        rows, _ = selected_structures(structure_indices, size, _read_complete_source)
+        structure_indices = rows % size
+    with _open_reader(item) as reader:
+        if is_all(structure_indices):
+            xyz, time, box = reader.read(atom_indices=atom_indices)
+        else:
+            xyz, time, box = _selected_rows(reader, atom_indices, structure_indices)
+    if inverse is not None:
+        xyz = xyz[:, inverse, :]
+    return xyz, time, box
+
+
+def _source_metadata(item):
+    """Count structures and check time coverage without retaining coordinate blocks."""
+    from .copy import _open_reader
+
+    size = 0
+    complete_time = True
+    with _open_reader(item) as reader:
+        while True:
+            xyz, time, _ = reader.read(n_frames=1, atom_indices=slice(0, 0))
+            if not len(xyz):
+                return size, complete_time
+            size += 1
+            complete_time &= time is not None
+
+
+def _selected_rows(reader, atoms, rows):
+    """Retain only requested structures while checking whole-file time coverage."""
+    requested = np.asarray(rows)
+    wanted = set(requested)
+    saved = {}
+    complete_time = True
+    position = 0
+    while True:
+        frame = reader.read(
+            n_frames=1, atom_indices=atoms if position in wanted else slice(0, 0)
+        )
+        if not len(frame[0]):
+            break
+        if position in wanted:
+            saved[position] = frame
+        complete_time &= frame[1] is not None
+        position += 1
+    indices, _ = selected_structures(requested, position, _selected_rows)
+    if not len(indices):
+        width = reader.n_atoms if atoms is None else len(atoms)
+        return (
+            np.empty((0, width, 3)),
+            np.empty(0) if complete_time else None,
+            np.empty((0, 3, 3)),
+        )
+    xyz = np.concatenate([saved[i][0] for i in indices])
+    time = np.concatenate([saved[i][1] for i in indices]) if complete_time else None
+    box = np.concatenate([saved[i][2] for i in indices])
+    return xyz, time, box
 
 
 @arg_digest(form=form)
@@ -48,12 +117,11 @@ def get_coordinates_from_atom(
     .. versionadded:: 1.0.0
     """
     tmp_item = _read_complete_source(
-        item, atom_indices=indices if not is_all(indices) else None
+        item,
+        atom_indices=indices if not is_all(indices) else None,
+        structure_indices=structure_indices,
     )
     output = tmp_item[0]  # shape (n_frames, n_atoms, 3), nanometers
-
-    if not is_all(structure_indices):
-        output = output[structure_indices, :, :]
 
     output = output * puw.unit("nanometer")
     return output
@@ -123,14 +191,13 @@ def get_box_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_complete_source(item)
+    tmp_item = _read_complete_source(
+        item, atom_indices=[], structure_indices=structure_indices
+    )
     unitcell_vectors = tmp_item[2]  # shape (n_frames, 3, 3), nanometers
 
-    if unitcell_vectors is not None and len(unitcell_vectors) > 0:
-        output = unitcell_vectors * puw.unit("nanometer")
-        if not is_all(structure_indices):
-            output = output[structure_indices, :, :]
-        return output
+    if unitcell_vectors is not None:
+        return unitcell_vectors * puw.unit("nanometer")
     return None
 
 
@@ -158,8 +225,7 @@ def get_n_structures_from_system(item, structure_indices="all", skip_digestion=F
     .. versionadded:: 1.0.0
     """
     if is_all(structure_indices):
-        tmp_item = _read_complete_source(item)
-        return tmp_item[0].shape[0]
+        return _source_metadata(item)[0]
     else:
         return len(structure_indices)
 
@@ -187,12 +253,11 @@ def get_time_from_system(item, structure_indices="all", skip_digestion=False):
 
     .. versionadded:: 1.0.0
     """
-    tmp_item = _read_complete_source(item)
+    tmp_item = _read_complete_source(
+        item, atom_indices=[], structure_indices=structure_indices
+    )
     if tmp_item[1] is not None:
-        output = tmp_item[1] * puw.unit("picosecond")
-        if not is_all(structure_indices):
-            output = output[structure_indices]
-        return output
+        return tmp_item[1] * puw.unit("picosecond")
     return None
 
 

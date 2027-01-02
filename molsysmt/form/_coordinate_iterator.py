@@ -13,6 +13,36 @@ from molsysmt._private.variables import is_all
 
 
 class CoordinateIterator:
+    def __init__(
+        self,
+        molecular_system,
+        atom_indices="all",
+        start=0,
+        interval=1,
+        stop=None,
+        chunk=1,
+        structure_indices=None,
+        skip_digestion=False,
+        *,
+        step=1,
+        output_type="values",
+        **kwargs,
+    ):
+        """Initialize a coordinate cursor for a single registered provider."""
+        self._prepare(
+            self._form,
+            molecular_system,
+            atom_indices,
+            start,
+            stop,
+            interval,
+            step,
+            chunk,
+            structure_indices,
+            output_type,
+            kwargs,
+        )
+
     def _prepare(
         self,
         form,

@@ -52,7 +52,7 @@ def get_coordinates_from_atom(
     if is_all(atoms):
         output = positions[rows].copy()
     else:
-        output = positions[:, atoms, :][rows]
+        output = positions[rows][:, atoms, :]
     return puw.quantity(output, "angstrom", standardized=True)
 
 

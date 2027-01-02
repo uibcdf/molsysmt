@@ -143,6 +143,16 @@ context exit. A caller passing a reader retains ownership.
 cover selected and repeated positions, application units, EOF, absent cells,
 short reads and reader lifetime.
 
+## MDTraj PDB, GRO and AMBER restart iteration
+
+The PDB reader gathers the requested positions from resident models.
+The AMBER restart reader repeats its single structure on request.
+The MDTraj GRO reader can scan the source for each field and chunk.
+It retains selected rows, checks time coverage over the entire file
+and closes the private cursor after each query. This bounds retained
+coordinate arrays by the selection and chunk sizes. It can still cost
+several passes over the input. The caller's reader remains untouched.
+
 ## MDTraj HDF5 structure iteration
 
 The form-specific StructuresIterator serves public basic.Iterator attribute
@@ -167,7 +177,9 @@ the selection index list and retained output need their own memory allowance.
 This is a bounded-read contract, not a total-RSS benchmark or reservation.
 
 The original reader cursor is restored after each chunk and failed read.
-The caller owns and closes the handle. Attribute dictionaries reuse their
+The caller owns and closes a supplied handle. A `file:h5` path opens a
+private reader for initialization and each block, closing it before
+returning even if the caller stops early. Attribute dictionaries reuse their
 outer mapping; copy a dictionary if retaining it after advancing. Process and
 release chunks to preserve streaming. HDF5 eager getters/converters retain
 their existing full-file behavior; this contract does not extend to them or

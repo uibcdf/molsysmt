@@ -31,6 +31,47 @@ def restart(path, *, with_cell=True, with_time=True):
     return path
 
 
+def test_restart_structure_blocks_keep_provider_time_and_repetitions(tmp_path):
+    md = pytest.importorskip("mdtraj")
+    path = restart(tmp_path / "tiny.inpcrd")
+    with md.formats.AmberRestartFile(str(path)) as reader:
+        assert msm.get(reader, n_groups=True, structure_id=True) == [None, None]
+        with pytest.raises(msm.NotWithThisFormError):
+            msm.set(
+                reader,
+                selection=[0],
+                structure_indices=[0],
+                coordinates=puw.quantity(XYZ[None, :1], "nm"),
+            )
+        blocks = list(
+            msm.Iterator(
+                reader,
+                selection=[3, 1, 3],
+                structure_indices=[0, 0],
+                chunk=1,
+                coordinates=True,
+                time=True,
+                box=True,
+                structure_index=True,
+                output_type="dictionary",
+            )
+        )
+        assert len(blocks) == 2
+        for block in blocks:
+            assert block["structure_index"] == [0]
+            np.testing.assert_allclose(
+                puw.get_value(block["coordinates"], to_unit="nm"),
+                XYZ[None, [3, 1, 3]] / 10,
+            )
+            np.testing.assert_array_equal(
+                puw.get_value(block["time"], to_unit="ps"), [12.5]
+            )
+            np.testing.assert_allclose(
+                puw.get_value(block["box"], to_unit="nm"), CELL[None], atol=1e-6
+            )
+        assert msm.get(reader, n_atoms=True) == 4
+
+
 @pytest.mark.parametrize("target", TARGETS)
 @pytest.mark.parametrize("direct", [True, False])
 def test_amber_restart_edge(target, direct, tmp_path, monkeypatch):

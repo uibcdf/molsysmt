@@ -25,20 +25,26 @@ class StructuresIterator(StructuresIterator_HDF5TrajectoryFile):
         **kwargs,
     ):
 
-        molecular_system = to_mdtraj_HDF5TrajectoryFile(molecular_system)
+        self._path = molecular_system
+        with to_mdtraj_HDF5TrajectoryFile(self._path) as reader:
+            super().__init__(
+                reader,
+                atom_indices=atom_indices,
+                start=start,
+                step=step,
+                stop=stop,
+                chunk=chunk,
+                structure_indices=structure_indices,
+                output_type=output_type,
+                skip_digestion=True,
+                **kwargs,
+            )
 
-        super().__init__(
-            molecular_system,
-            atom_indices=atom_indices,
-            start=start,
-            step=step,
-            stop=stop,
-            chunk=chunk,
-            structure_indices=structure_indices,
-            output_type=output_type,
-            skip_digestion=True,
-            **kwargs,
-        )
+    def __next__(self):
+        """Close the private handle after each block, including early exit."""
+        with to_mdtraj_HDF5TrajectoryFile(self._path) as reader:
+            self.molecular_system = reader
+            return super().__next__()
 
 
 class TopologyIterator(TopologyIterator_HDF5TrajectoryFile):
@@ -56,8 +62,6 @@ class TopologyIterator(TopologyIterator_HDF5TrajectoryFile):
         skip_digestion=False,
         **kwargs,
     ):
-
-        molecular_system = to_mdtraj_HDF5TrajectoryFile(molecular_system)
 
         super().__init__(
             molecular_system,

@@ -42,9 +42,9 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`mdtraj.DCDTrajectoryFile`** | MDTraj | DCD reader with optional cells. Selected queries and iterator chunks restore the reader position. |
 | **`mdtraj.HDF5TrajectoryFile`** | MDTraj | HDF5 trajectory file handle. A filtered `msm.extract()` call without an output filename returns an in-memory `mdtraj.Trajectory` and preserves the reader cursor. |
 | **`mdtraj.XTCTrajectoryFile`** | MDTraj | XTC reader with time, stored step labels and optional cells. Selected queries and iterator chunks restore the reader position. |
-| **`mdtraj.PDBTrajectoryFile`** | MDTraj | PDB trajectory file handle. |
-| **`mdtraj.GroTrajectoryFile`** | MDTraj | GRO trajectory file handle. |
-| **`mdtraj.AmberRestartFile`** | MDTraj | AMBER restart file handle. |
+| **`mdtraj.PDBTrajectoryFile`** | MDTraj | Loaded PDB models with a shared group count and coordinate blocks. |
+| **`mdtraj.GroTrajectoryFile`** | MDTraj | GRO reader with group counts, coordinate blocks and time when present in every title. |
+| **`mdtraj.AmberRestartFile`** | MDTraj | Single restart structure with provider time and an optional cell. |
 | **`openmm.Topology`** | OpenMM | Atom and group inventory with one optional box. Read the box separately from inventory rows. |
 | **`openmm.System`** | OpenMM | Particle and force model with default box vectors. It has no positions. Full conversions to the same form copy it unless `copy_if_all=False`. |
 | **`openmm.State`** | OpenMM | Captured snapshot containing only the requested observations; independent copying is currently unsupported. A snapshot is not a complete live runtime/model. |

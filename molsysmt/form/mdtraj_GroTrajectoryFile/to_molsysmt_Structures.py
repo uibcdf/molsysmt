@@ -29,35 +29,28 @@ def to_molsysmt_Structures(
     .. versionadded:: 1.0.0
     """
 
+    from molsysmt import pyunitwizard as puw
+    from molsysmt._private.variables import is_all
+    from molsysmt._recorda import captures_outputs, record_conversion_result
     from molsysmt.native import Structures
 
-    from . import (
-        get_box_from_system,
-        get_coordinates_from_atom,
-        get_structure_id_from_system,
-        get_time_from_system,
-    )
+    from .get_structural_attributes import _read_complete_source
 
-    tmp_item = Structures()
-
-    coordinates = get_coordinates_from_atom(
-        item,
-        indices=atom_indices,
-        structure_indices=structure_indices,
-        skip_digestion=False,
+    xyz, time, box = _read_complete_source(
+        item, None if is_all(atom_indices) else atom_indices, structure_indices
     )
-    structure_id = get_structure_id_from_system(
-        item, structure_indices=structure_indices, skip_digestion=False
+    if captures_outputs():
+        record_conversion_result(
+            "mdtraj_gro",
+            source="independent_reader",
+            time="complete_title_series" if time is not None else "unavailable",
+            velocities="unavailable_from_reader",
+            structure_id="unavailable_from_reader",
+            n_structures=xyz.shape[0],
+            n_atoms=xyz.shape[1],
+        )
+    return Structures(
+        coordinates=puw.quantity(xyz, "nm"),
+        time=None if time is None else puw.quantity(time, "ps"),
+        box=None if box is None else puw.quantity(box, "nm"),
     )
-    time = get_time_from_system(
-        item, structure_indices=structure_indices, skip_digestion=False
-    )
-    box = get_box_from_system(
-        item, structure_indices=structure_indices, skip_digestion=False
-    )
-
-    tmp_item.append(
-        structure_id=structure_id, time=time, box=box, coordinates=coordinates
-    )
-
-    return tmp_item

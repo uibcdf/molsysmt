@@ -1,22 +1,9 @@
-from molsysmt._private.smonitor import NotImplementedIteratorError
+from molsysmt._private.argdigest import arg_digest
+from molsysmt.form._coordinate_iterator import CoordinateIterator
 
 
-class StructuresIterator:
-    def __init__(
-        self,
-        molecular_system,
-        atom_indices="all",
-        start=0,
-        interval=1,
-        stop=None,
-        chunk=1,
-        skip_digestion=False,
-        structure_indices=None,
-    ):
-        pass
+class StructuresIterator(CoordinateIterator):
+    """Traverse the selected structures without consuming the caller's reader."""
 
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        raise NotImplementedIteratorError(form="mdtraj.AmberRestartFile")
+    _form = "mdtraj.AmberRestartFile"
+    __init__ = arg_digest(form=_form)(CoordinateIterator.__init__)

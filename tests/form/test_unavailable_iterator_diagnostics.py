@@ -69,24 +69,6 @@ ROUTES = [
         "unregistered iterator template",
     ),
     (
-        "molsysmt.form.mdtraj_AmberRestartFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "mdtraj.AmberRestartFile",
-    ),
-    (
-        "molsysmt.form.mdtraj_GroTrajectoryFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "mdtraj.GroTrajectoryFile",
-    ),
-    (
-        "molsysmt.form.mdtraj_PDBTrajectoryFile.iterators",
-        "StructuresIterator",
-        "__next__",
-        "mdtraj.PDBTrajectoryFile",
-    ),
-    (
         "molsysmt.form.mdtraj_Topology.iterators",
         "StructuresIterator",
         "__next__",

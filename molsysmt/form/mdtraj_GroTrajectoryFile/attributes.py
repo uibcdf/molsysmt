@@ -4,6 +4,7 @@ attributes = {ii: False for ii in _all_attributes}
 
 attributes["atom_index"] = True
 attributes["n_atoms"] = True
+attributes["n_groups"] = True
 
 attributes["structure_index"] = True
 attributes["time"] = True

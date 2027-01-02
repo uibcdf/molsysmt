@@ -67,6 +67,15 @@ For an open MDTraj DCD reader, calling
 returns the same object. Both references share a cursor and closing either
 closes the reader. Open the path again for an independent cursor. MDTraj
 XTC, PDB and AMBER restart readers follow the same ownership rule.
+
+For an open MDTraj PDB, GRO or AMBER restart reader, gather two
+occurrences of the first structure in separate blocks. The caller
+retains ownership of the original reader.
+
+```python
+blocks = list(msm.Iterator(reader, structure_indices=[0, 0], chunk=1, coordinates=True))
+assert len(blocks) == 2
+```
 To work on a subset, request `to_form="molsysmt.Structures"` with your
 atom and structure selections.
 

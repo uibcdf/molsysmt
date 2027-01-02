@@ -112,6 +112,51 @@ def test_repeat_query_through_native_inventory(literal):
         )
 
 
+def test_pdb_group_count_and_structure_blocks(literal):
+    md = pytest.importorskip("mdtraj")
+    with md.formats.PDBTrajectoryFile(str(literal)) as reader:
+        assert msm.get(reader, n_groups=True, n_structures=True) == [1, 3]
+        assert msm.get(reader, element="atom", selection=[], n_groups=True) == 0
+        assert msm.get(reader, structure_id=True, time=True) == [None, None]
+        with pytest.raises(msm.NotWithThisFormError):
+            msm.set(
+                reader,
+                selection=[0],
+                structure_indices=[0],
+                coordinates=puw.quantity(XYZ[:1, :1], "nm"),
+            )
+        with pytest.raises(ArgumentError):
+            msm.set(reader, n_groups=2)
+        rows, atoms = [2, 0, 2], [3, 1, 3]
+        blocks = list(
+            msm.Iterator(
+                reader,
+                selection=atoms,
+                structure_indices=rows,
+                chunk=2,
+                coordinates=True,
+                box=True,
+                structure_index=True,
+                output_type="dictionary",
+            )
+        )
+        assert [block["structure_index"] for block in blocks] == [[2, 0], [2]]
+        for block in blocks:
+            positions = block["structure_index"]
+            np.testing.assert_allclose(
+                puw.get_value(block["coordinates"], to_unit="nm"),
+                XYZ[positions][:, atoms],
+                atol=1e-7,
+            )
+            np.testing.assert_allclose(
+                puw.get_value(block["box"], to_unit="nm"),
+                np.repeat(BOX[None], len(positions), axis=0),
+                atol=1e-6,
+            )
+        assert list(msm.Iterator(reader, coordinates=True, structure_indices=[])) == []
+        assert reader.topology.n_atoms == 4
+
+
 def test_pdb_getters_and_whole_reader_ownership(literal):
     md = pytest.importorskip("mdtraj")
     with md.formats.PDBTrajectoryFile(str(literal)) as reader:

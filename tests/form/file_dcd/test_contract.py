@@ -94,3 +94,32 @@ def test_file_dcd_keeps_structures_only_for_standalone_use():
 def test_file_dcd_does_not_claim_unavailable_time():
     assert msm.has_attribute(DCD_PATH, "time") is False
     assert msm.get(DCD_PATH, element="system", time=True) is None
+
+
+def test_dcd_positions_are_not_source_ids_or_velocities():
+    rows = [3, 0, 3]
+    assert msm.get(
+        DCD_PATH,
+        structure_indices=rows,
+        structure_index=True,
+        structure_id=True,
+        velocities=True,
+        time=True,
+    ) == [rows, None, None, None]
+    blocks = list(
+        msm.Iterator(
+            DCD_PATH,
+            structure_indices=rows,
+            selection=[2, 0],
+            chunk=2,
+            structure_index=True,
+            coordinates=True,
+            output_type="dictionary",
+        )
+    )
+    assert [block["structure_index"].tolist() for block in blocks] == [[3, 0], [3]]
+    values = np.concatenate(
+        [puw.get_value(block["coordinates"], to_unit="angstrom") for block in blocks]
+    )
+    expected, _, _ = _read_mdtraj_frames(rows, [2, 0])
+    np.testing.assert_allclose(values, expected, atol=1e-6)
