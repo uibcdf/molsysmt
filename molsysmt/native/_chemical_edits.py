@@ -6,6 +6,7 @@ import pandas as pd
 from molsysmt._private.smonitor import StructuralInconsistencyError
 
 from ._chemical_components import (
+    component_group_rows,
     group_components,
     indices_from_bonds,
     infer_names,
@@ -101,9 +102,10 @@ def rebuild(
 
                 group_types = infer_group_types_from_topology(topology)
             groups = group_components(topology, membership)
+            group_rows = component_group_rows(groups, count)
             group_names = topology.groups["group_name"].to_numpy(dtype=object)
             if redefine_types:
-                values = infer_types(group_names, group_types, groups, count)
+                values = infer_types(group_names, group_types, group_rows)
                 values[np.asarray(values == "unknown")] = pd.NA
                 components["component_type"] = values
             if redefine_names:
@@ -112,9 +114,10 @@ def rebuild(
                     .fillna("unknown")
                     .to_numpy(dtype=object)
                 )
-                values = infer_names(group_names, groups, types)
-                represented = np.zeros(count, dtype=bool)
-                represented[groups[groups >= 0]] = True
+                values = infer_names(group_names, group_rows, types)
+                represented = np.fromiter(
+                    map(bool, group_rows), dtype=bool, count=count
+                )
                 supported = np.isin(
                     types,
                     ["peptide", "protein", "small molecule", "ion", "lipid", "water"],

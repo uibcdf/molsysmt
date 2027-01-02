@@ -267,6 +267,57 @@ def test_explicit_stable_context_does_not_read_or_modify_topology_chemistry(
     pd.testing.assert_frame_equal(topology.groups, before)
 
 
+def test_component_labels_follow_group_order_with_gaps_and_repeated_peptides():
+    topology = Topology(n_atoms=10, n_groups=10)
+    topology.atoms["group_index"] = pd.array(
+        [0, 2, 1, 3, 4, 5, 6, 7, 8, 8], dtype="Int64"
+    )
+    topology.groups["group_name"] = [
+        "ALA",
+        "ALA",
+        "GLY",
+        "GLY",
+        "GLY",
+        "ALA",
+        "HOH",
+        "NA",
+        "POPC",
+        "SER",
+    ]
+    topology.groups["group_type"] = [
+        "amino acid",
+        "amino acid",
+        "amino acid",
+        "amino acid",
+        "amino acid",
+        "amino acid",
+        "water",
+        "ion",
+        "lipid",
+        "amino acid",
+    ]
+    states = msm.ChemicalStates(n_atoms=10)
+    states.append_state()
+    states.add_bonds([[0, 1], [2, 3], [4, 5]])
+    states.rebuild_components(topology=topology)
+    state = states._states[0]
+    assert state.component_indices.tolist() == [0, 0, 1, 1, 2, 2, 3, 4, 5, 6]
+    assert state.components.component_name.iloc[:6].tolist() == [
+        "peptide 0",
+        "peptide 0",
+        "peptide 1",
+        "water",
+        "NA",
+        "POPC",
+    ]
+    assert state.components.iloc[6][["component_name", "component_type"]].isna().all()
+    expected = state.components.copy(deep=True)
+    states.rebuild_components(
+        topology=topology, redefine_indices=False, redefine_types=False
+    )
+    pd.testing.assert_frame_equal(state.components, expected)
+
+
 @pytest.mark.parametrize(
     "option,value",
     [

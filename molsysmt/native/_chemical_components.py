@@ -136,37 +136,38 @@ def group_components(topology, component_indices):
     return result
 
 
-def infer_types(group_names, group_types, component_index_of_groups, n_components):
+def component_group_rows(component_index_of_groups, n_components):
+    """Collect each component's groups in inventory order, skipping unassigned rows."""
+    rows = [[] for _ in range(n_components)]
+    for position, component in enumerate(component_index_of_groups):
+        if 0 <= component < n_components:
+            rows[component].append(position)
+    return rows
+
+
+def infer_types(group_names, group_types, group_rows):
     from molsysmt.element.component.get_component_type import (
         _get_component_type_from_group_names_and_types,
     )
 
-    output = np.empty(n_components, dtype=object)
-
-    for component_index in range(n_components):
-        mask = component_index_of_groups == component_index
-        if np.any(mask):
+    output = np.full(len(group_rows), "unknown", dtype=object)
+    for component_index, rows in enumerate(group_rows):
+        if rows:
             output[component_index] = _get_component_type_from_group_names_and_types(
-                group_names[mask], group_types[mask]
+                group_names[rows], group_types[rows]
             )
-        else:
-            output[component_index] = "unknown"
-
     return output
 
 
-def infer_names(group_names, component_index_of_groups, component_types):
+def infer_names(group_names, group_rows, component_types):
 
     output = []
     counters = {"peptide": 0, "protein": 0, "small molecule": 0, "unknown": 0}
     peptides = {}
 
-    for component_index, component_type in enumerate(component_types):
-        mask = component_index_of_groups == component_index
-        names_in_component = group_names[mask].tolist()
-
+    for rows, component_type in zip(group_rows, component_types, strict=True):
         if component_type == "peptide":
-            peptide_key = ",".join(names_in_component)
+            peptide_key = ",".join(group_names[rows])
             if peptide_key in peptides:
                 name = peptides[peptide_key]
             else:
@@ -177,11 +178,7 @@ def infer_names(group_names, component_index_of_groups, component_types):
             name = f"{component_type} {counters[component_type]}"
             counters[component_type] += 1
         elif component_type in ["ion", "lipid"]:
-            name = (
-                names_in_component[0]
-                if names_in_component
-                else f"unknown {counters['unknown']}"
-            )
+            name = group_names[rows[0]] if rows else f"unknown {counters['unknown']}"
         elif component_type == "water":
             name = "water"
         else:
