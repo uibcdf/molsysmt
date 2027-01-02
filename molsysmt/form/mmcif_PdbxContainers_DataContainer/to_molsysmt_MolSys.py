@@ -100,9 +100,9 @@ def to_molsysmt_MolSys(
     entity declarations without represented atom sites do not add empty axes.
 
     All generator rows for an assembly ID are retained in source order,
-    including repeated operations. Distinct chain sets are stored per operation;
-    ``build.make_bioassembly`` currently refuses to construct those heterogeneous
-    scopes. Translation vectors retain length units. Unsupported operation
+    including repeated operations. Distinct chain sets are stored per operation.
+    ``build.make_bioassembly`` applies each operation to its own chains in
+    catalogue order. Translation vectors retain length units. Unsupported operation
     expressions fail conversion rather than returning a partial assembly.
 
     Examples
