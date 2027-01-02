@@ -3,6 +3,33 @@
 _MOLSYS = "molsysmt.MolSys"
 
 
+def is_mdtraj_gro_pair(source, target):
+    """Recognize an explicit MDTraj topology paired with a GRO reader."""
+    return (
+        target == _MOLSYS
+        and isinstance(source, (list, tuple))
+        and sorted(source) == ["mdtraj.GroTrajectoryFile", "mdtraj.Topology"]
+    )
+
+
+def mdtraj_reader_projection(source, target):
+    """Identify reader projections with an inventory and structural loss check."""
+    if isinstance(source, (list, tuple)):
+        return is_mdtraj_gro_pair(source, target)
+    return source in {
+        "mdtraj.GroTrajectoryFile",
+        "mdtraj.PDBTrajectoryFile",
+        "file:h5",
+        "mdtraj.HDF5TrajectoryFile",
+    } and target in {
+        "mdtraj.Topology",
+        "molsysmt.Topology",
+        "openmm.Topology",
+        "molsysmt.Structures",
+        _MOLSYS,
+    }
+
+
 def canonical_target_form(to_form):
     """Identify the destination independently of the source and its adapters."""
     from molsysmt._private.h5msm import has_h5msm_path

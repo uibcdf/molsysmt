@@ -157,6 +157,40 @@ def test_pdb_group_count_and_structure_blocks(literal):
         assert reader.topology.n_atoms == 4
 
 
+def test_pdb_reader_projection_reports_only_selected_bonds(literal):
+    md = pytest.importorskip("mdtraj")
+    with md.formats.PDBTrajectoryFile(str(literal)) as reader:
+        for selection, expected in (
+            ([3, 1, 3], {"topology", "bonded_atom_pairs"}),
+            ([0, 1], {"topology"}),
+            ([], set()),
+        ):
+            result, report = msm.convert(
+                reader,
+                to_form="molsysmt.Structures",
+                selection=selection,
+                structure_indices=[2, 0],
+                return_report=True,
+            )
+            assert {issue.attribute for issue in report.issues} == expected
+            assert report.is_lossy == bool(expected)
+            assert result.coordinates.shape == (2, len(selection), 3)
+            if expected:
+                with pytest.raises(msm.NotCompatibleConversionError):
+                    msm.convert(
+                        reader,
+                        to_form="molsysmt.Structures",
+                        selection=selection,
+                        strict=True,
+                    )
+        result, report = msm.convert(
+            reader, to_form="mdtraj.Topology", return_report=True
+        )
+        assert result.n_bonds == 1
+        assert {issue.attribute for issue in report.issues} == {"coordinates", "box"}
+        assert not report.is_exhaustive
+
+
 def test_pdb_inventory_bonds_and_coordinates_share_source_positions(literal):
     md = pytest.importorskip("mdtraj")
     with md.formats.PDBTrajectoryFile(str(literal)) as reader:

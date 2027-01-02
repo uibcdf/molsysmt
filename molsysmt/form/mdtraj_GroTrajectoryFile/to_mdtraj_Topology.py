@@ -40,19 +40,24 @@ def to_mdtraj_Topology(
     """
     from molsysmt._recorda import captures_outputs, record_conversion_result
 
-    from ..mdtraj_Topology._selection import retained_atoms
-    from ..mdtraj_Topology.extract import extract
     from .get_topological_attributes import _topology
 
-    topology = _topology(item)
-    atoms = retained_atoms(topology, atom_indices, to_mdtraj_Topology)
-    result = extract(topology, atom_indices=atoms, skip_digestion=True)
+    result, _ = _selected_topology(_topology(item), atom_indices, to_mdtraj_Topology)
     if captures_outputs():
         record_conversion_result(
             "mdtraj_gro_topology",
             source="reader_topology",
-            source_bonds=topology.n_bonds,
+            source_bonds=item.topology.n_bonds,
             retained_bonds=result.n_bonds,
             coordinates_read=False,
         )
     return result
+
+
+def _selected_topology(topology, atom_indices, caller):
+    """Use one retained axis for the topology and any accompanying structures."""
+    from ..mdtraj_Topology._selection import retained_atoms
+    from ..mdtraj_Topology.extract import extract
+
+    atoms = retained_atoms(topology, atom_indices, caller)
+    return extract(topology, atom_indices=atoms, skip_digestion=True), atoms

@@ -12,6 +12,60 @@ md = pytest.importorskip("mdtraj")
 
 
 @pytest.mark.parametrize("handle", [True, False])
+@pytest.mark.parametrize("inventory", [True, False])
+def test_report_distinguishes_omitted_from_absent_topology(
+    mdtraj_hdf5_small_files, handle, inventory, tmp_path, monkeypatch
+):
+    path = mdtraj_hdf5_small_files["complete"]
+    if not inventory:
+        path = tmp_path / "coordinates.h5"
+        with md.formats.HDF5TrajectoryFile(str(path), "w") as writer:
+            writer.write(coordinates=np.zeros((5, 4, 3), dtype=np.float32))
+    with md.open(str(path)) if handle else nullcontext(str(path)) as item:
+        if handle:
+            item.seek(2)
+        options = dict(to_form="molsysmt.Structures", structure_indices=[4, 0, 4])
+        result, report = msm.convert(item, return_report=True, **options)
+        assert result.coordinates.shape == (3, 4, 3)
+        assert report.is_lossy is inventory
+        assert "topology" in report.audited_scopes
+        if inventory:
+            assert {issue.attribute for issue in report.issues} == {
+                "topology",
+                "bonded_atom_pairs",
+            }
+
+            def forbid_read(*args, **kwargs):
+                pytest.fail("Strict preflight should reject before reading coordinates")
+
+            monkeypatch.setattr(md.formats.HDF5TrajectoryFile, "read", forbid_read)
+            with pytest.raises(msm.NotCompatibleConversionError):
+                msm.convert(item, strict=True, **options)
+            topology, report = msm.convert(
+                item, to_form="mdtraj.Topology", return_report=True
+            )
+            assert topology.n_atoms == 4
+            assert {issue.attribute for issue in report.issues} == {
+                "coordinates",
+                "velocities",
+                "time",
+                "box",
+                "temperature",
+                "kinetic_energy",
+                "potential_energy",
+            }
+        else:
+            assert not report.issues
+            assert msm.convert(item, strict=True, **options).coordinates.shape == (
+                3,
+                4,
+                3,
+            )
+        if handle:
+            assert item.tell() == 2
+
+
+@pytest.mark.parametrize("handle", [True, False])
 @pytest.mark.parametrize(
     "atoms, rows", [([3, 1, 3], [4, 0, 4]), ([], [3, 1]), ([3, 1, 3], [])]
 )

@@ -404,10 +404,13 @@ _EXHAUSTIVE_AUDIT_PAIRS = frozenset(_CONVERSION_AUDIT_PROFILES) | TEXT_PROJECTIO
 
 def get_conversion_audit_scopes(source_form, target_form):
     """Returning the statically supported preflight scopes for a form pair."""
+    from .conversion_route import mdtraj_reader_projection
 
     pair = (source_form, target_form)
     if pair in _EXHAUSTIVE_AUDIT_PAIRS:
         return ("all",)
+    if mdtraj_reader_projection(source_form, target_form):
+        return ("chemical_state", "topology", "structures")
     if source_form == target_form:
         return ("representation",)
     return ("chemical_state",)
@@ -1500,6 +1503,59 @@ def _audit_trajectory_box(item, source_form, structure_indices):
     return []
 
 
+def _audit_mdtraj_reader_projection(item, source, target, atoms, rows, syntax):
+    """Check the provider domains omitted by inventory or structural projections."""
+    from molsysmt._private.variables import is_all
+    from molsysmt.form._mdtraj_hdf5_query import _reader
+
+    issues = []
+    if target == "molsysmt.MolSys":
+        return issues
+    if source in {"file:h5", "mdtraj.HDF5TrajectoryFile"}:
+        with _reader(item) as reader:
+            if target == "molsysmt.Structures":
+                topology = reader.topology if "topology" in reader.root else None
+            else:
+                from molsysmt.form._mdtraj_hdf5_query import _present
+                from molsysmt.form.mdtraj_HDF5TrajectoryFile._selection import _FIELDS
+
+                fields = _present(reader, {*_FIELDS, "box"})
+    else:
+        topology = item.topology
+        if target != "molsysmt.Structures":
+            from molsysmt.form import _dict_modules
+
+            adapter = _dict_modules[source]
+            fields = {
+                name
+                for name in ("coordinates", "box", "time")
+                if adapter.has_attribute(item, name, skip_digestion=True)
+            }
+    if target == "molsysmt.Structures" and topology is not None:
+        from molsysmt._private.conversion_route import select_for_conversion
+
+        selected = atoms
+        if not is_all(atoms):
+            selected = select_for_conversion(
+                item, source, "atom", atoms, rows, syntax, {}
+            )
+        if is_all(selected) or len(selected):
+            issues.append(_schema_limitation("topology", target, scope="topology"))
+            if topology.n_bonds:
+                retained = None if is_all(selected) else set(selected)
+                if retained is None or any(
+                    bond.atom1.index in retained and bond.atom2.index in retained
+                    for bond in topology.bonds
+                ):
+                    issues.append(_schema_limitation("bonded_atom_pairs", target))
+    elif target != "molsysmt.Structures" and (is_all(rows) or len(rows)):
+        issues.extend(
+            _schema_limitation(field, target, scope="structures")
+            for field in sorted(fields)
+        )
+    return issues
+
+
 def _audit_mdtraj_hdf5_trajectory(item, structure_indices):
     """Inspect stored series without fetching trajectory payloads."""
     from molsysmt.form._mdtraj_file import structure_runs
@@ -2390,6 +2446,7 @@ def build_conversion_report(
     from molsysmt._private.conversion_route import (
         canonical_target_form,
         conversion_targets,
+        mdtraj_reader_projection,
         missing_conversion_inputs,
         missing_psf_assignments,
         selection_structures,
@@ -2561,6 +2618,17 @@ def build_conversion_report(
     )
     analysis_issues = audit_analysis_projection(molecular_system, target_form)
     issues = [*naming_issues, *analysis_issues]
+    if source_item is not None and mdtraj_reader_projection(source_form, target_form):
+        issues.extend(
+            _audit_mdtraj_reader_projection(
+                source_item,
+                source_form,
+                target_form,
+                atom_selection,
+                structure_indices,
+                syntax,
+            )
+        )
     graph_scopes = ()
     if source_item is not None and source_form in SMILES:
         route = conversion_targets(source_form, target_form)

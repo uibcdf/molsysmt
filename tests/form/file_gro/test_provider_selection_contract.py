@@ -202,9 +202,7 @@ def test_provider_coordinates_boxes_and_source_cursor(
             )
             structures = out.structures if target == "molsysmt.MolSys" else out
             atom_order = (
-                np.sort(selection)
-                if form == "openmm.GromacsGroFile" and target == "molsysmt.MolSys"
-                else selection
+                np.sort(selection) if target == "molsysmt.MolSys" else selection
             )
             np.testing.assert_allclose(
                 puw.get_value(structures.coordinates, to_unit="nm"),
@@ -214,7 +212,7 @@ def test_provider_coordinates_boxes_and_source_cursor(
             np.testing.assert_allclose(
                 puw.get_value(structures.box, to_unit="nm"), BOX[[1, 0, 1]], atol=1e-7
             )
-            if form == "openmm.GromacsGroFile" and target == "molsysmt.MolSys":
+            if target == "molsysmt.MolSys":
                 assert (
                     out.topology.atoms.atom_name.tolist()
                     == np.array(["O", "H1", "H2"])[atom_order].tolist()
@@ -452,6 +450,126 @@ def test_mdt_gro_topology_records_original_positions(tmp_path):
             tmp_path / "error.jsonl", session.record.operations[0]["id"]
         )
         assert failed.status == "failed"
+
+
+@pytest.mark.parametrize("order", ["reader", "topology_first", "reader_first"])
+@pytest.mark.parametrize("atoms", ["all", [2, 0, 2], []])
+def test_mdt_gro_native_inventory_aligns_with_coordinates(tmp_path, order, atoms):
+    formats = pytest.importorskip("mdtraj.formats")
+    path = tmp_path / "source.gro"
+    path.write_text(GRO_TEXT + SECOND)
+    with formats.GroTrajectoryFile(str(path)) as reader:
+        reader.read(n_frames=1)
+        source = {
+            "reader": reader,
+            "topology_first": [reader.topology, reader],
+            "reader_first": [reader, reader.topology],
+        }[order]
+        obj, report = msm.convert(
+            source,
+            to_form="molsysmt.MolSys",
+            selection=atoms,
+            structure_indices=[1, 0, 1],
+            strict=True,
+            return_report=True,
+        )
+        assert not report.is_lossy
+        assert set(report.audited_scopes) == {
+            "topology",
+            "structures",
+            "chemical_state",
+        }
+        retained = [0, 1, 2] if atoms == "all" else sorted(set(atoms))
+        assert obj.topology.atoms.atom_id.tolist() == [
+            ["17", "3", "45"][i] for i in retained
+        ]
+        assert obj.topology.atoms.atom_name.tolist() == [
+            ["O", "H1", "H2"][i] for i in retained
+        ]
+        assert obj.topology.groups.group_id.tolist() == (["7"] if retained else [])
+        np.testing.assert_allclose(
+            puw.get_value(obj.structures.coordinates, to_unit="nm"),
+            XYZ[[1, 0, 1]][:, retained],
+            atol=1e-7,
+        )
+        state = obj.chemical_states._resolve_chemical_state()
+        assert state.connectivity_completeness == "partial"
+        assert len(state.bonds) == max(0, len(retained) - 1)
+        if retained:
+            assert set(state.bonds.evidence) == {"unknown"}
+        assert reader._file.read() == SECOND
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_mdt_gro_companion_must_match_even_outside_selection(tmp_path, reverse):
+    formats = pytest.importorskip("mdtraj.formats")
+    path = tmp_path / "source.gro"
+    path.write_text(GRO_TEXT + SECOND)
+    with formats.GroTrajectoryFile(str(path)) as reader:
+        reader.read(n_frames=1)
+        topology = msm.convert(reader, to_form="mdtraj.Topology")
+        topology.atom(1).serial = 99
+        items = [topology, reader]
+        with pytest.raises(
+            msm.StructuralInconsistencyError, match="matching ordered atoms"
+        ):
+            msm.convert(items[::-1] if reverse else items, selection=[0, 2])
+        assert reader._file.read() == SECOND
+
+
+def test_mdt_gro_recorda_and_strict_projection(tmp_path):
+    formats = pytest.importorskip("mdtraj.formats")
+    recorda = pytest.importorskip("recorda")
+    path = tmp_path / "source.gro"
+    path.write_text(GRO_TEXT)
+    with formats.GroTrajectoryFile(str(path)) as reader:
+        selection = [2, 0, 2]
+        with recorda.session("gro", path=tmp_path / "native.jsonl"):
+            (obj, report), view = msm.convert(
+                reader,
+                selection=selection,
+                return_report=True,
+                return_recorda=True,
+            )
+        assert not report.is_lossy and obj.topology.n_atoms == 2
+        op = recorda.inspect_operation(view.journal_path, view.operation_id).operations[
+            0
+        ]
+        leg = op["outputs"]["conversion_path"][0]
+        assert leg["mdtraj_inventory"]["source_atom_indices"] == [0, 2]
+        assert leg["mdtraj_gro_topology"]["bond_evidence"] == "unknown"
+        assert leg["mdtraj_gro_topology"]["retained_bonds"] == 1
+        for target, expected in (
+            ("molsysmt.Structures", {"topology", "bonded_atom_pairs"}),
+            ("mdtraj.Topology", {"coordinates", "box", "time"}),
+        ):
+            _, report = msm.convert(
+                reader, to_form=target, selection=selection, return_report=True
+            )
+            assert report.is_lossy and not report.is_exhaustive
+            assert {issue.attribute for issue in report.issues} == expected
+            with pytest.raises(msm.NotCompatibleConversionError):
+                msm.convert(reader, to_form=target, selection=selection, strict=True)
+        _, report = msm.convert(
+            reader, to_form="molsysmt.Structures", selection=[1], return_report=True
+        )
+        assert [issue.attribute for issue in report.issues] == ["topology"]
+        failed_path = tmp_path / "rejected.jsonl"
+        with recorda.session("gro", path=failed_path) as session:
+            with pytest.raises(msm.NotCompatibleConversionError):
+                msm.convert(
+                    reader,
+                    to_form="molsysmt.Structures",
+                    selection=selection,
+                    strict=True,
+                )
+        failure = recorda.inspect_operation(
+            failed_path, session.record.operations[0]["id"]
+        )
+        assert failure.status == "failed"
+        rejection = failure.operations[0]["outputs"]["rejection"]
+        assert rejection["reason"] == "strict_loss"
+        assert rejection["fields"] == ["bonded_atom_pairs", "topology"]
 
 
 def test_mdt_gro_conversion_reopens_effective_axes_and_omissions(tmp_path):

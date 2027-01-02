@@ -6,7 +6,9 @@ from molsysmt._private.name_resolution import (
 )
 
 
-def read_native(item, atom_indices="all", skip_digestion=False):
+def read_native(
+    item, atom_indices="all", skip_digestion=False, *, provider_graph=False
+):
     """
     Converting from mdtraj.Topology to molsysmt.Topology.
 
@@ -88,11 +90,18 @@ def read_native(item, atom_indices="all", skip_digestion=False):
     if bonds:
         from molsysmt.form._engine_bonds import native_bond_fields
 
+        fields = native_bond_fields(bonds)
+        if provider_graph:
+            # GRO stores no bond declarations. The reader may infer its graph
+            # or receive a topology from the caller.
+            fields["evidence"] = ["unknown"] * len(bonds)
         native.chemical_states._append_chemical_state_bonds(
             [[bond.atom1.index, bond.atom2.index] for bond in bonds],
-            **native_bond_fields(bonds),
+            **fields,
         )
-    native.chemical_states._states[0].connectivity_completeness = "complete"
+    native.chemical_states._states[0].connectivity_completeness = (
+        "partial" if provider_graph else "complete"
+    )
 
     # Chains
     chain_id = []

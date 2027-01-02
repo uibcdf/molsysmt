@@ -7,6 +7,8 @@ from molsysmt._private.conversion_route import (
     canonical_target_form,
     conversion_targets,
     h5msm_input_form,
+    is_mdtraj_gro_pair,
+    mdtraj_reader_projection,
     missing_conversion_inputs,
 )
 from molsysmt._private.mechanical_model import rejected_controls
@@ -57,6 +59,7 @@ def _conversion_rejection(error):
             or error.extra.get("graph_loss")
             or error.extra.get("xyz_loss")
             or error.extra.get("graphics_loss")
+            or error.extra.get("mdtraj_reader_loss")
         ):
             return rejection
     if isinstance(error, NotCompatibleConversionError):
@@ -475,7 +478,15 @@ def _convert_multiple_to_one(
             to_form = get_form(to_form)
 
     from molsysmt._private.charmm_composition import compose_psf_crd, is_psf_crd_pair
-    from molsysmt._private.native_composition import compose_with_coordinate_source
+    from molsysmt._private.native_composition import (
+        compose_mdtraj_gro,
+        compose_with_coordinate_source,
+    )
+
+    if is_mdtraj_gro_pair(from_forms, to_form):
+        return compose_mdtraj_gro(
+            molecular_system, from_forms, selection, structure_indices, syntax
+        )
 
     if is_psf_crd_pair(from_forms):
         record_conversion(from_forms, "molsysmt.MolSys", compose_psf_crd, {})
@@ -1509,6 +1520,13 @@ def convert(
       Native conversion rejects gaps, stops and explicit nucleotide records.
       With Recorda output capture, the conversion leg includes record and
       group counts and label conventions in ``sequence_inventory``.
+    - MDTraj PDB, GRO and HDF5 readers can supply an inventory and structures.
+      A native MolSys keeps each selected atom once in topology order.
+      Structures keeps repeated positions and omits the inventory.
+      The report identifies this loss when a topology is present. Strict
+      conversion rejects it. On GRO, the reader graph has partial coverage
+      and unknown bond provenance. An explicit MDTraj topology can accompany
+      the reader in either order when their atom labels match.
     - Reports classify semantics only within their ``audited_scopes``. Inspect
       ``is_exhaustive`` before treating an ``equivalent`` outcome as a claim
       about the complete represented source state. Strict lossy conversions
@@ -1824,9 +1842,15 @@ def convert(
             read_structures,
         )
 
-        if (
-            from_form not in ("file:cif", "file:cif.gz", "file:bcif", "file:bcif.gz")
-            or to_form not in ("molsysmt.Structures", "molsysmt.MolSys", "molsysmt.Topology")
+        if from_form not in (
+            "file:cif",
+            "file:cif.gz",
+            "file:bcif",
+            "file:bcif.gz",
+        ) or to_form not in (
+            "molsysmt.Structures",
+            "molsysmt.MolSys",
+            "molsysmt.Topology",
         ):
             raise ArgumentError(
                 "cif_block_index"
@@ -1869,7 +1893,11 @@ def convert(
                 split_models=cif_split_models,
             )
 
-        if to_form != "molsysmt.Structures" or cif_block_index == "all" or cif_split_models:
+        if (
+            to_form != "molsysmt.Structures"
+            or cif_block_index == "all"
+            or cif_split_models
+        ):
             from molsysmt.form.file_cif._structure_collection import (
                 convert_cif_collection,
             )
@@ -2075,7 +2103,9 @@ def convert(
             from dataclasses import replace
 
             report = replace(report, from_form=cif_source_form or composite_forms)
-        domain = None
+        domain = (
+            "mdtraj_reader" if mdtraj_reader_projection(from_form, to_form) else None
+        )
         if isinstance(from_form, str):
             if from_form in SEQUENCES:
                 domain = "sequence"

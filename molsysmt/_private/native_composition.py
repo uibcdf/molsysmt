@@ -61,6 +61,56 @@ def supplies_only_structures(form):
     )
 
 
+def compose_mdtraj_gro(items, forms, selection, structure_indices, syntax):
+    """Align a supplied MDTraj inventory with a GRO reader before restricting it."""
+    from molsysmt._private.smonitor import StructuralInconsistencyError
+    from molsysmt._private.variables import is_all
+    from molsysmt._recorda import record_conversion
+    from molsysmt.basic import select
+    from molsysmt.form.mdtraj_GroTrajectoryFile.get_topological_attributes import (
+        _topology,
+    )
+    from molsysmt.form.mdtraj_GroTrajectoryFile.to_molsysmt_MolSys import _assemble
+
+    reader = items[forms.index("mdtraj.GroTrajectoryFile")]
+    topology = items[forms.index("mdtraj.Topology")]
+    source = _topology(reader)
+
+    def labels(atom):
+        group = atom.residue
+        return (
+            atom.name,
+            atom.serial,
+            atom.element,
+            group.name,
+            group.resSeq,
+            group.index,
+        )
+
+    if topology.n_atoms != source.n_atoms or any(
+        labels(a) != labels(b) for a, b in zip(topology.atoms, source.atoms)
+    ):
+        raise StructuralInconsistencyError(
+            reason="The MDTraj topology and GRO reader must have matching ordered atoms.",
+            caller="molsysmt.convert",
+        )
+    positions = selection
+    if not is_all(selection):
+        positions = select(
+            reader,
+            selection=selection,
+            structure_indices=structure_indices,
+            syntax=syntax,
+        )
+    record_conversion(
+        forms,
+        "molsysmt.MolSys",
+        compose_mdtraj_gro,
+        {"atom_indices": positions, "structure_indices": structure_indices},
+    )
+    return _assemble(reader, topology, positions, structure_indices, companion=True)
+
+
 def compose_with_coordinate_source(items, forms, structure_indices):
     """Join explicit native chemistry with one coordinate-only foreign provider.
 
