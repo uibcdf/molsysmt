@@ -2,8 +2,20 @@ import types
 
 from molsysmt._private.argdigest import arg_digest
 from molsysmt._private.variables import is_all
+from molsysmt.form._mdtraj_file import reader_inventory_getters, reader_topology
+
+from .attributes import attributes
 
 form = "mdtraj.GroTrajectoryFile"
+
+
+def _topology(item):
+    return reader_topology(item, item.n_atoms, _topology)
+
+
+globals().update(
+    reader_inventory_getters(form, attributes, _topology, {"atom", "group", "system"})
+)
 
 
 def _get_n_atoms(item):
@@ -71,13 +83,13 @@ def get_n_groups_from_atom(item, indices="all", skip_digestion=False):
     """Counting distinct provider groups represented by the selected atoms."""
     from ..mdtraj_Topology import get_n_groups_from_atom as count
 
-    return count(item.topology, indices=indices, skip_digestion=True)
+    return count(_topology(item), indices=indices, skip_digestion=True)
 
 
 @arg_digest(form=form)
 def get_n_groups_from_system(item, skip_digestion=False):
     """Counting groups in the reader's shared topology without loading coordinates."""
-    return item.topology.n_residues
+    return _topology(item).n_residues
 
 
 # List of functions to be imported

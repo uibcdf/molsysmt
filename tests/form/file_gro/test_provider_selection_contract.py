@@ -263,6 +263,26 @@ def test_mdt_gro_group_counts_and_bounded_blocks(tmp_path, monkeypatch, unit):
         assert msm.get(source, n_groups=True) == 2
         assert msm.get(source, element="atom", selection=[2, 0, 2], n_groups=True) == 2
         assert msm.get(source, element="atom", selection=[1, 0, 1], n_groups=True) == 1
+        fields = dict(
+            group_index=True,
+            group_id=True,
+            atom_index=True,
+            atom_name=True,
+            n_atoms=True,
+        )
+        selected = dict(element="group", selection=[1, 0, 1], output_type="dictionary")
+        assert msm.get(source, **selected, **fields) == {
+            "group_index": [1, 0, 1],
+            "group_id": ["8", "7", "8"],
+            "atom_index": [[2], [0, 1], [2]],
+            "atom_name": [["H2"], ["O", "H1"], ["H2"]],
+            "n_atoms": [1, 2, 1],
+        }
+        cursor = msm.Iterator(source, **selected, **fields, chunk=2)
+        assert [row["atom_index"] for row in cursor] == [[[2], [0, 1]], [[2]]]
+        assert list(msm.Iterator(source, selection=[], atom_name=True)) == []
+        with pytest.raises(msm.NotWithThisFormError):
+            msm.set(source, element="atom", selection=[0], atom_name=["OTHER"])
         assert not opened
         with pytest.raises(msm.NotWithThisFormError):
             msm.set(

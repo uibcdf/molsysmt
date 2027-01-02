@@ -22,7 +22,7 @@ from .get_topological_attributes import *  # noqa: E402, F403
 from .get_structural_attributes import *  # noqa: E402, F403
 from .get_structural_attributes import project_query as _project_numeric_query  # noqa: E402, F401
 from .set import *  # noqa: E402, F403
-from .iterators import StructuresIterator  # noqa: E402
+from .iterators import StructuresIterator, TopologyIterator  # noqa: E402
 # isort: on
 
 

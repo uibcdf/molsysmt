@@ -260,6 +260,10 @@ def get(
       multiple states are rejected. The stored reference is unchanged.
     - ``structure_indices`` also scopes internal spatial selections and masks;
       they use the requested structures rather than the entire structural axis.
+    - On MDTraj PDB and GRO readers, atom labels and group membership
+      refer to the provider topology. With ``element="group"``, request
+      ``atom_index=True`` for the source atom positions in each group.
+      PDB readers also supply chain rows and the provider's bond pairs.
     - For TRR and H5MD paths, a flat numeric selection without a mask can
       gather coordinates, velocities, time, box and step labels together.
       ``structure_index`` gives source positions and ``structure_id`` gives

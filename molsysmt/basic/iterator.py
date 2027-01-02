@@ -65,6 +65,10 @@ class Iterator:
     - PRMTOP files and OpenMM AmberPrmtopFile objects supply one native
       inventory snapshot per cursor. A declared molecule partition applies
       before selection. Supply a matching trajectory for coordinates.
+    - On MDTraj PDB and GRO readers, atom and group queries snapshot
+      the selected inventory. PDB also supplies chain and bond rows.
+      The GRO cursor keeps its position. Use a separate iterator for
+      coordinate blocks.
     - For an MDTraj HDF5 path or handle with a matching embedded topology,
       inventory iteration snapshots selected rows before yielding blocks.
       A path closes its internal reader before the first block. A borrowed

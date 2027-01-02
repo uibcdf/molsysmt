@@ -1,20 +1,14 @@
 from depdigest import dep_digest
 
 from molsysmt._private.argdigest import arg_digest
-from molsysmt._private.smonitor import ArgumentError
+from molsysmt.form._mdtraj_file import reader_topology
 
 
 def _selected_topology(item, atom_indices, caller, *, copy_if_all):
     from molsysmt.form.mdtraj_Topology._selection import retained_atoms
     from molsysmt.form.mdtraj_Topology.extract import extract
 
-    topology = item.topology
-    if topology is None or topology.n_atoms != item.positions.shape[1]:
-        raise ArgumentError(
-            "item",
-            caller=caller,
-            message="The PDB topology and coordinates must share an atom axis.",
-        )
+    topology = reader_topology(item, item.positions.shape[1], caller)
     atoms = retained_atoms(topology, atom_indices, caller)
     return extract(
         topology, atom_indices=atoms, copy_if_all=copy_if_all, skip_digestion=True

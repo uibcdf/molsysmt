@@ -6,6 +6,43 @@ from molsysmt._private.smonitor import ArgumentError
 from molsysmt._private.variables import is_all
 
 
+def reader_topology(item, n_atoms, caller):
+    """Check the provider inventory against the structural width without reading frames."""
+    topology = item.topology
+    if topology is None or topology.n_atoms != n_atoms:
+        raise ArgumentError(
+            "item",
+            caller=caller,
+            message="The reader topology and coordinates must share an atom axis.",
+        )
+    return topology
+
+
+def reader_inventory_getters(form, attributes, source, elements):
+    """Bind supported row queries to the provider's existing MDTraj topology."""
+    from ._query_delegation import make_native_getter
+    from .mdtraj_Topology import get_topological_attributes as native
+
+    getters = {}
+    for name in native.__all__:
+        field, element = name[4:].rsplit("_from_", 1)
+        if (
+            element in elements
+            and attributes.get(field)
+            and name
+            not in {
+                "get_atom_index_from_atom",
+                "get_n_atoms_from_system",
+                "get_n_groups_from_system",
+                "get_n_groups_from_atom",
+            }
+        ):
+            getter = make_native_getter(name, getattr(native, name), form, source)
+            getter.__doc__ = getter.__doc__.replace("mdtraj.Topology", form)
+            getters[name] = getter
+    return getters
+
+
 def selected_structures(indices, size, caller):
     """Normalize positions on a resident structure axis, including negative offsets."""
     if is_all(indices):

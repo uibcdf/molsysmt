@@ -157,6 +157,59 @@ def test_pdb_group_count_and_structure_blocks(literal):
         assert reader.topology.n_atoms == 4
 
 
+def test_pdb_inventory_bonds_and_coordinates_share_source_positions(literal):
+    md = pytest.importorskip("mdtraj")
+    with md.formats.PDBTrajectoryFile(str(literal)) as reader:
+        atoms, rows = [3, 1, 3], [2, 0, 2]
+        result = msm.get(
+            reader,
+            element="atom",
+            selection=atoms,
+            structure_indices=rows,
+            atom_name=True,
+            atom_id=True,
+            atom_type=True,
+            group_id=True,
+            chain_id=True,
+            coordinates=True,
+            output_type="dictionary",
+        )
+        assert result["atom_name"] == ["C4", "C2", "C4"]
+        assert result["atom_id"] == ["4", "2", "4"]
+        assert result["atom_type"] == ["C"] * 3
+        assert result["chain_id"] == ["A"] * 3
+        assert result["group_id"] == ["1"] * 3
+        np.testing.assert_allclose(
+            puw.get_value(result["coordinates"], to_unit="nm"),
+            XYZ[rows][:, atoms],
+            atol=1e-7,
+        )
+        assert msm.get(reader, element="chain", atom_index=True, group_index=True) == [
+            [[0, 1, 2, 3]],
+            [[0]],
+        ]
+        assert msm.get(reader, n_bonds=True, n_chains=True) == [1, 1]
+        assert list(
+            msm.Iterator(
+                reader,
+                element="bond",
+                selection=[0, 0],
+                bond_index=True,
+                bonded_atom_pairs=True,
+                output_type="dictionary",
+                chunk=2,
+            )
+        ) == [{"bond_index": [0, 0], "bonded_atom_pairs": [[1, 3], [1, 3]]}]
+        cursor = msm.Iterator(reader, selection=atoms, atom_name=True, chunk=2)
+        reader.topology.atom(3).name = "CHANGED"
+        assert list(cursor) == [["C4", "C2"], ["C4"]]
+        assert msm.get(reader, element="atom", selection=[3], atom_name=True) == [
+            "CHANGED"
+        ]
+        with pytest.raises(msm.NotWithThisFormError):
+            msm.set(reader, element="atom", selection=[0], atom_name=["OTHER"])
+
+
 def test_pdb_getters_and_whole_reader_ownership(literal):
     md = pytest.importorskip("mdtraj")
     with md.formats.PDBTrajectoryFile(str(literal)) as reader:
@@ -221,6 +274,10 @@ def test_missing_cell_and_misaligned_topology(literal, tmp_path):
         assert msm.convert(reader, to_form="molsysmt.MolSys").structures.box is None
         group = reader.topology.residue(0)
         reader.topology.add_atom("EXTRA", md.element.carbon, group)
+        with pytest.raises(ArgumentError, match="share an atom axis"):
+            msm.get(reader, element="atom", atom_name=True)
+        with pytest.raises(ArgumentError, match="share an atom axis"):
+            msm.Iterator(reader, element="group", group_name=True)
         for target in ("mdtraj.Topology", "molsysmt.MolSys"):
             with pytest.raises(ArgumentError, match="share an atom axis"):
                 msm.convert(reader, to_form=target, selection=[1, 3])
