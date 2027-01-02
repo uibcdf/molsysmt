@@ -141,6 +141,28 @@ def test_explicit_metadata_upgrades_inference_and_conflicts_fail_closed():
     assert bonds.has_conflict is True
 
 
+def test_deposited_template_reuse_keeps_pair_metadata_independent():
+    template = {"bond_order": 1, "evidence": "explicit"}
+    bonds = BondAccumulator()
+    bonds.add((3, 1), **template)
+    bonds.add((5, 4), **template)
+    bonds.add((1, 3), bond_order=2, evidence="explicit")
+    bonds.add((2, 0), is_aromatic=True)
+    table = bonds.to_dataframe()
+    assert table[["atom1_index", "atom2_index"]].values.tolist() == [
+        [0, 2],
+        [1, 3],
+        [4, 5],
+    ]
+    assert table.evidence.tolist() == ["inferred", "explicit", "explicit"]
+    assert table.bond_type.tolist() == ["covalent"] * 3
+    assert table.bond_order.isna().tolist() == [True, True, False]
+    assert table.bond_order.iloc[2] == 1
+    assert table.is_aromatic.isna().tolist() == [False, True, True]
+    assert template == {"bond_order": 1, "evidence": "explicit"}
+    assert bonds.has_conflict and bonds.has_inference
+
+
 def test_altloc_remap_preserves_whole_bond_records():
     bonds = BondAccumulator()
     bonds.add((1, 3), bond_order=2, is_aromatic=True, evidence="explicit")

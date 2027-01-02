@@ -28,6 +28,39 @@ def test_invalid_stored_edges_report_the_chemical_owner_without_mutation(pairs):
     assert states.n_chemical_states == 1
 
 
+def test_ordered_and_reversed_edges_have_the_same_canonical_table():
+    states = msm.ChemicalStates(n_atoms=5)
+    states.append_state()
+    source = pd.DataFrame(
+        {
+            "atom1_index": [0, 0, 2],
+            "atom2_index": [1, 2, 3],
+            "stereo_atom1_index": [4, pd.NA, pd.NA],
+            "stereo_atom2_index": [2, pd.NA, pd.NA],
+            "stereochemistry": ["E", pd.NA, pd.NA],
+            "bond_type": ["covalent", "covalent", "dative"],
+            "donor_atom_index": [pd.NA, pd.NA, 3],
+            "acceptor_atom_index": [pd.NA, pd.NA, 2],
+        }
+    )
+    states._set_chemical_state_bonds(source)
+    expected = states.get_bonds()
+    reverse = source.iloc[::-1].copy()
+    for first, second in (
+        ("atom1_index", "atom2_index"),
+        ("stereo_atom1_index", "stereo_atom2_index"),
+    ):
+        reverse[first], reverse[second] = reverse[second], reverse[first]
+    states._set_chemical_state_bonds(reverse)
+    pd.testing.assert_frame_equal(states.get_bonds(), expected)
+    assert states.get_bonds().joins_components.tolist() == [True, True, False]
+    for pairs in ([[0, 1], [0, 1]], [[0, 1], [2, 3], [1, 0]]):
+        duplicate = pd.DataFrame(pairs, columns=["atom1_index", "atom2_index"])
+        with pytest.raises(StructuralInconsistencyError, match="one bond"):
+            states._set_chemical_state_bonds(duplicate)
+        pd.testing.assert_frame_equal(states.get_bonds(), expected)
+
+
 def test_invalid_atom_storage_reports_its_current_owner_without_mutation():
     states = msm.ChemicalStates(n_atoms=3)
     states.append_state()

@@ -610,12 +610,21 @@ def _coerce_bond_table(value, n_atoms=None):
             caller="molsysmt.native.ChemicalStates",
         )
 
-    pairs = zip(np.minimum(atom1, atom2).tolist(), np.maximum(atom1, atom2).tolist())
-    if len(set(pairs)) != len(atom1):
-        raise StructuralInconsistencyError(
-            reason="Only one bond is allowed per unordered atom pair.",
-            caller="molsysmt.native.ChemicalStates",
+    # Strict lexicographic order proves both orientation and uniqueness.
+    # Unsorted inputs still require checking reversed and non-adjacent pairs.
+    ordered = np.all(atom1 < atom2) and np.all(
+        (atom1[1:] > atom1[:-1])
+        | ((atom1[1:] == atom1[:-1]) & (atom2[1:] > atom2[:-1]))
+    )
+    if not ordered:
+        pairs = zip(
+            np.minimum(atom1, atom2).tolist(), np.maximum(atom1, atom2).tolist()
         )
+        if len(set(pairs)) != len(atom1):
+            raise StructuralInconsistencyError(
+                reason="Only one bond is allowed per unordered atom pair.",
+                caller="molsysmt.native.ChemicalStates",
+            )
 
     for column, dtype in _BOND_OPTIONAL_DTYPES.items():
         if column in value.columns:
@@ -849,7 +858,8 @@ def _coerce_bond_table(value, n_atoms=None):
             )
 
     output._fix_null_values()
-    output._sort_bonds()
+    if not ordered:
+        output._sort_bonds()
     output._remove_empty_columns()
     return output
 

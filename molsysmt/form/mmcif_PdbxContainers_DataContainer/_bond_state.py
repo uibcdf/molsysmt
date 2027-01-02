@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from molsysmt._private.smonitor import FormatError
@@ -266,8 +267,8 @@ class BondAccumulator:
 
     @staticmethod
     def _key(endpoints):
-        atom1, atom2 = sorted((int(endpoints[0]), int(endpoints[1])))
-        return atom1, atom2
+        atom1, atom2 = int(endpoints[0]), int(endpoints[1])
+        return (atom1, atom2) if atom1 <= atom2 else (atom2, atom1)
 
     def __contains__(self, endpoints):
         return self._key(endpoints) in self._rows
@@ -290,27 +291,20 @@ class BondAccumulator:
         """
 
         key = self._key(endpoints)
-        evidence = metadata.get("evidence", "inferred")
+        evidence = metadata.setdefault("evidence", "inferred")
+        metadata.setdefault("bond_type", "covalent")
         if evidence == "inferred":
             self.has_inference = True
-        incoming = {
-            "atom1_index": key[0],
-            "atom2_index": key[1],
-            "bond_type": "covalent",
-            "evidence": evidence,
-        }
-        incoming.update(metadata)
-
         current = self._rows.get(key)
         if current is None:
-            self._rows[key] = incoming
+            self._rows[key] = metadata
             return
 
         current_explicit = current.get("evidence") == "explicit"
-        incoming_explicit = incoming.get("evidence") == "explicit"
+        incoming_explicit = evidence == "explicit"
         for field in _MERGED_FIELDS:
             old = current.get(field, pd.NA)
-            new = incoming.get(field, pd.NA)
+            new = metadata.get(field, pd.NA)
             old_missing = pd.isna(old)
             new_missing = pd.isna(new)
             if new_missing:
@@ -368,16 +362,11 @@ class BondAccumulator:
         remapped = BondAccumulator()
         remapped.has_inference = self.has_inference
         remapped.has_conflict = self.has_conflict
-        for row in self._rows.values():
-            atom1 = replacements.get(row["atom1_index"], row["atom1_index"])
-            atom2 = replacements.get(row["atom2_index"], row["atom2_index"])
+        for (first, second), metadata in self._rows.items():
+            atom1 = replacements.get(first, first)
+            atom2 = replacements.get(second, second)
             if atom1 not in index_map or atom2 not in index_map or atom1 == atom2:
                 continue
-            metadata = {
-                key: value
-                for key, value in row.items()
-                if key not in {"atom1_index", "atom2_index"}
-            }
             remapped.add((index_map[atom1], index_map[atom2]), **metadata)
         remapped.has_inference |= self.has_inference
         remapped.has_conflict |= self.has_conflict
@@ -410,7 +399,11 @@ class BondAccumulator:
         .. versionadded:: 1.0.0
         """
 
-        rows = [self._rows[key] for key in sorted(self._rows)]
-        if not rows:
+        if not self._rows:
             return pd.DataFrame(columns=["atom1_index", "atom2_index"])
-        return pd.DataFrame(rows)
+        pairs = sorted(self._rows)
+        endpoints = np.asarray(pairs, dtype=np.int64)
+        table = pd.DataFrame([self._rows[pair] for pair in pairs])
+        table.insert(0, "atom1_index", endpoints[:, 0])
+        table.insert(1, "atom2_index", endpoints[:, 1])
+        return table

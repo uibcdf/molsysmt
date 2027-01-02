@@ -642,22 +642,13 @@ def _project_molsys(
                 dict_aux = {ii: jj for ii, jj in zip(aux_atom_names, aux_atom_indices)}
                 dict_mask = {ii: False for ii in aux_atom_names}
 
-                aux_bond_records = []
-
+                # Retain every mapped declaration, even with incomplete coverage.
                 for at1, at2, metadata in bonds_intra_group[aux_group_name]:
-                    try:
-                        aux_bond_records.append(
-                            (sorted([dict_aux[at1], dict_aux[at2]]), metadata)
-                        )
-                        dict_mask[at1] = True
-                        dict_mask[at2] = True
-                    except Exception:
-                        pass
-
-                # Mapped deposited evidence survives incomplete atom coverage,
-                # irrespective of whether optional inference can supply more.
-                for pair, metadata in aux_bond_records:
-                    bond_accumulator.add(pair, **metadata)
+                    if at1 not in dict_aux or at2 not in dict_aux:
+                        continue
+                    bond_accumulator.add((dict_aux[at1], dict_aux[at2]), **metadata)
+                    dict_mask[at1] = True
+                    dict_mask[at2] = True
                 if not get_missing_bonds or aux_group_name == "TPO":
                     continue
                 remains = [ii for ii, jj in dict_mask.items() if not jj]
@@ -666,7 +657,7 @@ def _project_molsys(
                     if set(remains) == set(["H1", "H3"]):
                         for at1, at2 in [["N", "H1"], ["N", "H3"]]:
                             bond_accumulator.add(
-                                sorted([dict_aux[at1], dict_aux[at2]]),
+                                (dict_aux[at1], dict_aux[at2]),
                                 bond_type="covalent",
                                 evidence="inferred",
                             )
