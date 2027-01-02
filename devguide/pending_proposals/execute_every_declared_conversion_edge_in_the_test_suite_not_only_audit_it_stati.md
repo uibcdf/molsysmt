@@ -2677,3 +2677,21 @@ bonds. The focused pytest-receptor runs passed 320 reader, composition
 and conversion cases and 55 reference, trajectory and audit cases.
 The 99 adapters passed delivery validation. This is source evidence
 on Linux and Python 3.14. The complete suite remains for qualification.
+
+## Native bridges for MDTraj readers
+
+In `679097cff` the native export keeps missing serials and chain IDs
+as None, including through a MolSys intermediate. The literal label
+"None" remains a string. Previously a missing chain became the label
+"<NA>" and an absent serial became a pandas sentinel.
+
+The [three comparisons](../../tests/conversion_truth/test_resident_mdtraj_labels.py)
+use the literal water GRO, rhodopsin PDB and pentalanine HDF5. The
+direct and native routes agree on the selected atom and group labels,
+chain IDs, retained endpoints, orders and types. The [null control](../../tests/form/mdtraj_Topology/test_nullable_ids.py)
+also checks repeated selections and literal names. The native route
+exports string labels for numeric serials and group IDs. The direct
+route can retain integers. This distinction and other provider-specific
+fields preclude treating the two routes as interchangeable in general.
+The existing conversion record owns the selection. Repeat these checks
+when export label rules, provider graphs or retained atom axes change.

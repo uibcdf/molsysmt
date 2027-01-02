@@ -2,6 +2,18 @@
 
 ## Resume from here
 
+### Provider imports and native alternatives on 2 January 2027
+
+The [ten milestones](pending_proposals/release_1_0_execution_plan.md#provider-imports-and-native-alternatives-on-2-january-2027)
+preserve the caller's import precedence, missing MDTraj labels and
+the selected provider graph. The [MolSysViewer comparison](pending_proposals/first_conversion_triggers_full_form_registry_loading.md#molsysviewer-form-discovery-on-2-january-2027)
+measured the full interval through first molecular access. The loaded
+case went from a median of 96.38 to 5.99 ms. The empty case went from
+371.94 to 291.14 ms. Continue #29 with provider-specific fields and
+the effects of native intermediate representations. The shared editable
+needs a separate metadata refresh. Keep editorial and release pairing
+paused.
+
 ### Reader conversion integrity on 2 January 2027
 
 The [ten milestones](pending_proposals/release_1_0_execution_plan.md#reader-conversion-integrity-on-2-january-2027)

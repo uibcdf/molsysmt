@@ -74,6 +74,12 @@ Inspect `mdtraj_reader_preflight` on a reported conversion and
 `rejection` on a failed strict request. Recheck these records if
 the provider changes its graph or if a target gains a new domain.
 
+The [provider import check](pending_proposals/native_cif_and_binarycif.md#provider-import-precedence)
+and [MDTraj label comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#native-bridges-for-mdtraj-readers)
+retain the existing conversion boundary. The lazy View getters only
+read an existing snapshot. Revisit this exclusion if they start making
+scientific choices or reconstructing data.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |

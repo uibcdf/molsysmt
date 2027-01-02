@@ -486,3 +486,33 @@ source matrix, independent scientific-consumer campaigns and installed MolSysMT/
 Viewer pair remain part of the paused #334 qualification. Do not replace frozen
 files/refs, resume publication, or close this proposal as fully qualified from
 local startup timings. No new hosted matrix, package, tag or Release is issued.
+
+## MolSysViewer form discovery on 2 January 2027
+
+The [MolSysViewer report](https://git.uibcdf.org/MolI/molsysmt/issues/833)
+identified a first lookup cost. In `9735a8e5e` the adapter resolves and
+caches only requested getters. Direct module access uses the same wrapper.
+The detector still confirms the candidate. The [fresh process control](../../tests/basic/test_get_form.py)
+checks a View, IframeMarkup, delayed getters, a loaded ligand, direct
+field access and conversion. The existing collection refusal remains.
+
+The development comparison used three fresh Python 3.14 processes per
+case and revision with MolSysViewer 79ec5345. Start with an empty View.
+For the loaded case, load 181L BinaryCIF with `group_name == "BNZ"`
+and call `view.addons.molsysmt.basic.get(n_atoms=True)` twice. Time two
+calls to `msm.get_form(view)` followed by `msm.get(view, n_atoms=True)`.
+The full interval starts at the first lookup and ends at the first
+molecular query through MolSysMT. These are local timings in milliseconds.
+
+| Case | First lookup, before | First lookup, after | Full interval, before | Full interval, after |
+| --- | --- | --- | --- | --- |
+| Empty | 358.26, 367.19, 367.59 | 94.48, 89.60, 97.40 | 362.64, 371.94, 373.12 | 291.14, 275.56, 299.95 |
+| Loaded | 104.56, 94.96, 90.14 | 3.51, 3.32, 3.86 | 106.21, 96.38, 91.45 | 5.99, 5.19, 6.06 |
+
+Part of the empty-view cost moved to the first getter. The measurements
+exclude view construction and the initial add-on calls. They do not
+qualify a release pair. The focused runs passed 350 cases with four
+PyTraj skips, 145 bridge cases and 294 graphics, chemistry, CIF and
+hierarchy cases. The selections overlap. The delivery check passed all
+99 adapters. Recheck the complete interval after changing adapter
+imports or native getter construction.

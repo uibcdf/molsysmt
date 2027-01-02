@@ -32,6 +32,23 @@ to regressions. Keep the scientific scope, documentation review and
 installed qualification distinct. The maintainer paused editorial work again on 31 December. Final producer agreement remains paused
 under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
+## Provider imports and native alternatives on 2 January 2027
+
+1. Trace the first 181L read in an isolated interpreter.
+2. Identify the provider import that changes the search order.
+3. Preserve import precedence at the CIF, BinaryCIF and CCD boundaries.
+4. Compare the two 181L readers and verify chemistry and capture.
+5. Check GRO, PDB and HDF5 direct topology exports against the MolSys route.
+6. Preserve missing serials and chain IDs without changing literal labels.
+7. Profile the first MolSysViewer form lookup and first scientific query.
+8. Defer getter preparation and share the three adapter implementations.
+9. Verify detector identity, empty and loaded views, discovery and conversion.
+10. Repeat the measurements, run the targeted controls and record the limits.
+
+See [CIF import precedence](native_cif_and_binarycif.md#provider-import-precedence),
+[reader equivalence](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#native-bridges-for-mdtraj-readers)
+and [MolSysViewer discovery](first_conversion_triggers_full_form_registry_loading.md#molsysviewer-form-discovery-on-2-january-2027).
+
 ## Reader conversion integrity on 2 January 2027
 
 The [reader review](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-reader-projections-on-2-january-2027)

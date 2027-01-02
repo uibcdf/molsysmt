@@ -526,3 +526,23 @@ conversion record still reports the same connectivity scope. The tests
 reopen nested operations, verify output suppression and check failures.
 Recheck the result and evidence if group membership or the classifier
 changes. This comparison leaves the default reader unchanged.
+
+## Provider import precedence
+
+On 2 January 2027 an isolated Python process reproduced a change to
+`sys.path` while opening 181L with the ordinary reader. Importing
+`mmcif.io.BinaryCifReader` alone reproduced it. In mmcif 1.1.1 the
+compiled adapter fallback prepends the installation directory when its
+core import fails. The explicit Rust projection did not change the path.
+
+In `cae49d956`, the shared import boundary removes only that exact
+single extra prefix, leaving other changes alone. This also covers the
+text reader, CCD, PDBx container and prediction candidate paths. The
+[isolated regression](../../tests/native/test_bcif_file_handler.py)
+checks both readers on 1,441 atoms. The source run includes the
+inventory, alternate-site, model and CCD controls. The conversion owner
+retains the same provider, selected axes and Recorda evidence, including
+the nested call, output filtering and failed projection. Repeat after
+a provider update or change of import boundary. The guard covers the
+first import by MolSysMT. Earlier imports by other clients can already
+have changed the process search order.
