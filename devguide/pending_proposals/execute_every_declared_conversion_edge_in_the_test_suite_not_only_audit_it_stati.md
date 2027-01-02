@@ -2579,3 +2579,38 @@ does not create an independent Recorda operation. The conversion tests
 verify the selected axes, omitted forces, velocity coverage, nested
 GRO calls and failed reads. Review this boundary again if a getter
 starts inferring chemistry or the adapter changes field interpretation.
+
+## PDB and GRO provider inventories
+
+The rhodopsin readers reported 5,547 atoms and 349 groups. A selected
+group query for atom counts raised `NotWithThisFormError` on both
+readers and a query for atom names returned None. Their MDTraj
+topologies supplied the selected rows. In `240f04946`, both readers
+delegate atom labels, group labels, memberships and counts to the
+existing MDTraj topology. PDB also supplies chain IDs and positions,
+provider bond positions and pairs, and counts. These are the provider's
+edges. Their availability does not establish deposited bond evidence.
+
+The [PDB control](../../tests/form/mdtraj_PDBTrajectoryFile/test_axes.py)
+checks repeated atoms and structures together, a nonadjacent bond,
+inventory snapshot independence and refusal of a topology with the
+wrong width. The [GRO control](../../tests/form/file_gro/test_provider_selection_contract.py)
+checks two groups, repeated membership, empty selections, the intact
+cursor and refusal of edits. The GRO native conversion still supplies
+the structural domain. Inventory access uses the resident topology
+without changing that conversion.
+
+The underlying conversion tests reopen the original PDB atom map and
+the GRO selection, omissions and failure evidence. The getters and
+inventory cursors only deliver stored rows. Recheck this boundary if
+the provider starts reconstructing the graph or changing the reference
+inventory. The 20 additional declarations have limited hierarchy.
+The [consolidated counts](../conversion_execution.md#comparing-conversion-and-access-coverage)
+describe coverage by field, including unsupported parent levels.
+
+The final pytest-receptor run passed 441 tests and skipped four PyTraj
+cases. It covered the linked reader controls, GRO bridge, coordinate
+indices, MDTraj inventories and stream readers, HDF5 iteration,
+inventory without a graph, form recognition, the MDTraj references
+and both structural getter doctests. The audit passed all 99 forms
+with zero unreachable declarations.

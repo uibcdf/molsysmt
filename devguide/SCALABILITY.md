@@ -147,7 +147,11 @@ short reads and reader lifetime.
 
 The PDB reader gathers the requested positions from resident models.
 The AMBER restart reader repeats its single structure on request.
-The MDTraj GRO reader can scan the source for each field and chunk.
+PDB and GRO inventory iterators snapshot the selected provider rows at
+construction. PDB also supports chain and bond rows. Inventory access
+does not advance the GRO stream. Use a separate structural iterator.
+The MDTraj GRO reader scans the source once per coordinate block and
+can also scan titles during metadata checks.
 It retains selected rows, checks time coverage over the entire file
 and closes the private cursor after each query. This bounds retained
 coordinate arrays by the selection and chunk sizes. It can still cost

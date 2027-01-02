@@ -456,3 +456,42 @@ output suppression and failed projections. No separate name lookup
 operation is required. Repeat the comparison after changes to the
 precedence rules or the native projection. The default reader remains
 unchanged.
+
+### Bond assembly and normalization
+
+On 1 January, the 4V4Z profile on the installed extension showed
+151,844 calls to the accumulator, with 0.717 s cumulative time in
+`add`, 0.282 s constructing the table and 0.483 s across two calls
+to native normalization. The component rebuild includes the second
+normalization. These are instrumented timings.
+
+In `c8d939acc`, mapped template edges enter the accumulator directly.
+The ordered pair is stored once as the key and the pair owns its
+metadata. Alternate-site remapping still merges colliding records.
+The native validator checks strict lexicographic order and orientation
+before omitting sorting and the Python set of unordered pairs. It still
+validates endpoints, evidence, directional roles and stereo references.
+Reversed inputs use the general route. The [storage test](../../tests/native/test_chemical_state_storage.py)
+compares both routes and rejects duplicates before publishing a change.
+
+The [same wheel experiment](#name-resolution-in-the-inventory) compared
+the two name-resolution modules from `e05dac3b3` against those modules
+plus the revised bond accumulator, MolSys converter and native chemical
+state module. Both workers used the same installed extension. All twelve
+inventory digests matched the preceding table.
+
+| Source | Baseline warm calls (ms) | Revised warm calls (ms) |
+| --- | --- | --- |
+| 1L2Y | 274.71, 256.08, 244.11 | 233.27, 297.21, 267.35 |
+| 4V4Z | 3001.42, 2806.95, 2850.29 | 2540.03, 2485.17, 2803.94 |
+
+The 4V4Z median fell by 10.9 percent. The small source showed no
+consistent improvement. This is a local comparison on unchanged Rust
+code. The 356 focused tests cover [template reuse and conflicts](../../tests/form/mmcif_PdbxContainers_DataContainer/test_chemical_state_fidelity.py),
+alternate sites, declared links, TPO, repeated models, inventory and
+native storage. The existing conversion record retains connectivity
+counts, inference policy and completeness. The inventory tests reopen
+nested Recorda operations, verify suppressed outputs and check failed
+model projection. Repeat after a change to merge rules, ordering or
+native chemistry. Profile the component labels separately before
+changing reconstruction.

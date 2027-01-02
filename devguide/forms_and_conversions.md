@@ -1483,7 +1483,11 @@ topology and its coordinates in MolSys. It retains each atom once in source
 order. Direct conversion to Structures retains the requested positions in
 query order, including repeats. The PDB, GRO and AMBER restart readers
 support [structure blocks](SCALABILITY.md#mdtraj-pdb-gro-and-amber-restart-iteration).
-PDB and GRO expose the group count on their provider topology. DCD and
+PDB and GRO expose atom labels and group membership on their provider
+topology. The PDB reader additionally exposes chain positions, IDs and
+provider bond pairs. A repeated query returns repeated positions. The
+GRO inventory remains available on the reader when a native conversion
+only supplies Structures. DCD and
 XTC coordinate queries with an empty
 atom list retain the selected structure count and available per-structure
 series. The XTC and DCD adapters opt in to a selected system query through

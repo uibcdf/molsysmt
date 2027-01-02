@@ -2,6 +2,21 @@
 
 ## Resume from here
 
+### Bond assembly and resident inventories on 1 January 2027
+
+The [ten milestones](pending_proposals/release_1_0_execution_plan.md#connectivity-and-provider-inventory-on-1-january-2027)
+cover the [CIF and native bond path](pending_proposals/native_cif_and_binarycif.md#bond-assembly-and-normalization)
+and the [MDTraj PDB and GRO readers](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-and-gro-provider-inventories).
+The 4V4Z median went from 2850.29 to 2540.03 ms on the same installed
+extension. All twelve inventory digests matched. The 356 targeted
+chemistry and CIF cases passed. The reader and reference run passed 441
+cases with four PyTraj skips. The 99 adapters passed the delivery audit.
+There are now 4,101 declarations, including 273 with partial levels,
+and 60 inventory iterator candidates. Next, measure component label
+construction in #771. For #29, check provider labels against the
+corresponding conversion on selected source rows. The editorial review
+and joint qualification remain paused.
+
 ### Inventory and trajectory checks on 1 January 2027
 
 The [ten engineering milestones](pending_proposals/release_1_0_execution_plan.md#inventory-and-trajectory-checks-on-1-january-2027)

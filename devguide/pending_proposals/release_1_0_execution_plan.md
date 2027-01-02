@@ -32,6 +32,24 @@ to regressions. Keep the scientific scope, documentation review and
 installed qualification distinct. The maintainer paused editorial work again on 31 December. Final producer agreement remains paused
 under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
+## Connectivity and provider inventory on 1 January 2027
+
+The [CIF bond profile](native_cif_and_binarycif.md#bond-assembly-and-normalization)
+and [MDTraj checks](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-and-gro-provider-inventories)
+cover ten milestones.
+
+1. Measure bond accumulation, table creation and native normalization separately.
+2. Map deposited template endpoints once and retain partial coverage.
+3. Store metadata independently for each unordered pair and preserve remapping.
+4. Prove canonical order before skipping duplicate checks and sorting.
+5. Compare ordered and reversed stereo references, directional roles and conflicts.
+6. Check complete inventory digests and reopen the conversion evidence.
+7. Reproduce missing group queries on the two resident MDTraj readers.
+8. Expose atom and group labels and their selected source memberships.
+9. Check PDB chain and bond rows against the provider topology and model axis.
+10. Verify inventory snapshots, cursor ownership, read-only behavior and the
+    updated field declarations against the user references.
+
 ## Inventory and trajectory checks on 1 January 2027
 
 The [CIF comparison](native_cif_and_binarycif.md#name-resolution-in-the-inventory)

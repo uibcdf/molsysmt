@@ -56,6 +56,13 @@ covers storage access and the existing conversion receipts. Revisit both
 if the provider, source label precedence, field coverage or storage
 interpretation changes.
 
+The [CIF bond review](pending_proposals/native_cif_and_binarycif.md#bond-assembly-and-normalization)
+checks the existing connectivity report after normalization. The
+[MDTraj inventory review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-and-gro-provider-inventories)
+checks direct delivery of provider fields and the existing conversion
+receipts. Repeat the checks if the provider graph, label mapping,
+normalization or selected conversion axes change.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |

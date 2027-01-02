@@ -68,6 +68,16 @@ returns the same object. Both references share a cursor and closing either
 closes the reader. Open the path again for an independent cursor. MDTraj
 XTC, PDB and AMBER restart readers follow the same ownership rule.
 
+For an open MDTraj PDB or GRO reader, inspect the first two groups before
+choosing atoms to copy. Each row gives the original position of every atom
+in that group. Inventory inspection preserves the caller's cursor.
+
+```python
+rows = msm.Iterator(reader, element="group", group_name=True, atom_index=True,
+                    chunk=2, output_type="dictionary")
+first_groups = next(rows)
+```
+
 For an open MDTraj PDB, GRO or AMBER restart reader, gather two
 occurrences of the first structure in separate blocks. The caller
 retains ownership of the original reader.

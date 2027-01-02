@@ -11,16 +11,18 @@ have independent execution and access tests. Out of 228 external
 nonidentity directions, 171 have a native alternative. For 164 the
 direct route and both native legs have assigned cases.
 
-After the [trajectory position checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#trajectory-positions-on-1-january-2027),
+After the [MDTraj reader inventory checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-and-gro-provider-inventories),
 `python -B devtools/scripts/audit_form_attributes.py --consolidation`
-counts 4,081 read declarations on 99 forms. Of these, 2,412 are direct,
+counts 4,101 read declarations on 99 forms. Of these, 2,432 are direct,
 181 derived and 1,488 through conversion alone. None is unreachable.
-There are 253 partial field declarations and 45 unadvertised getter
+There are 273 partial field declarations and 45 unadvertised getter
 candidates. The six new atom-position declarations are partial because
 these sources supply no parent inventory. The three new structure-position
 declarations cover their entire catalogued scope.
-There are 543 setter candidates and 58 inventory and 64 structure
-iterator candidates. The two added inventory routes cover a
+The twenty new partial declarations cover reader-level fields with
+limited hierarchy. There are 543 setter candidates and 60 inventory and 64 structure
+iterator candidates. The new PDB and GRO routes join the two
+inventory routes for a
 [borrowed MDTraj HDF5 reader and its file path](../tests/form/mdtraj_HDF5TrajectoryFile/test_iterator_contract.py).
 These counts describe available paths. A numerical
 or identity check still needs an independent reference.
