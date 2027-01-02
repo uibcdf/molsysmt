@@ -176,21 +176,33 @@ def test_gro_native_separates_consecutive_different_groups_with_same_label(tmp_p
 
 def test_bundled_rhodopsin_gro_uses_native_connectivity():
     pytest.importorskip("mdtraj")
-    topology = msm.convert(
-        msm.systems["rhodopsin"]["md_1u19.gro"],
-        to_form="mdtraj.Topology",
-    )
+    from molsysmt.element.group.small_molecule import get_group_db
+
+    path = msm.systems["rhodopsin"]["md_1u19.gro"]
+    native = msm.convert(path, to_form="molsysmt.MolSys")
+    topology = msm.convert(path, to_form="mdtraj.Topology")
     assert topology.n_atoms == 5547
     assert topology.n_residues == 349
-    # No source convention is declared for this mixed-label input. The 31
-    # candidate edges reaching ambiguous ASH/GLH groups are intentionally absent.
-    # Curated YPL/LRT groups retain their exact-name reference connectivity.
-    assert topology.n_bonds == 5601
-    ambiguous_atoms = {
-        atom.index for atom in topology.atoms if atom.residue.name in {"ASH", "GLH"}
+    pairs = bond_pairs(topology)
+    assert len(pairs) == topology.n_bonds == 5476
+    assert pairs == {
+        tuple(pair) for pair in msm.get(native, element="bond", bonded_atom_pairs=True)
     }
-    assert not any(ambiguous_atoms.intersection(pair) for pair in bond_pairs(topology))
-    assert any(
-        bond.atom1.residue.name == "YPL" and bond.atom2.residue.name == "YPL"
-        for bond in topology.bonds
+    # ASH and GLH lack a declared convention. The two YPL groups and LRT
+    # have peptide-like atom names but no matching small-molecule template.
+    groups = native.topology.groups
+    excluded = groups[groups.group_name.isin({"ASH", "GLH", "YPL", "LRT"})]
+    assert excluded.group_name.tolist() == ["ASH", "GLH", "LRT", "YPL", "YPL"]
+    assert (
+        excluded.group_type.tolist() == ["unknown", "unknown"] + ["small molecule"] * 3
     )
+    connected = {atom for pair in pairs for atom in pair}
+    for index, group in excluded.iterrows():
+        atoms = native.topology.atoms[native.topology.atoms.group_index == index]
+        assert connected.isdisjoint(atoms.index)
+        if group.group_type == "small molecule":
+            names = set(atoms.atom_name)
+            assert all(
+                not names.issubset(entry["atoms"])
+                for entry in get_group_db(group.group_name)["topology"]
+            )
