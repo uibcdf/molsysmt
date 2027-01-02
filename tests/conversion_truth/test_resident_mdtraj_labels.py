@@ -10,6 +10,74 @@ md = pytest.importorskip("mdtraj")
 pytest.importorskip("openmm")
 
 
+@pytest.mark.parametrize("kind", ["gro", "pdb", "h5"])
+def test_reader_and_native_bridge_preserve_selected_labels_and_graph(kind, tmp_path):
+    from tests.conversion_truth.test_declared_gro_edges import GRO_TEXT
+
+    gro = tmp_path / "water.gro"
+    gro.write_text(GRO_TEXT)
+    reader, path, selection = {
+        "gro": (md.formats.GroTrajectoryFile, gro, [2, 0, 2]),
+        "pdb": (
+            md.formats.PDBTrajectoryFile,
+            msm.systems["rhodopsin"]["md_1u19.pdb"],
+            [5, 0, 5, 4],
+        ),
+        "h5": (
+            md.formats.HDF5TrajectoryFile,
+            msm.systems["pentalanine"]["traj_pentalanine.h5"],
+            [3, 1, 3, 2],
+        ),
+    }[kind]
+    retained = sorted(set(selection))
+    with reader(str(path)) as source:
+        original = source.topology
+        direct = msm.convert(source, to_form="mdtraj.Topology", selection=selection)
+        native = msm.convert(
+            source,
+            to_form="molsysmt.MolSys",
+            selection=selection,
+            structure_indices=[0],
+        )
+        via = msm.convert(native, to_form="mdtraj.Topology")
+        labels = dict(
+            atom_id=True, atom_name=True, group_id=True, group_name=True, chain_id=True
+        )
+        expected = msm.get(
+            original,
+            element="atom",
+            selection=retained,
+            output_type="dictionary",
+            **labels,
+        )
+        local = {atom: index for index, atom in enumerate(retained)}
+        edges = sorted(
+            (local[b.atom1.index], local[b.atom2.index], b.order, b.type)
+            for b in original.bonds
+            if b.atom1.index in local and b.atom2.index in local
+        )
+        for result in (direct, via):
+            assert (
+                msm.get(result, element="atom", output_type="dictionary", **labels)
+                == expected
+            )
+            assert (
+                sorted(
+                    (b.atom1.index, b.atom2.index, b.order, b.type)
+                    for b in result.bonds
+                )
+                == edges
+            )
+            assert all(
+                (a.serial is None) == (original.atom(i).serial is None)
+                for a, i in zip(result.atoms, retained, strict=True)
+            )
+            assert (
+                result.chain(0).chain_id
+                == original.atom(retained[0]).residue.chain.chain_id
+            )
+
+
 @pytest.mark.parametrize("source_kind", ["pdb", "modeller"])
 @pytest.mark.parametrize("rows", [[], [0, 0]])
 def test_selected_cells_and_identity_are_independent_of_atom_order(

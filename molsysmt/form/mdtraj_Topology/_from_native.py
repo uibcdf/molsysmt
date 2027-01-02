@@ -98,7 +98,7 @@ def export_native(
             atom.atom_name,
             elem,
             residues_for_atoms[atom.Index],
-            atom.atom_id,
+            atom.atom_id if pd.notna(atom.atom_id) else None,
             formal_charge=formal_charge,
         )
         list_new_atoms.append(tmp_atom)

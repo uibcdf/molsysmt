@@ -29,7 +29,7 @@ def target_residues_for_atoms(source, target):
             group_chains[group] = chain
 
     target_chains = [
-        target.add_chain(chain_id=str(row.chain_id))
+        target.add_chain(chain_id=str(row.chain_id) if pd.notna(row.chain_id) else None)
         for row in source.chains.itertuples(index=False)
     ]
     fallback_chain = None

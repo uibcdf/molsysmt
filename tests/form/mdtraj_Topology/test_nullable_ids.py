@@ -16,7 +16,12 @@ def test_missing_serial_and_chain_id_are_never_stringified():
         "atom_id": ["9", None, "0", None],
         "chain_id": ["A", None, "None", None],
     }
-    for item in (top, msm.convert(top, to_form="molsysmt.MolSys")):
+    native = msm.convert(top, to_form="molsysmt.MolSys")
+    reopened = msm.convert(native, to_form="mdtraj.Topology")
+    assert reopened.atom(0).serial is None
+    assert reopened.chain(0).chain_id is None
+    assert reopened.chain(1).chain_id == "None"
+    for item in (top, native, reopened):
         args = dict(element="atom", selection=[2, 0, 1, 0])
         for key, expected in questions.items():
             assert msm.get(item, **args, **{key: True}) == expected
