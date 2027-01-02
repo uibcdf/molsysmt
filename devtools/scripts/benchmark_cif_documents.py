@@ -10,6 +10,9 @@ bond inference disabled. It compares decoded data, not unrelated extensions
 or the chemical correctness of the deposited parameters.
 Timings include file I/O with an uncontrolled OS cache. Hashing is outside
 the timed intervals.
+With --compare-projections, run a third worker using the same native file
+decoder and Python atom-site projection. Require both Rust functions in
+the installed extension before comparing the two projection engines.
 """
 
 import argparse
@@ -31,6 +34,8 @@ from devtools.scripts.benchmark_native_copy import _rss
 from molsysmt import _rust
 from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
 from molsysmt.native.cif_file_handler import CifFileHandler
+
+_SITE_FUNCTIONS = ("_cif_model_axis", "_cif_site_observations")
 
 
 def _digest(result, stage):
@@ -201,6 +206,15 @@ def _measure(path, stage, reader, repeats):
     )
 
 
+def _prepare_projection_worker(reader):
+    """Disable only the two site functions in the disposable Python worker."""
+    if not all(callable(getattr(_rust, name, None)) for name in _SITE_FUNCTIONS):
+        raise ValueError("The installed extension lacks the Rust atom-site projection.")
+    if reader == "native_python":
+        for name in _SITE_FUNCTIONS:
+            delattr(_rust, name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -209,13 +223,26 @@ def main():
     )
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument(
-        "--worker", choices=("reference", "native"), help=argparse.SUPPRESS
+        "--compare-projections",
+        action="store_true",
+        help="Compare Rust and Python site projection on the same native transport.",
+    )
+    parser.add_argument(
+        "--worker",
+        choices=("reference", "native", "native_python"),
+        help=argparse.SUPPRESS,
     )
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("at least one repeat is required")
+    if args.compare_projections and args.stage == "tables":
+        parser.error("Atom-site projections require the structures or inventory stage.")
+    if args.worker == "native_python" and not args.compare_projections:
+        parser.error("The Python projection worker requires --compare-projections.")
     path = args.source.resolve(strict=True)
     if args.worker:
+        if args.compare_projections and args.worker != "reference":
+            _prepare_projection_worker(args.worker)
         print(json.dumps(_measure(path, args.stage, args.worker, args.repeats)))
         return
     report = dict(
@@ -224,7 +251,11 @@ def main():
         python=platform.python_version(),
         mmcif=version("mmcif"),
     )
-    for reader in ("reference", "native"):
+    readers = ["reference", "native"]
+    if args.compare_projections:
+        _prepare_projection_worker("native")
+        readers.append("native_python")
+    for reader in readers:
         command = [
             sys.executable,
             "-B",
@@ -238,10 +269,12 @@ def main():
             "--repeats",
             str(args.repeats),
         ]
+        if args.compare_projections:
+            command.append("--compare-projections")
         report[reader] = json.loads(subprocess.check_output(command, text=True))
-    for key in ("digest", "source_sha256", "extension_sha256", "profile"):
-        if report["reference"][key] != report["native"][key]:
-            raise ValueError(f"{path.name} {args.stage} differs in {key}.")
+        for key in ("digest", "source_sha256", "extension_sha256", "profile"):
+            if report["reference"][key] != report[reader][key]:
+                raise ValueError(f"{path.name} {args.stage} {reader} differs in {key}.")
     print(json.dumps(report, indent=2))
 
 

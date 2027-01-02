@@ -1,11 +1,26 @@
 """Guard the data that must agree before comparing CIF timings."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 import molsysmt as msm
+from devtools.scripts import benchmark_cif_documents as benchmark
 from devtools.scripts.benchmark_cif_documents import _digest, verify_round_trip
 from molsysmt.native.bcif_file_handler import BinaryCifFileHandler
+
+
+def test_projection_comparison_fails_closed_without_both_rust_functions(monkeypatch):
+    module = SimpleNamespace(_cif_model_axis=lambda: None, _parse_bcif=lambda: None)
+    monkeypatch.setattr(benchmark, "_rust", module)
+    with pytest.raises(ValueError, match="lacks the Rust atom-site projection"):
+        benchmark._prepare_projection_worker("native")
+    module._cif_site_observations = lambda: None
+    benchmark._prepare_projection_worker("native")
+    assert callable(module._cif_model_axis) and callable(module._cif_site_observations)
+    benchmark._prepare_projection_worker("native_python")
+    assert set(vars(module)) == {"_parse_bcif"}
 
 
 def test_matching_primary_coordinates_cannot_hide_alternate_or_assembly_loss():

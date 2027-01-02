@@ -334,3 +334,48 @@ python -B -m pytest -p pytest_receptor.plugin --receptor=llm -q \
 Repeat when the observation parser, provider, model axis, alternate-site
 policy or capture bridge changes. The installed build and the remaining
 hierarchy and chemistry projections still need their own checks.
+
+### Installed projection comparison
+
+Use the [benchmark](../../devtools/scripts/benchmark_cif_documents.py)
+from a clean directory with the installed package first on the import
+path. Verify the loaded extension and its digest before timing. The
+option below requires both Rust projection functions. Each stage uses
+three independent workers. `reference` reads through py-mmcif, `native`
+uses explicit block zero and `native_python` removes only the two
+projection functions in its own process. The three results must agree
+on data, input, extension and build profile.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=1
+for entry in 1l2y 4v4z
+do
+    for stage in structures inventory
+    do
+        python -B -m devtools.scripts.benchmark_cif_documents \
+          "molsysmt/data/bcif_gz/$entry.bcif.gz" --stage "$stage" \
+          --repeats 2 --compare-projections
+    done
+done
+```
+
+For an installed wheel, keep only the benchmark tooling and fixture
+paths in the working directory. The checkout package can otherwise
+shadow the installation. Compare all three digests before considering
+timing. The 1L2Y control on the December extension
+`2f910d7d5a0fd1db066c0485a58c9fb8e27285fbc730daed209597ebf2d1e86a`
+gave matching Structures digests with medians of 363.3 ms for
+py-mmcif and 115.4 ms for explicit block zero using Python projection.
+That extension lacks both new symbols. This is a two-worker baseline.
+
+The same editable build passed four benchmark checks and 959 focused
+tests with 25 warnings about heterogeneous models and one legacy H5MSM
+warning. Repeat the selection with the installed extension.
+
+```bash
+python -B -m pytest -p pytest_receptor.plugin --receptor=llm -q -m 'not network' \
+  tests/form/file_cif tests/form/file_cif_gz tests/form/file_bcif tests/form/file_bcif_gz \
+  tests/native/test_cif_file_handler.py tests/native/test_bcif_file_handler.py \
+  tests/conversion_truth/test_native_cif_assemblies.py tests/conversion_truth/test_native_cif_export.py \
+  tests/basic/test_recorda_call_provenance.py devtools/tests/test_benchmark_cif_documents.py
+```
