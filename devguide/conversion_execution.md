@@ -5,11 +5,14 @@ conversion fidelity and scientific accuracy are distinct claims.
 
 ## Comparing conversion and access coverage
 
-The 31 December `resident-files-v55` inventory assigns 588 of 606
-directions. The four new [native file exports](forms_and_conversions.md#native-cif-coordinate-export)
-have independent execution and access tests. Out of 228 external
-nonidentity directions, 171 have a native alternative. For 164 the
-direct route and both native legs have assigned cases.
+On 2 January the `resident-files-v55` inventory assigns 589 of 607
+directions. The [MDTraj GRO reader](../tests/form/file_gro/test_provider_selection_contract.py)
+now exports its topology directly. Out of 229 external nonidentity
+directions, 172 have a native alternative. For 165 the direct route and
+both native legs have assigned cases. These counts reflect the declared
+graph. Check the actual retention of inventory on each leg before using
+an alternative. The GRO reader's native MolSys conversion only supplies
+the structural domain.
 
 After the [MDTraj reader inventory checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-and-gro-provider-inventories),
 `python -B devtools/scripts/audit_form_attributes.py --consolidation`

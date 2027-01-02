@@ -2782,6 +2782,12 @@ OpenMM GRO-to-MolSys conversion assembles topology and geometry before one
 native atom extraction, so selected coordinates follow native sorted source
 atom order. Structure ordering/repetitions retain matching periodic boxes.
 
+An open MDTraj GRO reader can export an independent `mdtraj.Topology`.
+The selected inventory retains each atom once in source order. The
+provider graph retains edges with both endpoints selected. The caller's
+reader stays at its original position. For coordinates including repeated
+atoms use the separate Structures conversion.
+
 MDTraj GRO attribute queries leave the caller's stream untouched. A time
 series requires a time in every title. Repeated atom positions gather
 from one read of the distinct positions. Conversion to Structures gathers

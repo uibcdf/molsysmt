@@ -2614,3 +2614,29 @@ indices, MDTraj inventories and stream readers, HDF5 iteration,
 inventory without a graph, form recognition, the MDTraj references
 and both structural getter doctests. The audit passed all 99 forms
 with zero unreachable declarations.
+
+## Selected reader conversions on 2 January 2027
+
+For rhodopsin, the selection [150, 0, 5, 366, 5, 4, 1000] retains six
+distinct atoms in four groups. The PDB reader agrees with its MDTraj
+topology and native MolSys for atom and group labels and chain IDs.
+The GRO reader supplies the same atom and group labels as its provider
+topology. Its native MolSys route carries seven coordinate occurrences
+and no inventory. In `bdbedbd83` the reader also exports a separate
+`mdtraj.Topology` using the existing provider extractor.
+
+The [GRO test](../../tests/form/file_gro/test_provider_selection_contract.py)
+checks the public and direct routes on literal records. It selects
+[2, 0, 2], checks serials 17 and 45 in source order, and verifies the
+induced graph, empty selection, independent ownership and caller cursor.
+The [PDB test](../../tests/form/mdtraj_PDBTrajectoryFile/test_axes.py)
+checks the same correspondence against a nonadjacent bond. The GRO
+receipt records two source bonds and one retained bond. The test
+reopens the nested operation, exercises output suppression and verifies
+a failed conversion after a topology width mismatch.
+
+The 155 focused tests passed with pytest-receptor, including the direct
+GRO edges, the new doctest and the conversion audits. The static
+inventory assigns 589 of 607 directions. Recheck the source map and
+the graph if the provider changes. The existence of a native path
+through MolSys does not guarantee retention of the GRO inventory.

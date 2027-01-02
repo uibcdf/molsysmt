@@ -2,6 +2,17 @@
 
 ## Resume from here
 
+### Component labels and selected inventories on 2 January 2027
+
+The [component profile](pending_proposals/native_cif_and_binarycif.md#component-labels-on-2-january-2027)
+retained the twelve inventory digests and reduced the 4V4Z median from
+2745.04 to 2409.18 ms. The [reader comparison](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-reader-conversions-on-2-january-2027)
+verified PDB labels and added direct GRO topology export. The 385
+chemistry and CIF cases and the 155 reader and conversion cases passed.
+The graph assigns 589 of 607 directions. Review domain preservation
+on the native alternatives, starting with GRO. The editorial review
+and joint qualification remain paused.
+
 ### Bond assembly and resident inventories on 1 January 2027
 
 The [ten milestones](pending_proposals/release_1_0_execution_plan.md#connectivity-and-provider-inventory-on-1-january-2027)

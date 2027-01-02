@@ -78,6 +78,19 @@ rows = msm.Iterator(reader, element="group", group_name=True, atom_index=True,
 first_groups = next(rows)
 ```
 
+For an MDTraj GRO reader, copy its provider topology independently of
+coordinates. A repeated atom selection produces one row per retained
+atom in source order. The selected provider graph retains only bonds
+with both endpoints in the selection.
+
+```python
+topology = msm.convert(reader, to_form="mdtraj.Topology", selection=[2, 0, 2])
+assert topology.n_atoms == 2
+assert msm.get(topology, element="atom", atom_name=True) == msm.get(
+    reader, element="atom", selection=[0, 2], atom_name=True
+)
+```
+
 For an open MDTraj PDB, GRO or AMBER restart reader, gather two
 occurrences of the first structure in separate blocks. The caller
 retains ownership of the original reader.

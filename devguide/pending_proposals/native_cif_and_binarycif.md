@@ -495,3 +495,34 @@ nested Recorda operations, verify suppressed outputs and check failed
 model projection. Repeat after a change to merge rules, ordering or
 native chemistry. Profile the component labels separately before
 changing reconstruction.
+
+## Component labels on 2 January 2027
+
+The profile of 4V4Z found 10,794 groups and 10,794 components. Type and
+name inference scanned the group axis for each component. In `35d99133d`,
+the rebuild gathers group positions once in inventory order. Both
+inferences use these rows. The existing first assigned component per
+group rule still applies. A component with no represented group keeps
+missing labels. The [native test](../../tests/native/test_chemical_state_edits.py)
+checks interleaved groups, repeated and reversed peptide sequences,
+water, ions, lipids and rebuilding names independently of types.
+
+The [installed wheel comparison](#name-resolution-in-the-inventory)
+used the CIF and chemistry modules from `40181ef12` on both sides,
+replacing only `_chemical_components.py` and `_chemical_edits.py` in
+the revised worker. The 4V4Z instrumented run went from 404 and 145 ms
+for type and name inference to 129 and 25 ms, plus 8 ms for the shared
+grouping. All twelve inventory digests matched the earlier table.
+
+| Source | Baseline warm calls (ms) | Revised warm calls (ms) |
+| --- | --- | --- |
+| 1L2Y | 366.83, 289.63, 264.21 | 248.10, 244.04, 244.44 |
+| 4V4Z | 2877.38, 2745.04, 2735.73 | 2725.99, 2409.18, 2321.96 |
+
+The 4V4Z median decreased by 12.2 percent in this local comparison.
+The 385 focused cases passed, including chemical editing, hierarchy,
+CIF inventory, biological assemblies and repeated models. The existing
+conversion record still reports the same connectivity scope. The tests
+reopen nested operations, verify output suppression and check failures.
+Recheck the result and evidence if group membership or the classifier
+changes. This comparison leaves the default reader unchanged.

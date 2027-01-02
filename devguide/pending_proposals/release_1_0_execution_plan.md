@@ -32,6 +32,16 @@ to regressions. Keep the scientific scope, documentation review and
 installed qualification distinct. The maintainer paused editorial work again on 31 December. Final producer agreement remains paused
 under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
+## Component labels and selected inventories on 2 January 2027
+
+The [component profile](native_cif_and_binarycif.md#component-labels-on-2-january-2027)
+checks group order, incomplete memberships and repeated peptide sequences.
+The [reader comparison](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-reader-conversions-on-2-january-2027)
+checks the difference between repeated observations and a unique inventory.
+The next access review should verify native alternatives against their direct
+routes for the actual target domain. A graph path alone cannot establish that
+a topology survives an intermediate conversion.
+
 ## Connectivity and provider inventory on 1 January 2027
 
 The [CIF bond profile](native_cif_and_binarycif.md#bond-assembly-and-normalization)

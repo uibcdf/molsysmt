@@ -63,6 +63,11 @@ checks direct delivery of provider fields and the existing conversion
 receipts. Repeat the checks if the provider graph, label mapping,
 normalization or selected conversion axes change.
 
+The [component label review](pending_proposals/native_cif_and_binarycif.md#component-labels-on-2-january-2027)
+and [GRO topology review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-reader-conversions-on-2-january-2027)
+cover the existing conversion boundary. Repeat these checks after changes
+to component membership, reader topology ownership or graph retention.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |
@@ -441,7 +446,11 @@ controls bond inference. When inferring bonds with lipids present,
 The [GRO comparison](pending_proposals/gro_lipid_molecule_membership.md)
 checks both records against the same inventory.
 
-For the MDTraj GRO adapter, inspect `mdtraj_gro` on the conversion leg.
+For the MDTraj GRO adapter, inspect `mdtraj_gro` on the conversion leg
+for a structural projection. For the topology route, compare
+`mdtraj_inventory.source_atom_indices` with the requested positions.
+The `mdtraj_gro_topology` record gives provider and retained bond counts
+and confirms that the operation did not read coordinates.
 The provider reads an independent cursor, with time available only for
 a complete title series. The counts describe the output including repeated
 positions. This reader cannot deliver velocities or stored structure IDs.
