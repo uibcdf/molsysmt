@@ -190,6 +190,23 @@ def _convert_one_to_one(
             kwargs = options
             if destination != to_form:
                 conversion_arguments["output_filename"] = to_form
+        elif target == "openmm.Topology" and destination == "openmm.Modeller":
+            # Keep the complete source axis until the builder gathers the
+            # companion coordinates. Resolve queries on the MDTraj inventory.
+            kwargs = {}
+            if "atom_indices" in options:
+                kwargs["atom_indices"] = "all"
+            elif not is_all(selection):
+                options["atom_indices"] = select_for_conversion(
+                    molecular_system,
+                    from_form,
+                    "atom",
+                    selection,
+                    structure_indices,
+                    syntax,
+                    options,
+                )
+                selection = "all"
         else:
             # Leave writer options and the destination path for the final leg.
             accepts_all = any(
@@ -1533,6 +1550,13 @@ def convert(
       label that cannot be recovered from the native fields. For example,
       a Double label alone does not supply an integer order. Strict mode
       rejects these losses before conversion.
+    - From MDTraj to OpenMM, Topology keeps the selected inventory and
+      omits the trajectory. Modeller takes positions and the periodic cell
+      from the first selected structure. The report identifies omitted
+      times, extra structures and nonblank segment IDs. For a bare MDTraj
+      topology, supply coordinates on the full or retained atom axis in
+      source order. The direct OpenMM inventory preserves typed bonds
+      independently of their integer order.
     - Reports classify semantics only within their ``audited_scopes``. Inspect
       ``is_exhaustive`` before treating an ``equivalent`` outcome as a claim
       about the complete represented source state. Strict lossy conversions

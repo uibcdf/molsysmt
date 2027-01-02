@@ -419,7 +419,7 @@ def get_conversion_audit_scopes(source_form, target_form):
         scopes = ("chemical_state", "topology", "source_metadata")
         return scopes if source_form == "mdtraj.Topology" else (*scopes, "structures")
     if mdtraj_reader_projection(source_form, target_form):
-        return ("chemical_state", "topology", "structures")
+        return ("chemical_state", "topology", "structures", "source_metadata")
     if source_form == target_form:
         return ("representation",)
     return ("chemical_state",)
@@ -1512,7 +1512,7 @@ def _audit_trajectory_box(item, source_form, structure_indices):
     return []
 
 
-def _mdtraj_native_field_losses(topology, retained, target):
+def _mdtraj_inventory_losses(topology, retained, target):
     """Check provider labels independently of integer order and connectivity."""
     issues = []
     if any(
@@ -1522,6 +1522,8 @@ def _mdtraj_native_field_losses(topology, retained, target):
         for residue in topology.residues
     ):
         issues.append(_schema_limitation("segment_id", target, scope="source_metadata"))
+    if target in {"openmm.Topology", "openmm.Modeller"}:
+        return issues
     if target == "molsysmt.Topology" and any(
         getattr(atom, "formal_charge", None) is not None
         and (retained is None or atom.index in retained)
@@ -1564,7 +1566,7 @@ def _mdtraj_native_field_losses(topology, retained, target):
 
 
 def _audit_mdtraj_reader_projection(
-    item, source, target, atoms, rows, syntax, *, companion=None
+    item, source, target, atoms, rows, syntax, *, companion=None, coordinates=None
 ):
     """Check the provider domains omitted by inventory or structural projections."""
     from molsysmt._private.variables import is_all
@@ -1596,11 +1598,8 @@ def _audit_mdtraj_reader_projection(
                 for name in ("coordinates", "box", "time")
                 if adapter.has_attribute(item, name, skip_digestion=True)
             }
-    if topology is not None and target in {
-        "molsysmt.Structures",
-        "molsysmt.Topology",
-        "molsysmt.MolSys",
-    }:
+    has_atoms = is_all(atoms) or len(atoms) > 0
+    if topology is not None and target != "mdtraj.Topology":
         from molsysmt._private.conversion_route import select_for_conversion
 
         selected = atoms
@@ -1608,10 +1607,11 @@ def _audit_mdtraj_reader_projection(
             selected = select_for_conversion(
                 item, source, "atom", atoms, rows, syntax, {}
             )
-        if is_all(selected) or len(selected):
+        has_atoms = topology.n_atoms > 0 if is_all(selected) else len(selected) > 0
+        if has_atoms:
             retained = None if is_all(selected) else set(selected)
             if target != "molsysmt.Structures":
-                issues.extend(_mdtraj_native_field_losses(topology, retained, target))
+                issues.extend(_mdtraj_inventory_losses(topology, retained, target))
             else:
                 issues.append(_schema_limitation("topology", target, scope="topology"))
             if target == "molsysmt.Structures" and topology.n_bonds:
@@ -1620,7 +1620,29 @@ def _audit_mdtraj_reader_projection(
                     for bond in topology.bonds
                 ):
                     issues.append(_schema_limitation("bonded_atom_pairs", target))
-    if drops_series and (is_all(rows) or len(rows)):
+    if drops_series and not has_atoms:
+        fields.discard("coordinates")
+    if target == "openmm.Modeller":
+        if source == "mdtraj.Topology":
+            count = len(coordinates) if getattr(coordinates, "ndim", None) == 3 else 1
+            fields = {"coordinates"} if has_atoms else set()
+        else:
+            count = item.n_frames if is_all(rows) else len(rows)
+            if item.time is not None and count:
+                issues.append(_schema_limitation("time", target, scope="structures"))
+        if count > 1:
+            issues.extend(
+                ConversionIssue(
+                    attribute=name,
+                    kind="adapter_limitation",
+                    scope="structures",
+                    reason=f"Only the first selected structure supplies {name} to {target}.",
+                )
+                for name in sorted(fields & {"coordinates", "box"})
+            )
+    elif drops_series and (is_all(rows) or len(rows)):
+        if source == "mdtraj.Trajectory" and item.time is None:
+            fields.discard("time")
         issues.extend(
             _schema_limitation(field, target, scope="structures")
             for field in sorted(fields)
@@ -2623,6 +2645,29 @@ def build_conversion_report(
                 if not is_all(positions)
             ),
         )
+    if (
+        source_form == "mdtraj.Trajectory"
+        and target_form == "openmm.Modeller"
+        and (
+            source_item.n_frames == 0
+            if is_all(structure_indices)
+            else len(structure_indices) == 0
+        )
+    ):
+        return ConversionReport(
+            from_form=source_form,
+            to_form=target_form,
+            outcome="rejected",
+            audited_scopes=("structures",),
+            issues=(
+                ConversionIssue(
+                    attribute="coordinates",
+                    scope="structures",
+                    kind="missing_input",
+                    reason="Select at least one structure to construct openmm.Modeller.",
+                ),
+            ),
+        )
     if required := missing_conversion_inputs(
         source_form, target_form, converter_options or {}
     ):
@@ -2718,6 +2763,7 @@ def build_conversion_report(
                 atom_selection,
                 structure_indices,
                 syntax,
+                coordinates=(converter_options or {}).get("coordinates"),
             )
         )
     graph_scopes = ()

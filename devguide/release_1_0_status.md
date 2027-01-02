@@ -2,6 +2,15 @@
 
 ## Resume from here
 
+### MDTraj to OpenMM inventory and pose on 2 January 2027
+
+The [direct bridge review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-to-openmm-pose-and-inventory)
+verified the selected pose and inventory, strict preflight and Recorda.
+The expanded run passed 456 checks. The four resident forms have no
+unreachable read declarations. Continue #29 with other providers and
+their native alternatives. The shared editable needs a metadata refresh
+before qualification. Editorial review and release pairing remain paused.
+
 ### Selected MDTraj provider fields on 2 January 2027
 
 The [projection review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#selected-mdtraj-provider-fields)

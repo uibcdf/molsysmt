@@ -86,6 +86,13 @@ retain the existing conversion boundary. The lazy View getters only
 read an existing snapshot. Revisit this exclusion if they start making
 scientific choices or reconstructing data.
 
+The [MDTraj pose review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-to-openmm-pose-and-inventory)
+verified the selected inventory, first source structure, omitted
+occurrences, box transfer and time loss on the conversion leg.
+`mdtraj_reader_preflight` records the reported losses. Strict rejection
+records the same fields before construction. Revisit this boundary if
+the pose policy, selected cell or provider topology conversion changes.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |

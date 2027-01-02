@@ -2781,6 +2781,15 @@ OpenMM GRO-to-MolSys conversion assembles topology and geometry before one
 native atom extraction, so selected coordinates follow native sorted source
 atom order. Structure ordering/repetitions retain matching periodic boxes.
 
+For MDTraj to OpenMM, use the provider topology directly to retain
+categorical bond types independently of integer orders. A bare MDTraj
+topology needs companion coordinates for Modeller. Resolve the atom
+selection on the MDTraj inventory and gather the coordinates once in
+the OpenMM builder. A trajectory supplies only the first selected pose
+and its box to Modeller. An empty structure selection cannot supply a
+pose. OpenMM Topology omits geometry and time. Both targets omit
+nonblank segment IDs. Count repeated structure positions separately.
+
 For MDTraj inventories, inspect segment IDs on groups containing a retained
 atom. Blank labels carry no segment identity. Native Topology omits the
 selected graph and formal charges, including explicit zero charges. Native

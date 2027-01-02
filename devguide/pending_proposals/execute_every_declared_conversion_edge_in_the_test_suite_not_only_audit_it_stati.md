@@ -2713,3 +2713,33 @@ file and the Recorda test reopens a failed request. The focused
 pytest-receptor run passed 174 checks including the convert doctest,
 with one legacy H5MSM warning. This is a partial audit of provider
 semantics. Repeat it when the inventory or native bond schema changes.
+
+## MDTraj to OpenMM pose and inventory
+
+The [projection controls](../../tests/conversion_truth/test_resident_mdtraj_labels.py)
+compare the selected positions, cell, formal charges, serials and bond
+types with the MDTraj source. Direct OpenMM transfer preserves Double
+without an integer order. A native intermediate loses that label.
+Keep the provider route. A bare MDTraj topology now requires explicit
+coordinates for Modeller and passes through OpenMM Topology before
+gathering the selected atoms. An empty pose selection is rejected.
+
+For a trajectory, Topology omits coordinates, time and any cell.
+Modeller retains only the first requested structure and its cell.
+With [2, 0, 2], it reads structure 2 once and reports two omitted
+occurrences. Both targets report selected nonblank segment IDs.
+Recorda reopens the effective inventory and pose and the strict
+rejection. The focused pytest-receptor run passed 456 tests, with
+four dummy PDB cell warnings and one legacy H5MSM warning. The
+[resident example](../../docs/content/user/cookbook/delivering_coordinates.md)
+also ran successfully.
+
+The access audit covered MDTraj Topology and Trajectory and OpenMM
+Topology and Modeller. All 235 declared reads have a delivery route.
+The eight unadvertised field entries return absence or raise a
+form-specific error. These include unavailable chain names, trajectory
+structure labels, Modeller time and structural fields on MDTraj
+Topology. The focused run covered serial, time, coordinate and cell
+edits, inventory iteration, structure blocks and unavailable axes.
+Retain the current declarations. Recheck the selected poses and
+provider labels after changes to either provider or the bridge.

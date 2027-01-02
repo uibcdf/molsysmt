@@ -294,3 +294,139 @@ def test_mdtraj_native_label_loss_reopens_in_recorda(tmp_path):
     rejection = failure.operations[0]["outputs"]["rejection"]
     assert rejection["reason"] == "strict_loss"
     assert rejection["fields"] == ["bond_type", "segment_id"]
+
+
+def _pose_ensemble():
+    topology = _labelled_topology()
+    topology.atom(2).formal_charge = 0
+    return md.Trajectory(
+        np.arange(90).reshape(3, 10, 3) / 100,
+        topology,
+        time=[7, 12, 19],
+        unitcell_lengths=np.array([[2] * 3, [3] * 3, [4] * 3]),
+        unitcell_angles=np.full((3, 3), 90),
+    )
+
+
+@pytest.mark.parametrize("target", ["openmm.Topology", "openmm.Modeller"])
+def test_mdtraj_openmm_projection_reports_only_omitted_fields(target):
+    source = _pose_ensemble()
+    for rows, expected in (
+        ([1], {"time"}),
+        ([2, 0, 2], {"time", "box", "coordinates"}),
+    ):
+        options = dict(to_form=target, selection=[3, 2, 3], structure_indices=rows)
+        if target == "openmm.Topology":
+            expected.update(("box", "coordinates"))
+        result, report = msm.convert(source, return_report=True, **options)
+        assert {i.attribute for i in report.issues} == expected
+        assert not report.is_exhaustive
+        with pytest.raises(msm.NotCompatibleConversionError):
+            msm.convert(source, strict=True, **options)
+        topology = result if target == "openmm.Topology" else result.topology
+        assert [(a.id, a.formalCharge) for a in topology.atoms()] == [
+            ("2", 0),
+            ("3", None),
+        ]
+        assert [(str(b.type), b.order) for b in topology.bonds()] == [("Double", None)]
+        if target == "openmm.Modeller":
+            from openmm import unit
+
+            np.testing.assert_array_equal(
+                result.positions.value_in_unit(unit.nanometer),
+                source.xyz[rows[0], [2, 3]],
+            )
+            np.testing.assert_allclose(
+                topology.getPeriodicBoxVectors().value_in_unit(unit.nanometer),
+                source.unitcell_vectors[rows[0]],
+                atol=1e-6,
+            )
+        else:
+            assert topology.getPeriodicBoxVectors() is None
+
+    report = msm.get_conversion_report(
+        source, to_form=target, selection=[0], structure_indices=[1]
+    )
+    assert "segment_id" in {i.attribute for i in report.issues}
+    assert "source_metadata" in report.audited_scopes
+
+
+def test_mdtraj_openmm_empty_axes_distinguish_missing_pose_from_missing_atoms():
+    source = _pose_ensemble()
+    report = msm.get_conversion_report(
+        source, to_form="openmm.Modeller", structure_indices=[]
+    )
+    assert report.outcome == "rejected"
+    assert [(i.kind, i.attribute) for i in report.issues] == [
+        ("missing_input", "coordinates")
+    ]
+    report = msm.get_conversion_report(source, to_form="openmm.Topology", selection=[])
+    assert {i.attribute for i in report.issues} == {"time", "box"}
+    report = msm.get_conversion_report(
+        source, to_form="openmm.Topology", selection=[2], structure_indices=[]
+    )
+    assert not report.is_lossy
+
+
+def test_mdtraj_topology_modeller_requires_and_projects_companion_coordinates():
+    source = _pose_ensemble()
+    target = "openmm.Modeller"
+    report = msm.get_conversion_report(source.topology, to_form=target)
+    assert report.outcome == "rejected"
+    assert [(i.kind, i.attribute) for i in report.issues] == [
+        ("missing_input", "coordinates")
+    ]
+    with pytest.raises(msm.NotCompatibleConversionError, match="coordinates"):
+        msm.convert(source.topology, to_form=target)
+    coordinates = msm.get(source, coordinates=True, structure_indices=[2])
+    for options in ({"selection": [3, 2, 3]}, {"atom_indices": [3, 2, 3]}):
+        obj = msm.convert(
+            source.topology,
+            to_form=target,
+            coordinates=coordinates,
+            strict=True,
+            **options,
+        )
+        assert [a.id for a in obj.topology.atoms()] == ["2", "3"]
+        np.testing.assert_array_equal(
+            msm.pyunitwizard.get_value(msm.get(obj, coordinates=True), to_unit="nm")[0],
+            source.xyz[2, [2, 3]],
+        )
+        assert [(str(b.type), b.order) for b in obj.topology.bonds()] == [
+            ("Double", None)
+        ]
+
+
+def test_mdtraj_openmm_pose_recorda_reopens_selected_axes(tmp_path):
+    recorda = pytest.importorskip("recorda")
+    path = tmp_path / "pose.jsonl"
+    options = dict(
+        to_form="openmm.Modeller", selection=[3, 0, 3, 2], structure_indices=[2, 0, 2]
+    )
+    source = _pose_ensemble()
+    with recorda.session("pose", path=path):
+        (_, report), view = msm.convert(
+            source, return_report=True, return_recorda=True, **options
+        )
+    outputs = recorda.inspect_operation(path, view.operation_id).operations[0][
+        "outputs"
+    ]
+    fields = ["box", "coordinates", "segment_id", "time"]
+    assert outputs["mdtraj_reader_preflight"]["fields"] == fields
+    assert sorted(i.attribute for i in report.issues) == fields
+    leg = outputs["conversion_path"][0]
+    assert leg["mdtraj_inventory"]["source_atom_indices"] == [0, 2, 3]
+    assert leg["mdtraj_pose"] == dict(
+        source_structure_index=2,
+        n_selected_structures=3,
+        n_omitted_structures=2,
+        box_transferred=True,
+        time_omitted=True,
+    )
+    with recorda.session("rejected", path=tmp_path / "rejected.jsonl") as session:
+        with pytest.raises(msm.NotCompatibleConversionError):
+            msm.convert(source, strict=True, **options)
+    failure = recorda.inspect_operation(
+        tmp_path / "rejected.jsonl", session.record.operations[0]["id"]
+    )
+    assert failure.operations[0]["outputs"]["rejection"]["fields"] == fields

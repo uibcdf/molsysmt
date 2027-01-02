@@ -374,12 +374,22 @@ assert (a.xyz[0] == traj.xyz[2, [1, 3]]).all()
 msm.set(b, time="0 ps")
 assert a.time[0] == traj.time[2] == 1.25
 
+pose, report = msm.convert(traj, to_form="openmm.Modeller",
+                           selection=[3, 1, 3], structure_indices=[2, 0, 2],
+                           return_report=True)
+assert {"time", "coordinates"} <= {issue.attribute for issue in report.issues}
+assert (msm.pyunitwizard.get_value(msm.get(pose, coordinates=True), to_unit="nm")[0]
+        == traj.xyz[2, [1, 3]]).all()
+
 pairs = list(msm.Iterator(traj.topology, element="bond", selection=[1, 0, 1],
                           bonded_atom_pairs=True, chunk=2))
 expected = msm.get(traj, element="bond", selection=[1, 0], bonded_atom_pairs=True)
 assert pairs == [expected, [expected[0]]]
 ```
 
+The OpenMM example requires OpenMM in the same environment. The report
+identifies the omitted times and the two additional coordinate occurrences.
+The pose uses the first requested structure and its cell when present.
 Coordinate blocks retain all three requested columns. Each trajectory
 has two distinct atoms in source order. For writes, specify each
 destination once. A coordinate assignment uses every combination of

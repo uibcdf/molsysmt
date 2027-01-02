@@ -30,6 +30,11 @@ def mdtraj_reader_projection(source, target):
         return is_mdtraj_gro_pair(source, target)
     if mdtraj_native_inventory(source, target):
         return True
+    if source in ("mdtraj.Topology", "mdtraj.Trajectory") and target in (
+        "openmm.Topology",
+        "openmm.Modeller",
+    ):
+        return True
     return source in {
         "mdtraj.GroTrajectoryFile",
         "mdtraj.PDBTrajectoryFile",
@@ -106,6 +111,16 @@ def missing_conversion_inputs(source, target, options):
             "ParmEd Structure or GROMACS topology.",
         )
     if (
+        source == "mdtraj.Topology"
+        and target == "openmm.Modeller"
+        and options.get("coordinates") is None
+    ):
+        return (
+            "structures",
+            ("coordinates",),
+            "Supply coordinates alongside the MDTraj topology to construct openmm.Modeller.",
+        )
+    if (
         source == "openmm.Topology"
         and target
         in {
@@ -135,6 +150,8 @@ def conversion_targets(source, target):
     routes = _dict_modules[source]._convert_to
     if target in routes:
         return (target,)
+    if source == "mdtraj.Topology" and target == "openmm.Modeller":
+        return ("openmm.Topology", target)
     if target in {_MOLSYS, "molsysmt.Structures"}:
         # Each reader consumes the source selection once. The resident second
         # leg receives both full axes, including repeated positions.
