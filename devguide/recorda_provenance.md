@@ -68,6 +68,12 @@ and [GRO topology review](pending_proposals/execute_every_declared_conversion_ed
 cover the existing conversion boundary. Repeat these checks after changes
 to component membership, reader topology ownership or graph retention.
 
+The [MDTraj reader projection review](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-reader-projections-on-2-january-2027)
+covers the provider graph, shared atom axis and strict loss preflight.
+Inspect `mdtraj_reader_preflight` on a reported conversion and
+`rejection` on a failed strict request. Recheck these records if
+the provider changes its graph or if a target gains a new domain.
+
 ## Public contract
 
 | Call | Native result | Capture behavior |
@@ -450,7 +456,8 @@ For the MDTraj GRO adapter, inspect `mdtraj_gro` on the conversion leg
 for a structural projection. For the topology route, compare
 `mdtraj_inventory.source_atom_indices` with the requested positions.
 The `mdtraj_gro_topology` record gives provider and retained bond counts
-and confirms that the operation did not read coordinates.
+and whether the operation read coordinates. For MolSys the same record
+identifies the inventory owner, bond evidence and graph completeness.
 The provider reads an independent cursor, with time available only for
 a complete title series. The counts describe the output including repeated
 positions. This reader cannot deliver velocities or stored structure IDs.

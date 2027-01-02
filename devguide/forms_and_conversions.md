@@ -1486,8 +1486,7 @@ support [structure blocks](SCALABILITY.md#mdtraj-pdb-gro-and-amber-restart-itera
 PDB and GRO expose atom labels and group membership on their provider
 topology. The PDB reader additionally exposes chain positions, IDs and
 provider bond pairs. A repeated query returns repeated positions. The
-GRO inventory remains available on the reader when a native conversion
-only supplies Structures. DCD and
+GRO reader now carries its inventory into MolSys. DCD and
 XTC coordinate queries with an empty
 atom list retain the selected structure count and available per-structure
 series. The XTC and DCD adapters opt in to a selected system query through
@@ -2782,11 +2781,25 @@ OpenMM GRO-to-MolSys conversion assembles topology and geometry before one
 native atom extraction, so selected coordinates follow native sorted source
 atom order. Structure ordering/repetitions retain matching periodic boxes.
 
+MDTraj PDB, GRO and HDF5 projections report the loss of a supplied
+inventory when targeting Structures. A selected bond contributes a loss
+only when both endpoints are retained. Topology targets report the
+structural fields available on the requested rows. Strict conversion
+rejects these losses. The report covers the named scopes and remains
+non-exhaustive.
+
 An open MDTraj GRO reader can export an independent `mdtraj.Topology`.
 The selected inventory retains each atom once in source order. The
 provider graph retains edges with both endpoints selected. The caller's
 reader stays at its original position. For coordinates including repeated
 atoms use the separate Structures conversion.
+
+A GRO reader converted to MolSys uses the same unique source order for
+inventory and coordinates. Its provider graph has partial coverage and
+unknown bond evidence. For an explicit MDTraj topology supplied with
+the reader in either order, check the entire atom axis before selection.
+The companion supplies the inventory and graph. The reader supplies
+the selected structures.
 
 MDTraj GRO attribute queries leave the caller's stream untouched. A time
 series requires a time in every title. Repeated atom positions gather

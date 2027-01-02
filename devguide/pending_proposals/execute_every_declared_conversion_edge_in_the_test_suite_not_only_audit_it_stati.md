@@ -2640,3 +2640,40 @@ GRO edges, the new doctest and the conversion audits. The static
 inventory assigns 589 of 607 directions. Recheck the source map and
 the graph if the provider changes. The existence of a native path
 through MolSys does not guarantee retention of the GRO inventory.
+
+## MDTraj reader projections on 2 January 2027
+
+In `9d591881b`, a three-atom water GRO reader supplied serials 17, 3
+and 45 and two provider bonds. Its MolSys conversion returned only
+structures. Strict mode admitted the conversion with an equivalent
+chemical-state report. The companion topology first raised an internal
+error. The opposite order succeeded.
+
+In `a69f57fc9` the [GRO regression](../../tests/form/file_gro/test_provider_selection_contract.py)
+checks both orders and the reader alone. For [2, 0, 2], MolSys retains
+[0, 2] with serials 17 and 45 and one bond. Structures retains all
+three occurrences. The selected structure order [1, 0, 1] survives.
+The reader graph has unknown bond evidence and partial connectivity.
+A separate companion supplies its own topology. Before selection, the
+pair checks the ordered labels, element, group membership and serial
+numbers, including positions outside the selection. The reader cursor
+stays in place.
+
+The [PDB test](../../tests/form/mdtraj_PDBTrajectoryFile/test_axes.py)
+checks the nonadjacent pair and the empty selection. The [HDF5 test](../../tests/form/mdtraj_HDF5TrajectoryFile/test_selected_fields.py)
+checks a path and an open handle with and without an embedded topology.
+Strict refusal precedes the coordinate read. Inventory targets report
+the omitted structural fields. The report remains scoped. Recorda
+retains the original atom map, provider graph, preflight findings and
+rejection fields. The earlier GRO topology tests cover nested capture
+and output filtering. Recheck the owner boundary after changes to the
+provider graph, the projections or the retained axes.
+
+On rhodopsin the full conversion matched six label fields and all
+coordinates against the reader. The output retained 5,547 atoms,
+349 groups and 5,480 provider bonds. The repeated selection
+[150, 0, 5, 366, 5, 4, 1000] yielded six atoms, four groups and two
+bonds. The focused pytest-receptor runs passed 320 reader, composition
+and conversion cases and 55 reference, trajectory and audit cases.
+The 99 adapters passed delivery validation. This is source evidence
+on Linux and Python 3.14. The complete suite remains for qualification.

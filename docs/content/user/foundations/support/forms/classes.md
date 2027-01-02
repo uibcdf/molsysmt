@@ -43,7 +43,7 @@ MolSysMT seamlessly digests and converts object instances from major ecosystem p
 | **`mdtraj.HDF5TrajectoryFile`** | MDTraj | HDF5 trajectory file handle. Inventory iteration reads selected rows from a matching embedded topology and keeps the cursor. A filtered `msm.extract()` call without an output filename returns an in-memory `mdtraj.Trajectory` and preserves the reader cursor. |
 | **`mdtraj.XTCTrajectoryFile`** | MDTraj | XTC reader with time, stored step labels and optional cells. Selected queries and iterator chunks restore the reader position. |
 | **`mdtraj.PDBTrajectoryFile`** | MDTraj | Loaded PDB models with atom, group, chain and provider bond rows and coordinate blocks. |
-| **`mdtraj.GroTrajectoryFile`** | MDTraj | GRO reader with atom and group rows, coordinate blocks and time when present in every title. Convert to `mdtraj.Topology` for an independent inventory copy. |
+| **`mdtraj.GroTrajectoryFile`** | MDTraj | GRO reader with atom and group rows, coordinate blocks and time when present in every title. Convert to `mdtraj.Topology` for an independent inventory copy or to `molsysmt.MolSys` for a shared atom axis with coordinates. |
 | **`mdtraj.AmberRestartFile`** | MDTraj | Single restart structure with provider time and an optional cell. |
 | **`openmm.Topology`** | OpenMM | Atom and group inventory with one optional box. Read the box separately from inventory rows. |
 | **`openmm.System`** | OpenMM | Particle and force model with default box vectors. It has no positions. Full conversions to the same form copy it unless `copy_if_all=False`. |

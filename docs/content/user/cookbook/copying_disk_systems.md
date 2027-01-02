@@ -91,6 +91,17 @@ assert msm.get(topology, element="atom", atom_name=True) == msm.get(
 )
 ```
 
+To keep both domains from an MDTraj GRO reader, convert the same
+selection to MolSys. The report covers the selected inventory and
+geometry. The topology and coordinate columns share the atom order.
+
+```python
+system, report = msm.convert(reader, to_form="molsysmt.MolSys",
+                             selection=[2, 0, 2], return_report=True, strict=True)
+assert system.topology.n_atoms == system.structures.n_atoms == 2
+assert not report.is_lossy
+```
+
 For an open MDTraj PDB, GRO or AMBER restart reader, gather two
 occurrences of the first structure in separate blocks. The caller
 retains ownership of the original reader.

@@ -2,6 +2,20 @@
 
 ## Resume from here
 
+### Reader conversion integrity on 2 January 2027
+
+The [ten milestones](pending_proposals/release_1_0_execution_plan.md#reader-conversion-integrity-on-2-january-2027)
+cover the [GRO inventory and MDTraj preflight](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-reader-projections-on-2-january-2027).
+Both companion orders now retain the same source axis. The PDB, GRO
+and HDF5 reader projections report omitted inventory or geometry.
+The focused runs passed 320 and 55 cases. The initial isolated editable
+had older metadata and lacked Rust CIF site projection. A later check
+found matching live metadata and the newer extension. The bundled
+181L BinaryCIF returned 1,441 atoms. Check the installed identity again
+after a new checkout revision. Continue with the native alternative
+comparisons under #29. The editorial review and joint qualification
+remain paused.
+
 ### Component labels and selected inventories on 2 January 2027
 
 The [component profile](pending_proposals/native_cif_and_binarycif.md#component-labels-on-2-january-2027)

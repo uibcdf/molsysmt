@@ -11,8 +11,8 @@ now exports its topology directly. Out of 229 external nonidentity
 directions, 172 have a native alternative. For 165 the direct route and
 both native legs have assigned cases. These counts reflect the declared
 graph. Check the actual retention of inventory on each leg before using
-an alternative. The GRO reader's native MolSys conversion only supplies
-the structural domain.
+an alternative. The [GRO reader now carries both domains](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-reader-projections-on-2-january-2027)
+into MolSys, with a partial provider graph and one retained atom axis.
 
 After the [MDTraj reader inventory checks](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#pdb-and-gro-provider-inventories),
 `python -B devtools/scripts/audit_form_attributes.py --consolidation`

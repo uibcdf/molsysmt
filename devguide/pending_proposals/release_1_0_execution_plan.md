@@ -32,6 +32,22 @@ to regressions. Keep the scientific scope, documentation review and
 installed qualification distinct. The maintainer paused editorial work again on 31 December. Final producer agreement remains paused
 under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
+## Reader conversion integrity on 2 January 2027
+
+The [reader review](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#mdtraj-reader-projections-on-2-january-2027)
+covers the following ten milestones.
+
+1. Check the editable, native extension and the 181L control in isolation.
+2. Preserve the GRO reader inventory and provider graph in MolSys.
+3. Align the unique atom axis with repeated or empty structure selections.
+4. Record the source map, graph scope and strict rejection in Recorda.
+5. Compose a GRO reader and its MDTraj topology in either order.
+6. Reject incompatible complete inventories before selecting atoms.
+7. Report the omitted domains for GRO inventory and geometry projections.
+8. Check selected PDB edges, empty selections and the shared cell.
+9. Distinguish absent and omitted HDF5 topology on disk and open handles.
+10. Check the full rhodopsin inventory, the focused suite and user examples.
+
 ## Component labels and selected inventories on 2 January 2027
 
 The [component profile](native_cif_and_binarycif.md#component-labels-on-2-january-2027)
