@@ -34,11 +34,18 @@ under [MolI/molsysmt#49](https://git.uibcdf.org/MolI/molsysmt/issues/49).
 
 ## Engineering follow-up on 1 January 2027
 
-See the [assembly and legacy H5MSM results](../release_1_0_status.md#engineering-work-on-1-january-2027).
+See the [assembly and legacy H5MSM results](../release_1_0_status.md#engineering-work-on-1-january-2027)
+and the [projection and hierarchy results](../release_1_0_status.md#atom-sites-and-resident-hierarchies-on-1-january-2027).
 Extend #771 through construction of the deposited operators and verify the
 atom maps of copies with different chain scopes. Under #29, check actual
 delivery from a path and a borrowed handler before advertising a getter.
 Keep dense legacy labels distinct from complete alternate site observations.
+
+Profile 1L2Y and 4V4Z, then compare the [Rust atom-site projection](native_cif_and_binarycif.md#atom-site-projection-on-1-january-2027)
+with the Python projection on identical decoded columns. Verify alternate
+sites, chemistry and selected axes before considering a provider change.
+Continue #29 with [resident hierarchies](execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-hierarchy-on-1-january-2027).
+Use a crossing bond to distinguish stable membership from connectivity.
 
 ## Engineering milestones on 31 December 2026
 

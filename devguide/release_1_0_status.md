@@ -2,6 +2,30 @@
 
 ## Resume from here
 
+### Atom sites and resident hierarchies on 1 January 2027
+
+The [engineering follow-up](pending_proposals/release_1_0_execution_plan.md#engineering-follow-up-on-1-january-2027)
+continues with #771 and #29. Forgejo showed 109 open issues and no open
+pull requests. The editorial review and the joint producer agreement
+under #49 remain paused.
+
+* `09729441a` and `f8980c43b` move [model labels and observations](pending_proposals/native_cif_and_binarycif.md#atom-site-projection-on-1-january-2027)
+  into Rust for explicit CIF and BinaryCIF reads. In two warm reads of
+  4V4Z the median for MolSys fell from 4,129.7 to 3,463.1 ms and for
+  Structures from 973.8 to 529.8 ms. Digests matched. The isolated
+  projection and the earlier editable build each passed 52 focused
+  checks including Recorda. Repeat the comparison with the rebuilt
+  extension before changing any default. Hierarchy and chemistry still
+  use Python.
+* `972688da7` aligns [resident hierarchy queries](pending_proposals/execute_every_declared_conversion_edge_in_the_test_suite_not_only_audit_it_stati.md#resident-hierarchy-on-1-january-2027)
+  for MDTraj and OpenMM. A crossing bond joins atoms from two molecules
+  in one component. Chain counts follow each selected component or
+  entity. The MDAnalysis checks also cover reversed atom views without
+  trajectory reads. The two selections passed 3,547 and 238 tests.
+  The 99-form audit still has 4,070 declared reads and no unreachable
+  declarations. Continue #29 with the remaining partial levels and
+  unassigned directions, subject to provider availability.
+
 ### Engineering work on 1 January 2027
 
 The [follow-up](pending_proposals/release_1_0_execution_plan.md#engineering-follow-up-on-1-january-2027)
