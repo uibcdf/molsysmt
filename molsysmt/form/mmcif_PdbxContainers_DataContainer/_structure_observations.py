@@ -41,6 +41,19 @@ def atom_site_name(record, columns, field, atom_id):
     )
 
 
+def site_names(rows, columns, field, atom_ids):
+    """Resolve the preferred column once and handle missing names per source row."""
+    index = columns.get(f"auth_{field}", columns.get(f"label_{field}"))
+    if index is None:
+        for row, atom_id in zip(rows, atom_ids, strict=True):
+            yield atom_site_name(row, columns, field, atom_id)
+        return
+    for position, value in enumerate(column_values(rows, index)):
+        if value is None or str(value).strip() in {"", ".", "?"}:
+            value = atom_site_name(rows[position], columns, field, atom_ids[position])
+        yield value
+
+
 class Observations(NamedTuple):
     atom_ids: np.ndarray
     coordinates: np.ndarray

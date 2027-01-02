@@ -344,6 +344,26 @@ def test_explicit_links_use_label_names_and_preserve_author_chemistry(tmp_path, 
         assert bonds[["atom1_index", "atom2_index"]].values.tolist() == [[0, 1]]
 
 
+@pytest.mark.parametrize("suffix", [".cif", ".bcif"])
+def test_name_fallback_is_local_to_the_source_row(tmp_path, suffix):
+    source = _block("Names", ["1"], False)
+    sites = source.getObj("atom_site")
+    sites.setValue("CAUTH", "auth_atom_id", 0)
+    sites.setValue("?", "auth_atom_id", 1)
+    sites.setValue(".", "auth_comp_id", 0)
+    path = _write_cif(source, tmp_path / f"names{suffix}")
+    for item, options in ((source, {}), (path, {"cif_block_index": 0})):
+        result = msm.convert(item, get_missing_bonds=False, **options)
+        assert result.topology.atoms.atom_name.tolist() == ["CAUTH", "O1"]
+        assert result.topology.groups.group_name.tolist() == ["LIG"]
+
+    sites.setValue(".", "label_atom_id", 1)
+    path = _write_cif(source, tmp_path / f"missing{suffix}")
+    for item, options in ((source, {}), (path, {"cif_block_index": 0})):
+        with pytest.raises(FormatError, match="auth_atom_id.*label_atom_id"):
+            msm.convert(item, get_missing_bonds=False, **options)
+
+
 def test_recorda_projection_limit_does_not_truncate_results(tmp_path, monkeypatch):
     pytest.importorskip("recorda")
     monkeypatch.setenv("RECORDA_JOURNAL_DIR", str(tmp_path))

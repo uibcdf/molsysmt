@@ -159,13 +159,13 @@ def _project_molsys(
     from ._structure_metadata import read_bioassembly, read_cell
     from ._structure_observations import (
         alternate_payload,
-        atom_site_name,
         author_group_id,
         choose_primary_sites,
         read_observations,
         record_alternate_sites,
         record_b_factors,
         retained_site_indices,
+        site_names,
     )
 
     if isinstance(item, str):
@@ -231,12 +231,16 @@ def _project_molsys(
     chain_index_to_group_indices = {}
     chain_index_to_entity_index = []
 
-    for atom_index, atom_record in enumerate(item.getObj("atom_site").data):
+    atom_names = site_names(rows, index_att, "atom_id", atom_id)
+    group_names = site_names(rows, index_att, "comp_id", atom_id)
+    type_column = index_att["type_symbol"]
+    chain_column = index_att["label_asym_id"]
+    chain_name_column = index_att["auth_asym_id"]
+    entity_column = index_att["label_entity_id"]
+    for atom_index, atom_record in enumerate(rows):
         source_atom_id = atom_id[atom_index]
-        atom_type[atom_index] = atom_record[index_att["type_symbol"]].upper()
-        atom_name[atom_index] = atom_site_name(
-            atom_record, index_att, "atom_id", source_atom_id
-        )
+        atom_type[atom_index] = atom_record[type_column].upper()
+        atom_name[atom_index] = next(atom_names)
         if charge_column is not None:
             charge = atom_record[charge_column]
             if charge is not None and str(charge).strip() not in {"", ".", "?"}:
@@ -254,12 +258,10 @@ def _project_molsys(
 
         aux_group_id, inserted = author_group_id(atom_record, index_att)
         with_insertions |= inserted
-        aux_group_name = atom_site_name(
-            atom_record, index_att, "comp_id", source_atom_id
-        )
-        aux_chain_id = atom_record[index_att["label_asym_id"]]
-        aux_chain_name = atom_record[index_att["auth_asym_id"]]
-        aux_entity_id = str(atom_record[index_att["label_entity_id"]])
+        aux_group_name = next(group_names)
+        aux_chain_id = atom_record[chain_column]
+        aux_chain_name = atom_record[chain_name_column]
+        aux_entity_id = str(atom_record[entity_column])
 
         if aux_entity_id not in entity_id_to_entity_index:
             entity_index = len(entity_id)
